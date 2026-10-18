@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import AdminStats from "./AdminStats";
 import AdminAppointments from "./AdminAppointments";
@@ -15,6 +15,8 @@ import AdminBlocks from "./AdminBlocks";
 import CalendarSection from "../CalendarSection";
 import { BRAND } from "../../lib/constants";
 import { supabase } from "../../lib/supabase";
+
+const AliadosAdmin = lazy(() => import("../../aliados/admin/AliadosAdmin"));
 
 function AdminLogin({ onSuccess }) {
   const [email, setEmail] = useState("");
@@ -122,6 +124,7 @@ const TABS = [
   { id: "calendar", label: "Calendario", icon: "calendar" },
   { id: "blocks", label: "Bloquear Agenda", icon: "block" },
   { id: "finanzas", label: "Finanzas", icon: "finanzas" },
+  { id: "aliados", label: "Aliados", icon: "aliados" },
   { id: "conversations", label: "Chats", icon: "chat" },
   { id: "birthdays", label: "Cumpleaños", icon: "birthday" },
   { id: "cancellations", label: "Cancelaciones", icon: "cancel" },
@@ -150,6 +153,11 @@ const TabIcon = ({ type, size = 20 }) => {
     finanzas: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      </svg>
+    ),
+    aliados: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
       </svg>
     ),
     clients: (
@@ -246,7 +254,7 @@ export default function AdminDashboard({ onClose }) {
 
   const shortNavLabel = {
     stats: "Panel", appointments: "Citas", clients: "Clientes",
-    leads: "Pipeline", calendar: "Agenda", finanzas: "Finanzas",
+    leads: "Pipeline", calendar: "Agenda", finanzas: "Finanzas", aliados: "Aliados",
     conversations: "Chats", birthdays: "Cumple.", cancellations: "Cancel.", costs: "API", analytics: "Web", blocks: "Bloqueos", config: "Config.",
   };
 
@@ -355,6 +363,11 @@ export default function AdminDashboard({ onClose }) {
                     {activeTab === "leads" && <AdminLeads />}
                     {activeTab === "calendar" && <CalendarSection isAdmin={true} openNewOnMount={openNewAppt} />}
                     {activeTab === "finanzas" && <AdminFinanzas />}
+                    {activeTab === "aliados" && (
+                      <Suspense fallback={<div className="h-40 rounded-2xl bg-black/[0.04] animate-pulse" />}>
+                        <AliadosAdmin />
+                      </Suspense>
+                    )}
                     {activeTab === "birthdays" && <AdminBirthdays />}
                     {activeTab === "cancellations" && <AdminCancellations onCountChange={setCancellationCount} />}
                     {activeTab === "costs" && <AdminCosts />}

@@ -33,6 +33,7 @@ export const ConfigAliadosSchema = z.object({
   min_difusiones: z.number().int().min(0),
   min_referidos: z.number().int().min(0),
   dias_gracia: z.number().int().min(0),
+  prefijo_codigo: z.string(),
 });
 export type ConfigAliados = z.infer<typeof ConfigAliadosSchema>;
 
@@ -54,7 +55,7 @@ export async function misMembresias(): Promise<Membresia[]> {
 export async function configAliados(negocioId: string): Promise<ConfigAliados> {
   const { data, error } = await supabase
     .from("config_aliados")
-    .select("negocio_id, comision_pct_default, beneficio_texto, cupon_dias_validez, ventana_dias, min_difusiones, min_referidos, dias_gracia")
+    .select("negocio_id, comision_pct_default, beneficio_texto, cupon_dias_validez, ventana_dias, min_difusiones, min_referidos, dias_gracia, prefijo_codigo")
     .eq("negocio_id", negocioId)
     .single();
   if (error) throw new Error(`No se pudo cargar la configuración: ${error.message}`);

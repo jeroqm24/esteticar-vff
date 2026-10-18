@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { formatCOP, mesBogota, rangoMesBogota } from "./formato";
+import { fechaCorta, formatCOP, hoyBogota, mesBogota, moverMes, nombreMes, rangoMesBogota } from "./formato";
+
+describe("meses", () => {
+  it("avanza y retrocede cruzando el año", () => {
+    expect(moverMes("2026-12", 1)).toBe("2027-01");
+    expect(moverMes("2026-01", -1)).toBe("2025-12");
+    expect(moverMes("2026-10", 0)).toBe("2026-10");
+  });
+  it("nombra el mes en español", () => {
+    expect(nombreMes("2026-10")).toBe("octubre 2026");
+    expect(fechaCorta("2026-10-05")).toBe("5 oct");
+  });
+  it("hoy se calcula en Bogotá", () => {
+    expect(hoyBogota(new Date("2026-11-01T03:00:00Z"))).toBe("2026-10-31");
+  });
+});
 
 describe("formatCOP", () => {
   it("usa punto de miles y sin decimales", () => {
