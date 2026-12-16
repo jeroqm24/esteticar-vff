@@ -34,7 +34,7 @@ export default function BotFloatButton() {
         transition={{ delay: 1.2, type: "spring", stiffness: 220, damping: 16 }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.93 }}
-        aria-label="Hablar con nuestra asesora por WhatsApp"
+        aria-label="Escribir a Esteticar por WhatsApp"
         className="relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shadow-[0_4px_24px_rgba(37,211,102,0.35)]"
         style={{ background: "#25D366" }}
       >
@@ -50,7 +50,7 @@ export default function BotFloatButton() {
         transition={{ delay: 2.5, duration: 0.4 }}
         className="absolute right-[calc(100%+10px)] top-1/2 -translate-y-1/2 bg-white border border-black/[0.06] px-3 py-1.5 whitespace-nowrap pointer-events-none shadow-md hidden sm:block rounded-sm"
       >
-        <span className="font-ui text-[12px] tracking-[0.15em] text-[#075E54] uppercase">Habla con nosotros</span>
+        <span className="font-ui text-[14px] font-semibold text-neutral-900">Habla con nosotros</span>
       </motion.div>
     </div>
   );

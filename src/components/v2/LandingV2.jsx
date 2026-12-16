@@ -113,7 +113,7 @@ function SectionTitle({ eyebrow, title, sub, center = false, dark = false }) {
   return (
     <div className={`${center ? "text-center mx-auto" : ""} max-w-2xl`}>
       {eyebrow && <p className={`text-[13px] font-bold uppercase tracking-[0.14em] ${dark ? "text-[#D4A017]" : "text-[#9A7009]"}`}>{eyebrow}</p>}
-      <h2 className={`mt-3 font-ui text-[32px] sm:text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em] ${dark ? "text-white" : "text-neutral-950"}`}>{title}</h2>
+      <h2 className={`mt-3 font-heading text-[32px] sm:text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em] ${dark ? "text-white" : "text-neutral-950"}`}>{title}</h2>
       {sub && <p className={`mt-4 text-[17px] leading-relaxed ${dark ? "text-white/70" : "text-neutral-600"}`}>{sub}</p>}
     </div>
   );
@@ -252,8 +252,8 @@ export default function LandingV2() {
             <p className="inline-flex items-center gap-2 rounded-full bg-[#D4A017]/15 px-3 py-1.5 text-[13px] font-bold text-[#7A5A06]">
               <MapPin size={14} /> Detailing premium en Manizales
             </p>
-            <h1 className="mt-5 font-ui text-[40px] font-extrabold leading-[1.02] tracking-[-0.03em] text-neutral-950 sm:text-[56px] lg:text-[64px]">
-              Tu carro, como el día que lo <span className="font-heading italic font-semibold text-[#9A7009]">estrenaste</span>.
+            <h1 className="mt-5 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.03em] text-neutral-950 sm:text-[56px] lg:text-[64px]">
+              Tu carro, como el día que lo <span className="text-[#9A7009]">estrenaste</span>.
             </h1>
             <p className="mt-5 max-w-xl text-[18px] leading-relaxed text-neutral-600">
               Lavado, corrección de pintura, cerámico e interiores con precios publicados
@@ -328,8 +328,8 @@ export default function LandingV2() {
                     </span>
                   )}
                   <p className={`text-[13px] font-bold uppercase tracking-[0.12em] ${t.featured ? "text-[#D4A017]" : "text-[#9A7009]"}`}>{t.tier}</p>
-                  <h3 className="mt-2 font-ui text-[24px] font-extrabold leading-tight">{t.title}</h3>
-                  <p className="mt-5 font-ui text-[34px] sm:text-[40px] font-extrabold tracking-tight">{t.pricePrefix && <span className="mr-2 align-middle text-[16px] font-semibold">{t.pricePrefix}</span>}{t.price}</p>
+                  <h3 className="mt-2 font-heading text-[24px] font-extrabold leading-tight">{t.title}</h3>
+                  <p className="mt-5 font-heading text-[34px] sm:text-[40px] font-extrabold tracking-tight">{t.pricePrefix && <span className="mr-2 align-middle text-[16px] font-semibold">{t.pricePrefix}</span>}{t.price}</p>
                   <p className={`mt-1 flex items-center gap-1.5 text-[14px] ${t.featured ? "text-white/70" : "text-neutral-600"}`}><Clock size={14} /> {t.time}</p>
                   <ul className="mt-6 flex-1 space-y-3">
                     {t.bullets.map((b) => (
@@ -353,7 +353,7 @@ export default function LandingV2() {
           <div className="mt-20 rounded-3xl border border-black/[0.08] bg-white p-5 sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="font-ui text-[24px] font-extrabold">Todos los servicios</h3>
+                <h3 className="font-heading text-[24px] font-extrabold">Todos los servicios</h3>
                 <p className="mt-1 text-[15px] text-neutral-600">Agrega uno o varios y agenda en un solo paso.</p>
               </div>
               <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex rounded-full bg-neutral-100 p-1">
@@ -459,8 +459,8 @@ export default function LandingV2() {
               ["3", "Recíbelo impecable", "Te avisamos por WhatsApp cuando esté listo."],
             ].map(([n, t, s]) => (
               <li key={n} className="rounded-3xl border border-black/[0.08] bg-white p-7">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-950 font-ui text-[18px] font-extrabold text-white">{n}</span>
-                <p className="mt-5 font-ui text-[20px] font-extrabold">{t}</p>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-950 font-heading text-[18px] font-extrabold text-white">{n}</span>
+                <p className="mt-5 font-heading text-[20px] font-extrabold">{t}</p>
                 <p className="mt-2 text-[15px] leading-relaxed text-neutral-600">{s}</p>
               </li>
             ))}
@@ -471,7 +471,7 @@ export default function LandingV2() {
         <section className="bg-[#F3F0EA] py-16">
           <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 text-center">
             <Stars className="scale-125" />
-            <h2 className="font-ui text-[28px] font-extrabold leading-tight sm:text-[36px]">
+            <h2 className="font-heading text-[28px] font-extrabold leading-tight sm:text-[36px]">
               {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
                 ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
                 : "Lee lo que dicen nuestros clientes en Google"}
@@ -525,8 +525,8 @@ export default function LandingV2() {
         </section>
 
         <section className="bg-neutral-950 px-4 py-20 text-center text-white">
-          <h2 className="mx-auto max-w-3xl font-ui text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[52px]">
-            Tu carro merece verse <span className="font-heading italic font-semibold text-[#D4A017]">así</span> todos los días.
+          <h2 className="mx-auto max-w-3xl font-heading text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[52px]">
+            Tu carro merece verse <span className="text-[#D4A017]">así</span> todos los días.
           </h2>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <a href="#precios" className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#D4A017] px-8 text-[16px] font-semibold text-black hover:bg-[#E3B12A]">

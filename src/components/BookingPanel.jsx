@@ -43,76 +43,79 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
   const STEPS = ["Servicios", "Entrega", "Fecha", "Datos"];
 
+  const inputCls = "w-full h-14 px-4 rounded-xl border border-black/[0.12] bg-white text-[16px] text-neutral-900 outline-none transition-colors focus:border-neutral-900 placeholder:text-neutral-400";
+  const labelCls = "block mb-2 text-[14px] font-semibold text-neutral-800";
+  const today = new Date().toISOString().slice(0, 10);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={onClose} className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm" />
+            onClick={onClose} className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
 
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed top-0 right-0 bottom-0 z-[70] w-full max-w-md overflow-y-auto border-l border-black/[0.06] bg-white shadow-[-20px_0_60px_rgba(0,0,0,0.08)]"
+            role="dialog" aria-modal="true" aria-label="Reservar cita"
+            className="fixed top-0 right-0 bottom-0 z-[70] flex w-full max-w-md flex-col bg-[#FAFAF7] font-body shadow-[-20px_0_60px_rgba(0,0,0,0.12)]"
           >
-            <div className="sticky top-0 z-10 p-6 border-b border-black/[0.06] bg-white/90 backdrop-blur-md">
-              <div className="flex items-center justify-between mb-6">
+            {/* Encabezado */}
+            <div className="border-b border-black/[0.08] bg-white px-6 pb-5 pt-6">
+              <div className="mb-5 flex items-start justify-between">
                 <div>
-                  <span className="font-ui text-[12px] tracking-[0.4em] text-ec-gold uppercase">
-                    {confirmed ? "CONFIRMADO" : `PASO ${step} DE 4`}
-                  </span>
-                  <h3 className="font-heading text-xl mt-1 text-ec-dark">
-                    {confirmed ? "¡Reserva Lista!" : STEPS[step - 1]}
+                  <p className="text-[13px] font-semibold text-[#9A7009]">
+                    {confirmed ? "Reserva enviada" : `Paso ${step} de 4`}
+                  </p>
+                  <h3 className="mt-1 font-heading text-[26px] font-bold leading-tight tracking-[-0.01em] text-neutral-950">
+                    {confirmed ? "¡Listo! Te esperamos" : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos"][step - 1]}
                   </h3>
                 </div>
-                <button onClick={() => { reset(); onClose(); }} className="text-black/20 hover:text-ec-dark transition-colors text-xl font-light">✕</button>
+                <button onClick={() => { reset(); onClose(); }} aria-label="Cerrar"
+                  className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">✕</button>
               </div>
               {!confirmed && (
-                <div className="flex gap-2">
+                <div className="flex gap-1.5" aria-hidden="true">
                   {STEPS.map((_, i) => (
-                    <div key={i} className={`flex-1 h-0.5 transition-all duration-500 rounded-full ${i < step ? "bg-ec-gold" : "bg-black/[0.06]"}`} />
+                    <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-neutral-950" : "bg-black/[0.08]"}`} />
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="p-6 space-y-6">
+            {/* Contenido */}
+            <div className="flex-1 overflow-y-auto px-6 py-6">
               {confirmed ? (
-                <div className="text-center space-y-6 py-8">
-                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}
-                    className="w-20 h-20 mx-auto flex items-center justify-center border-2 border-ec-gold text-ec-gold rounded-sm">
-                    <span className="text-3xl">✓</span>
-                  </motion.div>
-                  <p className="font-heading text-2xl text-ec-gold">¡Reserva Lista!</p>
-                  <p className="font-body text-sm text-ec-text-muted font-light leading-relaxed">
-                    Tu cita ha quedado registrada. Una de nuestras asesoras te contactará pronto para confirmar los detalles.
+                <div className="space-y-5 py-6 text-center">
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15 }}
+                    className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-neutral-950 text-[34px] text-[#D4A017]">✓</motion.div>
+                  <p className="text-[17px] leading-relaxed text-neutral-600">
+                    Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles.
                   </p>
                   <button
                     onClick={() => { pixelLead(services.map(s => s.name).join(', ')); reset(); onClose(); if (onOpenChat) onOpenChat(); }}
-                    className="w-full py-4 font-ui text-sm tracking-[0.2em] uppercase flex items-center justify-center gap-2 transition-all duration-300 rounded-sm"
-                    style={{ background: "#128C7E", color: "white" }}
-                  >
-                    HABLAR CON UNA ASESORA
+                    className="flex h-14 w-full items-center justify-center rounded-full bg-[#25D366] text-[16px] font-semibold text-white hover:brightness-95">
+                    Confirmar por WhatsApp
                   </button>
                   <button onClick={() => { reset(); onClose(); }}
-                    className="w-full py-3 font-ui text-xs tracking-[0.2em] text-ec-text-muted uppercase">
-                    CERRAR
+                    className="h-12 w-full rounded-full text-[15px] font-semibold text-neutral-600 hover:bg-neutral-100">
+                    Cerrar
                   </button>
                 </div>
               ) : (
                 <>
                   {step === 1 && (
                     <div className="space-y-3">
-                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Servicios seleccionados</p>
                       {services.length === 0 ? (
-                        <p className="font-body text-sm py-12 text-center text-ec-text-muted border border-dashed border-black/[0.08] italic font-light rounded-sm">No hay servicios seleccionados.</p>
+                        <p className="rounded-2xl border border-dashed border-black/15 py-12 text-center text-[16px] text-neutral-500">Aún no has agregado servicios.</p>
                       ) : (
                         services.map((s) => (
-                          <div key={s.id} className="flex items-center justify-between p-4 border border-black/[0.06] bg-ec-cream rounded-sm">
-                            <div>
-                              <p className="font-body text-sm text-ec-dark">{s.name}</p>
-                              <p className="font-ui text-xs mt-1 text-ec-gold">{s.priceDisplay}</p>
+                          <div key={s.id} className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.08] bg-white p-4">
+                            <div className="min-w-0">
+                              <p className="text-[16px] font-semibold leading-snug text-neutral-900">{s.name}</p>
+                              <p className="mt-1 text-[15px] font-semibold text-neutral-600">{s.priceDisplay}</p>
                             </div>
-                            <button onClick={() => onRemoveService(s.id)} className="text-black/15 hover:text-red-400 transition-colors text-sm">✕</button>
+                            <button onClick={() => onRemoveService(s.id)} aria-label={`Quitar ${s.name}`}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-500">✕</button>
                           </div>
                         ))
                       )}
@@ -120,82 +123,78 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   )}
 
                   {step === 2 && (
-                    <div className="space-y-3">
-                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Entrega del vehículo</p>
-                      {PICKUP_OPTIONS.map((opt) => (
-                        <button key={opt.id} onClick={() => setPickup(opt)}
-                          className={`w-full text-left p-5 border transition-all duration-300 rounded-sm ${
-                            pickup?.id === opt.id ? "border-ec-gold bg-ec-gold/[0.06]" : "border-black/[0.06] bg-ec-cream hover:border-black/10"
-                          }`}>
-                          <div className="flex justify-between">
-                            <span className="font-body text-sm text-ec-dark">{opt.label}</span>
-                            <span className="font-ui text-xs text-ec-gold font-bold">{opt.priceDisplay}</span>
-                          </div>
-                          <p className="font-body text-xs mt-2 text-ec-text-muted font-light">{opt.description}</p>
-                        </button>
-                      ))}
+                    <div className="space-y-3" role="radiogroup" aria-label="Entrega del vehículo">
+                      {PICKUP_OPTIONS.map((opt) => {
+                        const active = pickup?.id === opt.id;
+                        return (
+                          <button key={opt.id} onClick={() => setPickup(opt)} role="radio" aria-checked={active}
+                            className={`w-full rounded-2xl border-2 p-5 text-left transition-colors ${active ? "border-neutral-950 bg-white" : "border-transparent bg-white ring-1 ring-black/[0.08] hover:ring-black/20"}`}>
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="text-[16px] font-semibold text-neutral-900">{opt.label}</span>
+                              <span className={`shrink-0 text-[15px] font-bold ${opt.price === 0 ? "text-emerald-700" : "text-neutral-900"}`}>
+                                {opt.price === 0 ? "Gratis" : opt.priceDisplay}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-600">{opt.description}</p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
                   {step === 3 && (
                     <div className="space-y-5">
-                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Fecha y hora</p>
                       <div>
-                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Fecha</label>
-                        <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-                          className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body rounded-sm"
-                          style={{ fontSize: '16px' }} />
+                        <label htmlFor="bk-date" className={labelCls}>Fecha</label>
+                        <input id="bk-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
                       </div>
                       <div>
-                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Hora preferida</label>
-                        <input type="time" value={time} onChange={(e) => setTime(e.target.value)}
-                          className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body rounded-sm"
-                          style={{ fontSize: '16px' }} />
+                        <label htmlFor="bk-time" className={labelCls}>Hora preferida</label>
+                        <input id="bk-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} />
+                        <p className="mt-2 text-[13px] text-neutral-500">Lun a vie 8:00 a.m.–5:00 p.m. · Sáb 8:00 a.m.–2:00 p.m.</p>
                       </div>
                     </div>
                   )}
 
                   {step === 4 && (
                     <div className="space-y-5">
-                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Datos de contacto</p>
                       <div>
-                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Nombre</label>
-                        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre completo"
-                          className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body placeholder:text-black/20 rounded-sm"
-                          style={{ fontSize: '16px' }} />
+                        <label htmlFor="bk-name" className={labelCls}>Nombre</label>
+                        <input id="bk-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" className={inputCls} />
                       </div>
                       <div>
-                      <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Teléfono o Email</label>
-                        <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="318 198 3601"
-                          className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body placeholder:text-black/20 rounded-sm"
-                          style={{ fontSize: '16px' }} />
+                        <label htmlFor="bk-phone" className={labelCls}>Celular (WhatsApp)</label>
+                        <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={inputCls} />
                       </div>
                     </div>
                   )}
-
-                  <div className="pt-6 border-t border-black/[0.06]">
-                    <div className="flex justify-between mb-8">
-                      <span className="font-ui text-xs tracking-[0.2em] text-ec-text-muted uppercase">Total estimado</span>
-                      <span className="font-heading text-3xl text-ec-gold">${total.toLocaleString("es-CO")}</span>
-                    </div>
-                    <div className="flex gap-3">
-                      {step > 1 && (
-                        <button onClick={() => setStep(step - 1)}
-                          className="flex-1 py-4 font-ui text-xs tracking-[0.2em] text-ec-text-muted border border-black/[0.06] uppercase hover:bg-ec-cream transition-all rounded-sm">← ATRÁS</button>
-                      )}
-                      {step < 4 ? (
-                        <button onClick={() => canProceed() && setStep(step + 1)} disabled={!canProceed()}
-                          className="flex-1 py-4 font-ui text-xs tracking-[0.2em] bg-ec-gold text-white uppercase transition-all disabled:opacity-20 font-bold rounded-sm">SIGUIENTE →</button>
-                      ) : (
-                        <button onClick={handleConfirm} disabled={!canProceed() || loading}
-                          className="flex-1 py-4 font-ui text-xs tracking-[0.2em] bg-ec-gold text-white uppercase transition-all disabled:opacity-20 font-bold rounded-sm">
-                          {loading ? "PROCESANDO..." : "RESERVAR AHORA"}</button>
-                      )}
-                    </div>
-                  </div>
                 </>
               )}
             </div>
+
+            {/* Pie fijo con total y botones */}
+            {!confirmed && (
+              <div className="border-t border-black/[0.08] bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
+                <div className="mb-4 flex items-baseline justify-between">
+                  <span className="text-[15px] font-medium text-neutral-600">Total estimado</span>
+                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-neutral-950">${total.toLocaleString("es-CO")}</span>
+                </div>
+                <div className="flex gap-3">
+                  {step > 1 && (
+                    <button onClick={() => setStep(step - 1)}
+                      className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
+                  )}
+                  {step < 4 ? (
+                    <button onClick={() => canProceed() && setStep(step + 1)} disabled={!canProceed()}
+                      className="h-14 flex-1 rounded-full bg-neutral-950 text-[16px] font-semibold text-white transition-opacity hover:bg-neutral-800 disabled:opacity-30">Continuar</button>
+                  ) : (
+                    <button onClick={handleConfirm} disabled={!canProceed() || loading}
+                      className="h-14 flex-1 rounded-full bg-[#D4A017] text-[16px] font-bold text-black transition-opacity hover:bg-[#E3B12A] disabled:opacity-30">
+                      {loading ? "Enviando…" : "Confirmar reserva"}</button>
+                  )}
+                </div>
+              </div>
+            )}
           </motion.div>
         </>
       )}

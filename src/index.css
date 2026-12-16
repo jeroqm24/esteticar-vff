@@ -33,9 +33,9 @@
   --color-ec-border-active: rgba(184, 134, 11, 0.4);
 
   /* Typography */
-  --font-heading: 'Playfair Display', serif;
-  --font-ui: 'Plus Jakarta Sans', sans-serif;
-  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-heading: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
 }
 
 @layer base {
