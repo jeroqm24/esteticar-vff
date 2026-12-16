@@ -70,6 +70,29 @@ export default function CinematicProcess() {
   const targetTime        = useRef(0);
   const unlockedRef       = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
+  // El video (2,5 MB) no compite con la carga inicial: se pide cuando la
+  // página terminó de cargar o cuando la persona empieza a interactuar.
+  const [videoSrc, setVideoSrc] = useState(null);
+
+  useEffect(() => {
+    let done = false;
+    const start = () => {
+      if (done) return;
+      done = true;
+      setVideoSrc("/process-hero.mp4");
+    };
+    const events = ["scroll", "touchstart", "pointerdown", "keydown"];
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
+    let timer;
+    const onLoad = () => { timer = setTimeout(start, 300); };
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", onLoad);
+      events.forEach((e) => window.removeEventListener(e, start));
+    };
+  }, []);
 
   const { scrollY } = useScroll();
   const scrollYProgress = useTransform(scrollY, (v) => {
@@ -144,7 +167,7 @@ export default function CinematicProcess() {
   });
 
   return (
-    <div ref={containerRef} style={{ height: "520vh", position: "relative" }}>
+    <div ref={containerRef} style={{ height: "300vh", position: "relative" }}>
       <div style={{ position: "sticky", top: 0, height: "100dvh", overflow: "hidden", background: "#040404" }}>
 
         {/* Grain */}
@@ -158,8 +181,15 @@ export default function CinematicProcess() {
             <video ref={videoDesktopRef}
               className="absolute inset-0 w-full h-full object-contain lg:object-cover"
               style={{ objectPosition: "center center", filter: "brightness(1.25) contrast(1.05)" }}
-              src="/process-hero.mp4" muted playsInline preload="auto"
-              onLoadedData={() => setVideoReady(true)}
+              src={videoSrc || undefined} muted playsInline preload="auto"
+              onLoadedData={(e) => {
+                // iOS: un video mudo puede reproducirse sin gesto; reproducir y pausar
+                // una vez lo "despierta" para que responda al deslizar.
+                const v = e.currentTarget;
+                const t = v.currentTime;
+                v.play().then(() => { v.pause(); v.currentTime = t; }).catch(() => {});
+                setVideoReady(true);
+              }}
             />
             <img src="/process-dirty.webp" alt="" fetchPriority="high"
               className="absolute inset-0 w-full h-full object-contain lg:object-cover transition-opacity duration-700"
@@ -212,7 +242,7 @@ export default function CinematicProcess() {
                   transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                   style={{ width: 6, height: 6, borderRadius: "50%", background: "#D4A017", flexShrink: 0, display: "block" }}
                 />
-                <span className="font-ui text-[10px] sm:text-[11px] tracking-[0.25em] uppercase font-semibold"
+                <span className="font-ui text-[12px] sm:text-[13px] tracking-[0.25em] uppercase font-semibold"
                   style={{ color: "rgba(255,255,255,0.85)" }}>
                   Desliza y descubre el protocolo
                 </span>
@@ -226,13 +256,13 @@ export default function CinematicProcess() {
               style={{ fontSize: "clamp(2rem, 7vw, 4.5rem)", textShadow: "0 2px 60px rgba(0,0,0,0.9)" }}>
               {BRAND.heroLines[0]}<br />{BRAND.heroLines[1]}
             </h1>
-            <p className="font-ui text-[10px] sm:text-xs tracking-[0.5em] uppercase"
+            <p className="font-ui text-[12px] sm:text-xs tracking-[0.5em] uppercase"
               style={{ color: "rgba(212,160,23,0.9)" }}>
               {BRAND.heroSub}
             </p>
             <div className="h-2" />
             <a href="#servicios"
-              className="pointer-events-auto inline-flex items-center gap-3 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full font-ui text-[10px] sm:text-[11px] tracking-[0.3em] uppercase font-bold text-white"
+              className="pointer-events-auto inline-flex items-center gap-3 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full font-ui text-[12px] sm:text-[13px] tracking-[0.3em] uppercase font-bold text-white"
               style={{ background: "linear-gradient(135deg, #B8860B 0%, #D4A017 100%)", boxShadow: "0 4px 28px rgba(184,134,11,0.45), inset 0 1px 0 rgba(255,255,255,0.15)" }}>
               RESERVAR TRATAMIENTO
               <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/20 flex items-center justify-center">
@@ -255,7 +285,7 @@ export default function CinematicProcess() {
           <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full"
             style={{ background: "linear-gradient(135deg, rgba(184,134,11,0.95), rgba(212,160,23,0.95))", boxShadow: "0 4px 28px rgba(184,134,11,0.5)" }}>
             <div style={{ width: 6, height: 6, borderRadius: "50%", background: "rgba(255,255,255,0.9)", flexShrink: 0 }} />
-            <span className="font-ui text-[10px] tracking-[0.4em] uppercase text-white font-bold">Acabado Showroom</span>
+            <span className="font-ui text-[12px] tracking-[0.4em] uppercase text-white font-bold">Acabado Showroom</span>
           </div>
         </motion.div>
 

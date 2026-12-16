@@ -159,7 +159,7 @@ export default async function handler(req, res) {
 <tr><td align="center">
 <table width="100%" style="max-width:560px;background:#ffffff;border-radius:2px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,0.10)">
   <tr><td style="background:#0A0A0A;padding:36px 40px;text-align:center;border-bottom:3px solid #C9A84C">
-    <img src="https://esteticar-vff.vercel.app/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
+    <img src="https://www.esteticarmanizales.com/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
     <div style="color:#C9A84C;font-size:9px;letter-spacing:4px;font-family:Arial,sans-serif;font-weight:600;text-transform:uppercase">Custodia Vehicular Premium · Manizales</div>
   </td></tr>
   <tr><td style="background:#0A0A0A;padding:0 40px 28px;text-align:center">
@@ -197,7 +197,7 @@ export default async function handler(req, res) {
 </table>
 </td></tr></table>
 </body></html>`;
-      const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://esteticar-vff.vercel.app';
+      const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.esteticarmanizales.com';
       fetch(`${baseUrl}/api/notify`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'email', subject: `Tu cita es mañana — Esteticar`, html: reminderHtml, to: appt.client_email }),

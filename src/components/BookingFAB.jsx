@@ -28,7 +28,7 @@ export default function BookingFAB({ count, onClick }) {
           key={count}
           initial={{ scale: 2, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="relative z-10 w-6 h-6 flex items-center justify-center text-[10px] font-bold bg-white text-ec-gold rounded-full"
+          className="relative z-10 w-6 h-6 flex items-center justify-center text-[12px] font-bold bg-white text-ec-gold rounded-full"
         >
           {count}
         </motion.div>

@@ -38,7 +38,7 @@ export default function TrustBreaker() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
-          className="font-ui text-[10px] tracking-[0.8em] uppercase mb-14"
+          className="font-ui text-[12px] tracking-[0.8em] uppercase mb-14"
           style={{ color: "#B8860B" }}
         >
           — POR QUÉ ELEGIRNOS —

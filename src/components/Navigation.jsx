@@ -57,7 +57,7 @@ export default function Navigation({ onBookingClick, cartCount, logoHref = "#" }
               <a
                 key={item.label}
                 href={item.href}
-                className={`font-ui text-[10px] tracking-[0.15em] uppercase transition-all duration-[650ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] px-4 py-2 rounded-full ${
+                className={`font-ui text-[12px] tracking-[0.15em] uppercase transition-all duration-[650ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] px-4 py-2 rounded-full ${
                   scrolled && overDark
                     ? "text-white/80 bg-white/[0.07] hover:bg-ec-gold hover:text-white"
                     : scrolled
@@ -91,7 +91,7 @@ export default function Navigation({ onBookingClick, cartCount, logoHref = "#" }
                 <motion.span
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="absolute -top-2 -right-2 w-5 h-5 bg-white text-ec-gold text-[9px] font-bold flex items-center justify-center rounded-full border-2 border-ec-gold"
+                  className="absolute -top-2 -right-2 w-5 h-5 bg-white text-ec-gold text-[11px] font-bold flex items-center justify-center rounded-full border-2 border-ec-gold"
                 >
                   {cartCount}
                 </motion.span>

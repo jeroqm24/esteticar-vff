@@ -57,7 +57,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             <div className="sticky top-0 z-10 p-6 border-b border-black/[0.06] bg-white/90 backdrop-blur-md">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <span className="font-ui text-[10px] tracking-[0.4em] text-ec-gold uppercase">
+                  <span className="font-ui text-[12px] tracking-[0.4em] text-ec-gold uppercase">
                     {confirmed ? "CONFIRMADO" : `PASO ${step} DE 4`}
                   </span>
                   <h3 className="font-heading text-xl mt-1 text-ec-dark">
@@ -102,7 +102,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                 <>
                   {step === 1 && (
                     <div className="space-y-3">
-                      <p className="font-ui text-[10px] tracking-[0.3em] text-ec-gold uppercase">Servicios seleccionados</p>
+                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Servicios seleccionados</p>
                       {services.length === 0 ? (
                         <p className="font-body text-sm py-12 text-center text-ec-text-muted border border-dashed border-black/[0.08] italic font-light rounded-sm">No hay servicios seleccionados.</p>
                       ) : (
@@ -121,7 +121,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
                   {step === 2 && (
                     <div className="space-y-3">
-                      <p className="font-ui text-[10px] tracking-[0.3em] text-ec-gold uppercase">Entrega del vehículo</p>
+                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Entrega del vehículo</p>
                       {PICKUP_OPTIONS.map((opt) => (
                         <button key={opt.id} onClick={() => setPickup(opt)}
                           className={`w-full text-left p-5 border transition-all duration-300 rounded-sm ${
@@ -139,15 +139,15 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
                   {step === 3 && (
                     <div className="space-y-5">
-                      <p className="font-ui text-[10px] tracking-[0.3em] text-ec-gold uppercase">Fecha y hora</p>
+                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Fecha y hora</p>
                       <div>
-                        <label className="font-ui text-[10px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Fecha</label>
+                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Fecha</label>
                         <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
                           className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body rounded-sm"
                           style={{ fontSize: '16px' }} />
                       </div>
                       <div>
-                        <label className="font-ui text-[10px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Hora preferida</label>
+                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Hora preferida</label>
                         <input type="time" value={time} onChange={(e) => setTime(e.target.value)}
                           className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body rounded-sm"
                           style={{ fontSize: '16px' }} />
@@ -157,15 +157,15 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
                   {step === 4 && (
                     <div className="space-y-5">
-                      <p className="font-ui text-[10px] tracking-[0.3em] text-ec-gold uppercase">Datos de contacto</p>
+                      <p className="font-ui text-[12px] tracking-[0.3em] text-ec-gold uppercase">Datos de contacto</p>
                       <div>
-                        <label className="font-ui text-[10px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Nombre</label>
+                        <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Nombre</label>
                         <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre completo"
                           className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body placeholder:text-black/20 rounded-sm"
                           style={{ fontSize: '16px' }} />
                       </div>
                       <div>
-                      <label className="font-ui text-[10px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Teléfono o Email</label>
+                      <label className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase block mb-2">Teléfono o Email</label>
                         <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="318 198 3601"
                           className="w-full p-4 border border-black/[0.06] bg-ec-cream text-ec-dark outline-none focus:border-ec-gold transition-colors font-body placeholder:text-black/20 rounded-sm"
                           style={{ fontSize: '16px' }} />

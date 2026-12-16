@@ -14,7 +14,7 @@ export const BRAND = {
   facebook: "@esteticar.manizales",
   facebookUrl: "https://facebook.com/esteticar.manizales",
   email: "esteticar.manizales@gmail.com",
-  logo: "https://media.base44.com/images/public/69d71feaff69c6491dc65ef1/daf49a66b_LOGOESTETICARNUEVO.png",
+  logo: "/logo-hero.webp",
   hours: "Lunes a Viernes: 8:00 a.m. - 5:00 p.m. Sábados: 8:00 a.m. - 2:00 p.m.",
   heroLines: [
     "Cuidamos tu vehículo",
@@ -439,8 +439,8 @@ export const TRANSFORMATIONS = [
     ],
   },
   {
-    before: "/motos/sucia.png?v=2",
-    after: "/motos/limpia.png?v=2",
+    before: "/motos/sucia.webp",
+    after: "/motos/limpia.webp",
     treatment: "Porcelanizado",
     label: "Motocicletas — Porcelanizado",
     tag: "PORCELANIZADO DE MOTO",

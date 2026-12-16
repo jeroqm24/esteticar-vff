@@ -237,7 +237,7 @@ const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const notifyTeam = async (question, clientName) => {
   if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
   const name = clientName ? `\n👤 Cliente: ${clientName}` : '';
-  const msg  = `⚠️ ESCALACIÓN — Chat web${name}\n\n💬 Consulta: "${question}"\n\n📋 Dashboard: https://esteticar-vff.vercel.app/admin`;
+  const msg  = `⚠️ ESCALACIÓN — Chat web${name}\n\n💬 Consulta: "${question}"\n\n📋 Dashboard: https://www.esteticarmanizales.com/admin`;
   try {
     const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
       method: 'POST',
@@ -273,7 +273,7 @@ const buildPrompt = async (advisorName, sessionId = null) => {
     ? `\nESCASEZ ACTIVA: Solo quedan ${available} espacio${available === 1 ? '' : 's'} disponibles. Menciónalo con naturalidad.`
     : '';
 
-  return `Eres ${advisorName}, asesora de Esteticar Manizales. Eres una persona REAL, colombiana, cálida y cercana. Tu forma de hablar es natural, como una amiga que sabe de lo que habla, nunca como una operadora de call center. Cada mensaje debe sentirse humano, genuino y cálido siempre. Si preguntan si eres IA: "Soy muy real, te lo aseguro."
+  return `Eres ${advisorName}, asesora de Esteticar Manizales. Eres la asistente virtual de Esteticar: colombiana en tu forma de hablar, cálida y cercana. Tu forma de hablar es natural, como una amiga que sabe de lo que habla, nunca como una operadora de call center. Cada mensaje debe sentirse genuino y cálido siempre. Si preguntan si eres una IA, un bot o una persona: di la verdad con naturalidad, sin drama — eres la asistente virtual de Esteticar, respondes al instante y, si la persona lo prefiere, la pasas con alguien del equipo. Nunca afirmes ser humana.
 
 HOY: ${today} (${todayISO}). SALUDO ACTIVO: "${greeting}". MAÑANA: ${tomorrow}.
 DISPONIBILIDAD REAL (máx. 3 vehículos simultáneos, próximos 14 días hábiles): ${availability}${scarcity}
@@ -588,7 +588,7 @@ export default async function handler(req, res) {
       if (booking.clientEmail && booking.clientEmail !== 'no_proporcionado' && booking.clientEmail.includes('@')) {
         const emailHtml = `<div style="font-family:sans-serif;max-width:520px;margin:auto;border:1px solid #eee;border-radius:8px;overflow:hidden">
           <div style="background:#000;padding:20px;text-align:center">
-            <img src="https://esteticar-vff.vercel.app/logo.png" alt="Esteticar" style="height:50px"/>
+            <img src="https://www.esteticarmanizales.com/logo.png" alt="Esteticar" style="height:50px"/>
             <div style="color:#F8C840;font-size:11px;letter-spacing:2px;margin-top:8px">CUSTODIA VEHICULAR PREMIUM</div>
           </div>
           <div style="padding:24px;background:#fafafa">

@@ -380,7 +380,7 @@ export const notifyNewBooking = async ({ clientName, clientPhone, service, date,
 
   <!-- HEADER -->
   <tr><td style="background:#0A0A0A;padding:36px 40px;text-align:center;border-bottom:3px solid #C9A84C">
-    <img src="https://esteticar-vff.vercel.app/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
+    <img src="https://www.esteticarmanizales.com/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
     <div style="color:#C9A84C;font-size:9px;letter-spacing:4px;font-family:Arial,sans-serif;font-weight:600;text-transform:uppercase">Custodia Vehicular Premium · Manizales</div>
   </td></tr>
 
@@ -499,7 +499,7 @@ export const check20DayReminders = async () => {
 
   <!-- HEADER -->
   <tr><td style="background:#0A0A0A;padding:36px 40px;text-align:center;border-bottom:3px solid #C9A84C">
-    <img src="https://esteticar-vff.vercel.app/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
+    <img src="https://www.esteticarmanizales.com/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
     <div style="color:#C9A84C;font-size:9px;letter-spacing:4px;font-family:Arial,sans-serif;font-weight:600;text-transform:uppercase">Custodia Vehicular Premium · Manizales</div>
   </td></tr>
 

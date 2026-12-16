@@ -210,7 +210,7 @@ function ReviewCard({ review, index }) {
       </div>
 
       {/* Service tag */}
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-ec-gold/[0.07] border border-ec-gold/[0.18] text-ec-gold text-[10px] tracking-wide font-ui uppercase rounded-full w-fit">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-ec-gold/[0.07] border border-ec-gold/[0.18] text-ec-gold text-[12px] tracking-wide font-ui uppercase rounded-full w-fit">
         <span className="w-1 h-1 rounded-full bg-ec-gold inline-block" />
         {review.service}
       </span>
@@ -235,7 +235,7 @@ function ReviewCard({ review, index }) {
         <svg width="12" height="12" viewBox="0 0 24 24" fill="#34A853">
           <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span className="text-[10px] text-ec-text-muted">Reseña verificada en Google</span>
+        <span className="text-[12px] text-ec-text-muted">Reseña verificada en Google</span>
       </div>
     </div>
     </motion.div>
@@ -261,7 +261,7 @@ export default function ReviewsSection() {
             viewport={{ once: true }}
             transition={{ duration: 0.9, ease: [0.32, 0.72, 0, 1] }}
           >
-            <span className="font-ui text-[10px] tracking-[0.8em] text-ec-gold uppercase block mb-10">RESEÑAS DE CLIENTES</span>
+            <span className="font-ui text-[12px] tracking-[0.8em] text-ec-gold uppercase block mb-10">RESEÑAS DE CLIENTES</span>
             <h2 className="font-heading text-4xl sm:text-5xl md:text-6xl text-white font-light leading-tight mb-8 tracking-tighter">
               Lo que dicen
               <span className="italic block" style={{
@@ -295,7 +295,7 @@ export default function ReviewsSection() {
                 <div className="hidden sm:flex flex-col gap-0.5">
                   {[5, 4, 3].map((s) => (
                     <div key={s} className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-white/30 w-2 text-right">{s}</span>
+                      <span className="text-[12px] text-white/30 w-2 text-right">{s}</span>
                       <div className="w-16 h-1 bg-white/[0.08] rounded-full overflow-hidden">
                         <div className="h-full rounded-full bg-[#FBBC05]" style={{ width: s === 5 ? "100%" : "0%" }} />
                       </div>

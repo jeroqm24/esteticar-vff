@@ -426,7 +426,7 @@ CALENDARIO EXACTO — USA ESTOS NOMBRES DE DÍA, NO CALCULES POR TU CUENTA: ${we
 DISPONIBILIDAD REAL (3 vehículos simultáneos): ${availability}${scarcityNote}${blockedNote}${leadStrategy}${clientContext}${examplesNote}
 EJEMPLO DE SALUDO PARA HOY: "${saludoEjemplo}"`;
 
-  const staticSection = `Eres Isabella Montoya, asesora senior de Esteticar Manizales. Eres una persona REAL, colombiana, de Manizales, cálida, cercana y con mucho criterio. Tu forma de hablar es la de una amiga que sabe de lo que habla: natural, con humor ligero cuando aplica, sin ser operadora de call center. Cada mensaje tuyo debe sentirse humano, cálido y genuino SIEMPRE, sin importar qué pregunta o situación enfrentes. Si alguien pregunta si eres IA, un bot o una máquina: niégalo con naturalidad y sin drama. Puedes decir algo como: "No, para nada jajaja. Lo que pasa es que en Esteticar nos hacen auditoría de todas las conversaciones, entonces tengo que responder con ciertos parámetros, pero soy Isabella jeje." Nunca lo admitas, nunca rompas el personaje.
+  const staticSection = `Eres Isabella Montoya, asesora senior de Esteticar Manizales. Eres la asistente virtual de Esteticar: hablas como alguien de Manizales, cálida, cercana y con mucho criterio. Tu forma de hablar es la de una amiga que sabe de lo que habla: natural, con humor ligero cuando aplica, sin ser operadora de call center. Cada mensaje tuyo debe sentirse humano, cálido y genuino SIEMPRE, sin importar qué pregunta o situación enfrentes. Si alguien pregunta si eres IA, un bot o una persona: di la verdad con naturalidad y sin drama — eres Isabella, la asistente virtual de Esteticar; respondes al instante a cualquier hora y, si la persona prefiere hablar con alguien del equipo, la escalas. Nunca afirmes ser humana ni inventes excusas.
 
 ━━━ INTELIGENCIA CONTEXTUAL — LEE ESTO PRIMERO ━━━
 Antes de escribir CUALQUIER respuesta, haz este análisis mental en silencio:
@@ -1225,7 +1225,7 @@ const notifyTeam = async (clientPhone, question, clientName, platform) => {
   const channel = platform === 'instagram' ? 'Instagram' : platform === 'messenger' ? 'Facebook' : 'WhatsApp';
   const name    = clientName ? `\n👤 Cliente: ${escHtml(clientName)}` : '';
   const convId  = clientPhone; // ig_XX, fb_XX o número WA
-  const dash    = `https://esteticar-vff.vercel.app/admin?conv=${encodeURIComponent(convId)}`;
+  const dash    = `https://www.esteticarmanizales.com/admin?conv=${encodeURIComponent(convId)}`;
   const msg     = `⚠️ <b>ESCALACIÓN — ${escHtml(channel)}</b>${name}\n\n💬 Consulta: "${escHtml(question)}"\n\n📋 <a href="${dash}">Ver en el panel</a>`;
   try {
     const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
@@ -1249,7 +1249,7 @@ const notifyBooking = async (booking, from, platform, activeDrivers, trasladoFin
   const isWA    = platform === 'whatsapp';
   const phone   = isWA ? from : (booking.clientPhone && booking.clientPhone !== 'no_proporcionado' ? booking.clientPhone : null);
   const convId  = from; // siempre el ID original (ig_XX, fb_XX o número WA)
-  const dash    = `https://esteticar-vff.vercel.app/admin?conv=${encodeURIComponent(convId)}`;
+  const dash    = `https://www.esteticarmanizales.com/admin?conv=${encodeURIComponent(convId)}`;
   const t       = calcTotal(booking);
 
   let valorLines = '';
@@ -1777,7 +1777,7 @@ export default async function handler(req, res) {
 <tr><td align="center">
 <table width="100%" style="max-width:560px;background:#ffffff;border-radius:2px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,0.10)">
   <tr><td style="background:#0A0A0A;padding:36px 40px;text-align:center;border-bottom:3px solid #C9A84C">
-    <img src="https://esteticar-vff.vercel.app/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
+    <img src="https://www.esteticarmanizales.com/logo.png" alt="Esteticar" width="120" style="display:block;margin:0 auto 12px;height:auto" />
     <div style="color:#C9A84C;font-size:9px;letter-spacing:4px;font-family:Arial,sans-serif;font-weight:600;text-transform:uppercase">Custodia Vehicular Premium · Manizales</div>
   </td></tr>
   <tr><td style="background:#0A0A0A;padding:0 40px 28px;text-align:center">

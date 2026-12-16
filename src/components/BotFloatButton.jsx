@@ -50,7 +50,7 @@ export default function BotFloatButton() {
         transition={{ delay: 2.5, duration: 0.4 }}
         className="absolute right-[calc(100%+10px)] top-1/2 -translate-y-1/2 bg-white border border-black/[0.06] px-3 py-1.5 whitespace-nowrap pointer-events-none shadow-md hidden sm:block rounded-sm"
       >
-        <span className="font-ui text-[10px] tracking-[0.15em] text-[#075E54] uppercase">Habla con nosotros</span>
+        <span className="font-ui text-[12px] tracking-[0.15em] text-[#075E54] uppercase">Habla con nosotros</span>
       </motion.div>
     </div>
   );

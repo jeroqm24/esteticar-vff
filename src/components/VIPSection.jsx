@@ -93,7 +93,7 @@ function AmenityCard({ amenity, index }) {
             {VIPIcons[amenity.icon]}
           </div>
 
-          <span className="font-ui text-[9px] tracking-[0.5em] text-ec-gold/50 uppercase block mb-3">{amenity.detail}</span>
+          <span className="font-ui text-[11px] tracking-[0.5em] text-ec-gold/50 uppercase block mb-3">{amenity.detail}</span>
           <h3 className={`font-heading text-2xl sm:text-3xl transition-all duration-500 mb-4 leading-tight ${hovered ? "text-ec-gold-light" : "text-white/90"}`}>
             {amenity.title}
           </h3>
@@ -174,7 +174,7 @@ export default function VIPSection() {
               style={{ boxShadow: "inset 0 1px 1px rgba(255,255,255,0.04)" }}
             >
               <div className="max-w-xl">
-                <span className="font-ui text-[10px] tracking-[0.5em] text-ec-gold/70 uppercase block mb-4">INCLUIDO EN TODOS LOS SERVICIOS</span>
+                <span className="font-ui text-[12px] tracking-[0.5em] text-ec-gold/70 uppercase block mb-4">INCLUIDO EN TODOS LOS SERVICIOS</span>
                 <h3 className="font-heading text-3xl sm:text-4xl text-white">
                   Acceso completo al{" "}
                   <span
@@ -204,7 +204,7 @@ export default function VIPSection() {
                 >
                   100%
                 </span>
-                <p className="font-ui text-[10px] tracking-[0.4em] text-white/30 uppercase mt-2">Cortesía</p>
+                <p className="font-ui text-[12px] tracking-[0.4em] text-white/30 uppercase mt-2">Cortesía</p>
               </div>
             </div>
           </div>

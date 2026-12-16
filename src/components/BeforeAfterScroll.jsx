@@ -113,7 +113,7 @@ function RevealCard({ item, index }) {
                 <div className="px-3 py-1.5 rounded-full flex items-center justify-center"
                   style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.1)" }}
                 >
-                  <span className="font-ui text-[9px] tracking-[0.45em] text-white/60 uppercase">Antes</span>
+                  <span className="font-ui text-[11px] tracking-[0.45em] text-white/60 uppercase">Antes</span>
                 </div>
               </div>
 
@@ -125,7 +125,7 @@ function RevealCard({ item, index }) {
                     boxShadow: "0 4px 20px rgba(184,134,11,0.4)",
                   }}
                 >
-                  <span className="font-ui text-[9px] tracking-[0.45em] text-white font-bold uppercase">Después</span>
+                  <span className="font-ui text-[11px] tracking-[0.45em] text-white font-bold uppercase">Después</span>
                 </div>
               </div>
             </div>
@@ -141,7 +141,7 @@ function RevealCard({ item, index }) {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
-            className="font-ui text-[9px] tracking-[0.6em] uppercase mb-5 block"
+            className="font-ui text-[11px] tracking-[0.6em] uppercase mb-5 block"
             style={{ color: "#B8860B" }}
           >
             {item.tag}
@@ -201,7 +201,7 @@ function RevealCard({ item, index }) {
             {/* Process button */}
             <button
               onClick={() => setShowProcess(!showProcess)}
-              className="flex-1 rounded-[1rem] font-ui text-[9px] tracking-[0.35em] uppercase transition-all duration-[650ms]"
+              className="flex-1 rounded-[1rem] font-ui text-[11px] tracking-[0.35em] uppercase transition-all duration-[650ms]"
               style={{
                 background: showProcess ? "linear-gradient(135deg, #B8860B, #8B6914)" : "transparent",
                 border: showProcess ? "1px solid rgba(184,134,11,0.4)" : "1px solid rgba(0,0,0,0.1)",
@@ -245,7 +245,7 @@ function RevealCard({ item, index }) {
                           <div className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center"
                             style={{ background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.2)" }}
                           >
-                            <span className="font-ui text-[9px] font-bold" style={{ color: "#B8860B" }}>{i + 1}</span>
+                            <span className="font-ui text-[11px] font-bold" style={{ color: "#B8860B" }}>{i + 1}</span>
                           </div>
                           <p className="font-body text-[12px] leading-relaxed pt-0.5" style={{ color: "#666666" }}>
                             {step}
@@ -278,7 +278,7 @@ export default function BeforeAfterScroll() {
         {/* Header */}
         <div className="text-center mb-24">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] }}>
-            <span className="font-ui text-[9px] tracking-[0.7em] uppercase mb-6 block" style={{ color: "rgba(184,134,11,0.8)" }}>
+            <span className="font-ui text-[11px] tracking-[0.7em] uppercase mb-6 block" style={{ color: "rgba(184,134,11,0.8)" }}>
               — La Transformación —
             </span>
             <h2 className="font-heading text-4xl sm:text-5xl md:text-6xl font-light mt-4 italic gold-gradient-text">

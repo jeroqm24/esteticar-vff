@@ -216,7 +216,7 @@ export default async function handler(req, res) {
     if (escalateMatch) {
       const clientName = conv.client_name || phone;
       await notifyTelegram(
-        `⚠️ ESCALACIÓN — reanudación de bot\n👤 Cliente: ${clientName}\n\n💬 "${lastMsg.content}"\n\n📋 https://esteticar-vff.vercel.app/admin?conv=${phone}`
+        `⚠️ ESCALACIÓN — reanudación de bot\n👤 Cliente: ${clientName}\n\n💬 "${lastMsg.content}"\n\n📋 https://www.esteticarmanizales.com/admin?conv=${phone}`
       );
     }
 

@@ -47,7 +47,7 @@ const notifyManualBooking = async (row, drivers) => {
     `📅 ${row.date || '—'} ${hora}` +
     trasladoLines +
     valorLines +
-    `\n\n📋 https://esteticar-vff.vercel.app/admin`;
+    `\n\n📋 https://www.esteticarmanizales.com/admin`;
 
   try {
     await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {

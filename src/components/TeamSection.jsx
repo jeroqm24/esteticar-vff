@@ -80,7 +80,7 @@ function TeamMember({ member, index }) {
         <h3 className={`font-heading text-2xl transition-colors duration-500 leading-tight ${hovered ? "text-ec-gold" : "text-ec-dark"}`}>
           {member.name}
         </h3>
-        <p className="font-ui text-[10px] tracking-[0.45em] text-ec-gold/80 uppercase mt-1.5">
+        <p className="font-ui text-[12px] tracking-[0.45em] text-ec-gold/80 uppercase mt-1.5">
           {member.role}
         </p>
       </div>

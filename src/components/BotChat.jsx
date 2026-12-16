@@ -68,7 +68,7 @@ function Timestamp({ ts }) {
   const m = date.getMinutes().toString().padStart(2, "0");
   const ampm = h >= 12 ? 'p. m.' : 'a. m.';
   h = h % 12 || 12;
-  return <span className="text-[10px] text-black/40 ml-1">{h}:{m} {ampm}</span>;
+  return <span className="text-[12px] text-black/40 ml-1">{h}:{m} {ampm}</span>;
 }
 
 // ─── WhatsApp escalation button ───────────────────────────────────
@@ -240,8 +240,8 @@ function ConnectingSplash({ advisor, onStart, isLoading, hasError, onRetry }) {
       </div>
 
       <p className="text-[#111B21] font-bold text-xl leading-tight">{advisor.name}</p>
-      <p className="text-[#8696A0] text-[13px] mb-1">Asesora · Esteticar Manizales</p>
-      <p className="text-[#25D366] text-[12px] font-semibold mb-6">● En línea ahora</p>
+      <p className="text-[#8696A0] text-[13px] mb-1">Asistente virtual · Esteticar Manizales</p>
+      <p className="text-[#25D366] text-[12px] font-semibold mb-6">● Disponible 24/7 · Respuesta inmediata</p>
 
       <motion.button
         whileHover={{ scale: 1.03 }}
@@ -254,7 +254,7 @@ function ConnectingSplash({ advisor, onStart, isLoading, hasError, onRetry }) {
         {isLoading ? (
           <>
             <WhatsAppIcon />
-            Vinculando con asesora...
+            Iniciando chat...
           </>
         ) : (
           <>
@@ -264,8 +264,8 @@ function ConnectingSplash({ advisor, onStart, isLoading, hasError, onRetry }) {
         )}
       </motion.button>
 
-      <p className="text-[#8696A0] text-[10px] mt-5">
-        🔒 Cifrado de extremo a extremo
+      <p className="text-[#8696A0] text-[12px] mt-5">
+        Asistente virtual con IA · Si lo prefieres, te pasa con una persona del equipo
       </p>
     </div>
   );
@@ -448,17 +448,12 @@ export default function BotChat({ isOpen, onClose }) {
     try { await db.agents.addMessage("user", msg); } catch { }
     setMessages((prev) => [...prev, userMsg]);
 
-    // Esperar 4 segundos antes de mostrar "escribiendo"
-    await new Promise((r) => setTimeout(r, 4000));
     setLoading(true);
-
-    const typingDelay = 600 + Math.random() * 800;
-    await new Promise((r) => setTimeout(r, typingDelay));
 
     try {
       const responsePromise = ai.invoke(msg, advisor.name);
       const timeoutPromise = new Promise((_, rej) =>
-        setTimeout(() => rej(new Error("timeout")), 55000) // 55s — incluye delay orgánico
+        setTimeout(() => rej(new Error("timeout")), 55000) // 55s
       );
       const response = await Promise.race([responsePromise, timeoutPromise]);
 
@@ -557,7 +552,7 @@ export default function BotChat({ isOpen, onClose }) {
                 <div className="flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-[#25D366]" />
                   <p className="text-white/75 text-[12px]">
-                    {chatStarted ? "En línea · Asesora Esteticar" : "Asesora Esteticar"}
+                    Asistente virtual · Esteticar
                   </p>
                 </div>
               </div>
@@ -591,7 +586,7 @@ export default function BotChat({ isOpen, onClose }) {
                       <img src={advisor.photo} alt={advisor.name} className="w-full h-full object-cover" />
                     </div>
                     <p className="text-white font-semibold text-lg">{advisor.name}</p>
-                    <p className="text-white/60 text-sm">Asesora Esteticar · Manizales</p>
+                    <p className="text-white/60 text-sm">Asistente virtual · Esteticar Manizales</p>
                     <button
                       onClick={() => setPhotoOpen(false)}
                       className="mt-2 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-xl font-light hover:bg-white/30 transition-colors"

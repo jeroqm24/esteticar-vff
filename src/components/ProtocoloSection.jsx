@@ -42,9 +42,9 @@ function GuaranteeModal({ onClose }) {
           {/* Header */}
           <div className="p-8 sm:p-10 border-b border-black/[0.06] flex items-start justify-between gap-6">
             <div>
-              <span className="font-ui text-[9px] tracking-[0.4em] text-ec-gold uppercase block mb-3">PROTOCOLO 5M</span>
+              <span className="font-ui text-[11px] tracking-[0.4em] text-ec-gold uppercase block mb-3">PROTOCOLO 5M</span>
               <h3 className="font-heading text-3xl sm:text-4xl text-ec-dark">Garantía de Custodia</h3>
-              <p className="font-ui text-[10px] tracking-[0.2em] text-ec-text-muted uppercase mt-2">$5.000.000 COP · Cobertura Integral</p>
+              <p className="font-ui text-[12px] tracking-[0.2em] text-ec-text-muted uppercase mt-2">$5.000.000 COP · Cobertura Integral</p>
             </div>
             <button onClick={onClose} className="text-black/20 hover:text-ec-dark transition-colors text-2xl font-light shrink-0">✕</button>
           </div>
@@ -73,7 +73,7 @@ function GuaranteeModal({ onClose }) {
                 ].map((item) => (
                   <div key={item.label} className="text-center p-3 bg-white rounded-sm border border-black/[0.04]">
                     <p className="font-heading text-2xl text-ec-gold">{item.value}</p>
-                    <p className="font-ui text-[9px] tracking-[0.2em] text-ec-text-muted uppercase mt-1">{item.label}</p>
+                    <p className="font-ui text-[11px] tracking-[0.2em] text-ec-text-muted uppercase mt-1">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -134,7 +134,7 @@ function GuaranteeModal({ onClose }) {
                   "Al finalizar, recibes un certificado digital de garantía por el servicio.",
                 ].map((step, i) => (
                   <div key={i} className="flex gap-4 items-start">
-                    <span className="font-ui text-[10px] text-ec-gold/60 font-bold mt-0.5 shrink-0 w-5">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-ui text-[12px] text-ec-gold/60 font-bold mt-0.5 shrink-0 w-5">{String(i + 1).padStart(2, "0")}</span>
                     <p className="font-body text-sm text-ec-text-secondary leading-relaxed">{step}</p>
                   </div>
                 ))}
@@ -210,7 +210,7 @@ function ProtocolBlock({ protocol, index }) {
             <div className={`w-3 h-3 rounded-full transition-all duration-700 ${
               expanded ? "bg-ec-gold shadow-[0_0_10px_rgba(184,134,11,0.5)]" : "bg-black/10 group-hover:bg-ec-gold/50"
             }`} />
-            <span className="font-ui text-[9px] tracking-[0.5em] text-ec-gold uppercase">
+            <span className="font-ui text-[11px] tracking-[0.5em] text-ec-gold uppercase">
               {protocol.subtitle}
             </span>
           </div>

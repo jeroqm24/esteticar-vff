@@ -42,7 +42,7 @@ export default function FinalCTA({ onOpenChat }) {
         >
           <a
             href={BRAND.facebookUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-10 py-4 sm:py-5 font-ui text-[10px] sm:text-[12px] font-bold tracking-[0.2em] sm:tracking-[0.4em] uppercase transition-all hover:scale-105 hover:shadow-[0_8px_30px_rgba(24,119,242,0.3)] w-full md:w-auto group overflow-hidden"
+            className="inline-flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-10 py-4 sm:py-5 font-ui text-[12px] font-bold tracking-[0.2em] sm:tracking-[0.4em] uppercase transition-all hover:scale-105 hover:shadow-[0_8px_30px_rgba(24,119,242,0.3)] w-full md:w-auto group overflow-hidden"
             style={{ background: "#1877F2", color: "#fff" }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="opacity-80 group-hover:opacity-100 transition-opacity flex-shrink-0">
@@ -51,7 +51,7 @@ export default function FinalCTA({ onOpenChat }) {
             <span className="truncate">{BRAND.facebook}</span>
           </a>
           <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-10 py-4 sm:py-5 border border-white/15 text-white/60 font-ui text-[10px] sm:text-[12px] tracking-[0.2em] sm:tracking-[0.4em] uppercase hover:border-ec-gold-light hover:text-ec-gold-light transition-all w-full md:w-auto group overflow-hidden"
+            className="inline-flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-10 py-4 sm:py-5 border border-white/15 text-white/60 font-ui text-[12px] tracking-[0.2em] sm:tracking-[0.4em] uppercase hover:border-ec-gold-light hover:text-ec-gold-light transition-all w-full md:w-auto group overflow-hidden"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -64,15 +64,15 @@ export default function FinalCTA({ onOpenChat }) {
           className="mt-40 grid grid-cols-1 md:grid-cols-3 gap-12 text-left border-t border-white/[0.06] pt-16"
         >
           <div className="space-y-3">
-            <p className="font-ui text-[10px] tracking-[0.4em] text-ec-gold-light uppercase">Ubicación</p>
+            <p className="font-ui text-[12px] tracking-[0.4em] text-ec-gold-light uppercase">Ubicación</p>
             <p className="font-body text-sm text-white/40 leading-relaxed font-light">{BRAND.location}</p>
           </div>
           <div className="space-y-3">
-            <p className="font-ui text-[10px] tracking-[0.4em] text-ec-gold-light uppercase">Contacto</p>
+            <p className="font-ui text-[12px] tracking-[0.4em] text-ec-gold-light uppercase">Contacto</p>
             <a href={BRAND.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={pixelContact} className="font-body text-sm text-white/40 leading-relaxed font-light hover:text-ec-gold-light transition-colors block">{BRAND.whatsapp}</a>
           </div>
           <div className="space-y-3">
-            <p className="font-ui text-[10px] tracking-[0.4em] text-ec-gold-light uppercase">Horario</p>
+            <p className="font-ui text-[12px] tracking-[0.4em] text-ec-gold-light uppercase">Horario</p>
             <p className="font-body text-sm text-white/40 leading-relaxed font-light">{BRAND.hours}</p>
           </div>
         </motion.div>
@@ -81,12 +81,12 @@ export default function FinalCTA({ onOpenChat }) {
           className="mt-20 pt-8 border-t border-white/[0.06] flex items-center justify-center"
         >
           <div className="flex flex-col items-center gap-3 w-full">
-            <p className="font-ui text-[9px] tracking-[0.3em] text-white/20 uppercase text-center">© 2026 {BRAND.name.toUpperCase()} · CUSTODIA VEHICULAR PREMIUM</p>
+            <p className="font-ui text-[11px] tracking-[0.3em] text-white/20 uppercase text-center">© 2026 {BRAND.name.toUpperCase()} · CUSTODIA VEHICULAR PREMIUM</p>
             <a
               href="https://www.instagram.com/jeroquinteromora?igsh=MXViOXdiZDdqaTcxZQ%3D%3D&utm_source=qr"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-ui text-[9px] tracking-[0.2em] text-white/20 hover:text-white/50 transition-colors duration-300 font-bold"
+              className="font-ui text-[11px] tracking-[0.2em] text-white/20 hover:text-white/50 transition-colors duration-300 font-bold"
             >
               Página creada por: <span className="underline underline-offset-2">@jeroquinteromora</span>
             </a>

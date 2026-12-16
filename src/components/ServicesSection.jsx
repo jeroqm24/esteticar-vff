@@ -48,11 +48,11 @@ function ServicePod({ service, index, isTruck }) {
           <div className="relative z-10 p-8 sm:p-10">
             {/* Top row: tag + time */}
             <div className="flex items-start justify-between mb-8">
-              <span className={`font-ui text-[9px] tracking-[0.5em] uppercase transition-colors duration-700 ${isHovered ? "text-ec-gold/70" : "text-ec-gold"}`}>
+              <span className={`font-ui text-[11px] tracking-[0.5em] uppercase transition-colors duration-700 ${isHovered ? "text-ec-gold/70" : "text-ec-gold"}`}>
                 {service.time}
               </span>
               {service.cotizacion && (
-                <span className={`font-ui text-[9px] tracking-[0.3em] uppercase px-3 py-1.5 rounded-full border transition-all duration-700 ${
+                <span className={`font-ui text-[11px] tracking-[0.3em] uppercase px-3 py-1.5 rounded-full border transition-all duration-700 ${
                   isHovered ? "border-ec-gold/30 text-ec-gold/70 bg-ec-gold/[0.08]" : "border-ec-gold/20 text-ec-gold/60 bg-ec-gold/[0.04]"
                 }`}>
                   A medida
@@ -68,7 +68,7 @@ function ServicePod({ service, index, isTruck }) {
             {/* Price — massive display text */}
             <div className="mb-6">
               {!service.cotizacion && service.truckSurcharge && !isTruck && (
-                <span className="inline-block font-ui text-[9px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full border border-ec-gold/20 text-ec-gold/60 bg-ec-gold/[0.04] mb-2">
+                <span className="inline-block font-ui text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full border border-ec-gold/20 text-ec-gold/60 bg-ec-gold/[0.04] mb-2">
                   Camioneta · +$10.000
                 </span>
               )}
@@ -110,7 +110,7 @@ function ServicePod({ service, index, isTruck }) {
                   className="overflow-hidden"
                 >
                   <div className="pt-5 mb-7 border-t border-ec-gold/20">
-                    <span className="font-ui text-[9px] tracking-[0.4em] text-ec-gold/70 uppercase block mb-2">
+                    <span className="font-ui text-[11px] tracking-[0.4em] text-ec-gold/70 uppercase block mb-2">
                       POR QUÉ IMPORTA
                     </span>
                     <p className="font-body text-xs text-ec-text-secondary/60 leading-relaxed italic">
@@ -231,7 +231,7 @@ export default function ServicesSection({ onAddService, onRemoveService, selecte
           className="mb-14 flex items-center gap-4"
         >
           <div className="w-8 h-px bg-ec-gold/50" />
-          <span className="font-ui text-[10px] tracking-[0.4em] text-ec-text-muted uppercase">
+          <span className="font-ui text-[12px] tracking-[0.4em] text-ec-text-muted uppercase">
             {filteredServices.length} tratamientos disponibles
           </span>
         </motion.div>

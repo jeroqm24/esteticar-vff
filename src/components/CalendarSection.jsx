@@ -226,7 +226,7 @@ function MonthGrid({ currentMonth, selectedDay, appointments, onSelectDay }) {
                 </div>
               )}
               {count > 0 && isSelected && (
-                <span className="font-ui text-[9px] mt-1 opacity-80">{count} cita{count > 1 ? "s" : ""}</span>
+                <span className="font-ui text-[11px] mt-1 opacity-80">{count} cita{count > 1 ? "s" : ""}</span>
               )}
             </button>
           );
@@ -268,7 +268,7 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
       {/* Day header */}
       <div className="flex items-center justify-between mb-4 pb-4 border-b border-black/[0.06]">
         <div>
-          <p className="font-ui text-[9px] tracking-[0.3em] text-[#F8C840] uppercase">
+          <p className="font-ui text-[11px] tracking-[0.3em] text-[#F8C840] uppercase">
             {format(day, "EEEE", { locale: es })}
           </p>
           <h3 className="font-heading text-2xl text-ec-dark capitalize">
@@ -290,14 +290,14 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
                 />
               ))}
             </div>
-            <span className="font-ui text-[9px] tracking-[0.1em] text-ec-text-muted">
+            <span className="font-ui text-[11px] tracking-[0.1em] text-ec-text-muted">
               pico {peakConcurrent}/{MAX_BAYS} · {dayAppts.length} cita{dayAppts.length !== 1 ? "s" : ""}
             </span>
           </div>
           {isAdmin && (
             <button
               onClick={() => onAddAppointment && onAddAppointment(day)}
-              className="flex items-center gap-1.5 px-3 py-2 bg-[#F8C840] text-white font-ui text-[9px] tracking-[0.15em] uppercase rounded-sm hover:bg-[#e6b800] transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 bg-[#F8C840] text-white font-ui text-[11px] tracking-[0.15em] uppercase rounded-sm hover:bg-[#e6b800] transition-all"
             >
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                 <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -321,7 +321,7 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
               <div key={hour} className="flex gap-3 mb-1" style={{ minHeight: `${SLOT_HEIGHT}px` }}>
                 {/* Hour label + capacity strip */}
                 <div className="w-12 flex-shrink-0 flex flex-col items-end pt-2 gap-1.5">
-                  <span className="font-ui text-[10px] tracking-wider text-ec-text-muted">
+                  <span className="font-ui text-[12px] tracking-wider text-ec-text-muted">
                     {hour}:00
                   </span>
                   {/* 3 dots: occupied bays at this hour */}
@@ -381,7 +381,7 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
                           >
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-ui text-[10px] tracking-[0.15em] text-ec-dark font-bold uppercase truncate">
+                                <p className="font-ui text-[12px] tracking-[0.15em] text-ec-dark font-bold uppercase truncate">
                                   {appt.clientName || appt.client_name || "Cliente"}
                                 </p>
                                 <span
@@ -426,14 +426,14 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
                               </div>
 
                               <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                                <span className="font-ui text-[9px] tracking-wider text-[#F8C840]">
+                                <span className="font-ui text-[11px] tracking-wider text-[#F8C840]">
                                   {appt.priceDisplay || appt.price}
                                 </span>
-                                <span className="font-ui text-[9px] tracking-wider text-ec-text-muted">
+                                <span className="font-ui text-[11px] tracking-wider text-ec-text-muted">
                                   {duration}h · {appt.vehicleType || "Vehículo"}
                                 </span>
                                 {appt.clientPhone && (
-                                  <span className="font-ui text-[9px] tracking-wider text-ec-text-muted">
+                                  <span className="font-ui text-[11px] tracking-wider text-ec-text-muted">
                                     {appt.clientPhone}
                                   </span>
                                 )}
@@ -447,7 +447,7 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
                                   value={appt.status === "cancelada" || appt.status === "cancelled" ? "cancelada" : "confirmada"}
                                   onChange={(e) => onUpdateStatus && onUpdateStatus(appt.id, e.target.value)}
                                   className="font-ui text-[8px] tracking-wider border border-black/[0.06] rounded-sm px-1 py-0.5 bg-white text-ec-text-muted focus:outline-none focus:border-[#F8C840]"
-                                  style={{ fontSize: '9px' }}
+                                  style={{ fontSize: '11px' }}
                                 >
                                   <option value="confirmada">Confirmada</option>
                                   <option value="cancelada">Cancelada</option>
@@ -463,7 +463,7 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
                       {isAdmin && !isSlotFull ? (
                         <button
                           onClick={() => onAddAppointment && onAddAppointment(day, hour)}
-                          className="w-full h-10 border border-dashed border-black/[0.08] rounded-sm text-ec-text-muted/30 font-ui text-[9px] tracking-wider hover:border-[#F8C840]/40 hover:text-[#F8C840]/60 transition-all flex items-center justify-center gap-1"
+                          className="w-full h-10 border border-dashed border-black/[0.08] rounded-sm text-ec-text-muted/30 font-ui text-[11px] tracking-wider hover:border-[#F8C840]/40 hover:text-[#F8C840]/60 transition-all flex items-center justify-center gap-1"
                         >
                           <span>+</span>
                         </button>
@@ -780,7 +780,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
                       />
                     ))}
                   </div>
-                  <span className={`font-ui text-[9px] tracking-[0.1em] ${
+                  <span className={`font-ui text-[11px] tracking-[0.1em] ${
                     bayCountAtTime >= MAX_BAYS ? 'text-red-400' : 'text-ec-text-muted'
                   }`}>
                     {bayCountAtTime}/{MAX_BAYS}{bayCountAtTime >= MAX_BAYS ? ' — LLENO' : ''}
@@ -866,7 +866,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
             {(form.extraServices || []).map((es, i) => (
               <div key={i} className="mb-3">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-ui text-[10px] tracking-[0.12em] uppercase text-black/40">Servicio adicional</span>
+                  <span className="font-ui text-[12px] tracking-[0.12em] uppercase text-black/40">Servicio adicional</span>
                   <button
                     type="button"
                     onClick={e => { e.preventDefault(); e.stopPropagation(); setForm(f => ({ ...f, extraServices: f.extraServices.filter((_, j) => j !== i) })); }}
@@ -896,7 +896,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
                 const next = allServices.find(s => !used.includes(s));
                 if (next) setForm(f => ({ ...f, extraServices: [...(f.extraServices || []), next] }));
               }}
-              className="font-ui text-[10px] tracking-[0.15em] uppercase text-[#F8C840] hover:text-[#B8860B] transition-colors flex items-center gap-1"
+              className="font-ui text-[12px] tracking-[0.15em] uppercase text-[#F8C840] hover:text-[#B8860B] transition-colors flex items-center gap-1"
             >
               <span className="text-base leading-none">+</span> Agregar servicio
             </button>
@@ -910,7 +910,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
             <div className="flex-1 flex items-center gap-2 flex-wrap">
               {isVariableDuration ? (
                 <>
-                  <span className="font-ui text-[10px] tracking-[0.15em] uppercase text-ec-text-muted">Duración estimada</span>
+                  <span className="font-ui text-[12px] tracking-[0.15em] uppercase text-ec-text-muted">Duración estimada</span>
                   <input
                     type="number"
                     min="1"
@@ -922,11 +922,11 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
                     style={{ fontSize: '16px' }}
                   />
                   <span className="font-body text-sm text-ec-text-muted">horas</span>
-                  <span className="font-ui text-[9px] tracking-[0.1em] uppercase px-2 py-0.5 bg-purple-50 text-purple-500 border border-purple-200 rounded-full">Según cotización</span>
+                  <span className="font-ui text-[11px] tracking-[0.1em] uppercase px-2 py-0.5 bg-purple-50 text-purple-500 border border-purple-200 rounded-full">Según cotización</span>
                 </>
               ) : (
                 <>
-                  <span className="font-ui text-[10px] tracking-[0.15em] uppercase text-ec-text-muted">Duración</span>
+                  <span className="font-ui text-[12px] tracking-[0.15em] uppercase text-ec-text-muted">Duración</span>
                   <span className="font-body text-sm text-ec-dark font-medium">
                     {allSelectedServices.length > 1
                       ? `~${newDuration} horas`
@@ -945,7 +945,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
             <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
               {isCotizacion ? (
                 <>
-                  <span className="font-ui text-[9px] tracking-[0.15em] uppercase px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 border border-purple-200">Por cotización</span>
+                  <span className="font-ui text-[11px] tracking-[0.15em] uppercase px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 border border-purple-200">Por cotización</span>
                   <input
                     type="number"
                     min="0"
@@ -960,7 +960,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
                 <span className="font-body text-sm text-ec-text-muted">{formatCOP(basePrice)}</span>
               )}
               <div className="flex items-center gap-1.5">
-                <span className="font-ui text-[10px] text-ec-text-muted uppercase tracking-wider">Descuento</span>
+                <span className="font-ui text-[12px] text-ec-text-muted uppercase tracking-wider">Descuento</span>
                 <input
                   type="number"
                   min="0"
@@ -1000,21 +1000,21 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
         {/* Footer */}
         <div className="px-4 sm:px-6 pb-5">
           {isCapacityBlocked && (
-            <p className="font-ui text-[9px] tracking-[0.15em] uppercase text-red-500 text-right mb-2">
+            <p className="font-ui text-[11px] tracking-[0.15em] uppercase text-red-500 text-right mb-2">
               Bahías llenas en ese horario — elige otra hora
             </p>
           )}
           <div className="flex justify-end gap-2">
             <button
               onClick={onClose}
-              className="px-5 py-2.5 font-ui text-[10px] tracking-[0.2em] uppercase text-ec-text-muted hover:bg-ec-cream rounded-lg transition-all"
+              className="px-5 py-2.5 font-ui text-[12px] tracking-[0.2em] uppercase text-ec-text-muted hover:bg-ec-cream rounded-lg transition-all"
             >
               Cancelar
             </button>
             <button
               onClick={handleSubmit}
               disabled={!form.clientName || !form.clientPhone || isCapacityBlocked || saving}
-              className="px-6 py-2.5 bg-[#F8C840] text-white font-ui text-[10px] tracking-[0.2em] uppercase rounded-lg hover:bg-[#e6b800] disabled:opacity-30 transition-all shadow-sm flex items-center gap-2"
+              className="px-6 py-2.5 bg-[#F8C840] text-white font-ui text-[12px] tracking-[0.2em] uppercase rounded-lg hover:bg-[#e6b800] disabled:opacity-30 transition-all shadow-sm flex items-center gap-2"
             >
               {saving && (
                 <svg className="animate-spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -1058,7 +1058,7 @@ function WeekView({ currentWeek, appointments, isAdmin, onAddAppointment, onUpda
           {Array.from({ length: HOUR_END_WEEKDAY - HOUR_START }, (_, i) => HOUR_START + i).map(hour => (
             <div key={hour} className="grid gap-1 mb-1" style={{ gridTemplateColumns: "48px repeat(6, 1fr)", minHeight: "52px" }}>
               <div className="flex items-start pt-1">
-                <span className="font-ui text-[9px] tracking-wider text-ec-text-muted">{hour}:00</span>
+                <span className="font-ui text-[11px] tracking-wider text-ec-text-muted">{hour}:00</span>
               </div>
               {days.map(day => {
                 const isSat = (getDay(day) + 6) % 7 === 5;
@@ -1080,7 +1080,7 @@ function WeekView({ currentWeek, appointments, isAdmin, onAddAppointment, onUpda
                       return (
                         <div
                           key={appt.id || i}
-                          className="rounded-sm p-1.5 mb-1 border-l-2 text-[9px]"
+                          className="rounded-sm p-1.5 mb-1 border-l-2 text-[11px]"
                           style={{ borderLeftColor: color, background: color + "15" }}
                         >
                           <p className="font-bold text-ec-dark truncate">{appt.clientName || "Cliente"}</p>
@@ -1230,7 +1230,7 @@ export default function CalendarSection({ isAdmin = false, onOpenChat, openNewOn
               ) : (
                 <div>
                   <div className="mb-4">
-                    <p className="font-ui text-[9px] tracking-[0.3em] text-[#F8C840] uppercase">{format(selectedDay, "EEEE", { locale: es })}</p>
+                    <p className="font-ui text-[11px] tracking-[0.3em] text-[#F8C840] uppercase">{format(selectedDay, "EEEE", { locale: es })}</p>
                     <h4 className="font-heading text-2xl text-ec-dark capitalize">{format(selectedDay, "d 'de' MMMM", { locale: es })}</h4>
                   </div>
                   {onOpenChat && (
@@ -1263,8 +1263,8 @@ export default function CalendarSection({ isAdmin = false, onOpenChat, openNewOn
         ].map((stat, i) => (
           <div key={i} className="bg-white border border-black/[0.06] p-5 rounded-sm">
             <p className="font-heading text-5xl font-light text-ec-gold leading-none">{stat.value}</p>
-            <p className="font-ui text-[10px] tracking-[0.2em] text-ec-dark uppercase mt-3">{stat.label}</p>
-            <p className="font-ui text-[9px] text-ec-text-muted mt-0.5">{stat.sublabel}</p>
+            <p className="font-ui text-[12px] tracking-[0.2em] text-ec-dark uppercase mt-3">{stat.label}</p>
+            <p className="font-ui text-[11px] text-ec-text-muted mt-0.5">{stat.sublabel}</p>
             {stat.occupancy !== undefined && (
               <div className="flex gap-1 mt-2" title={`${stat.occupancy}/${MAX_BAYS} bahías ocupadas ahora`}>
                 {Array.from({ length: MAX_BAYS }).map((_, j) => (
@@ -1291,7 +1291,7 @@ export default function CalendarSection({ isAdmin = false, onOpenChat, openNewOn
             <button
               key={v.id}
               onClick={() => setView(v.id)}
-              className={`px-4 py-2 font-ui text-[10px] tracking-[0.15em] uppercase rounded-sm transition-all ${view === v.id ? "bg-[#F8C840] text-white" : "text-ec-text-muted hover:text-ec-dark"
+              className={`px-4 py-2 font-ui text-[12px] tracking-[0.15em] uppercase rounded-sm transition-all ${view === v.id ? "bg-[#F8C840] text-white" : "text-ec-text-muted hover:text-ec-dark"
                 }`}
             >
               {v.label}
@@ -1363,7 +1363,7 @@ export default function CalendarSection({ isAdmin = false, onOpenChat, openNewOn
             {view === "day" && !selectedDay && (
               <div className="flex flex-col items-center justify-center h-64 text-center">
                 <p className="font-body text-ec-text-muted">Selecciona un día en la vista mensual</p>
-                <button onClick={() => setView("month")} className="mt-4 font-ui text-[10px] tracking-[0.2em] text-[#F8C840] uppercase">← Ver mes</button>
+                <button onClick={() => setView("month")} className="mt-4 font-ui text-[12px] tracking-[0.2em] text-[#F8C840] uppercase">← Ver mes</button>
               </div>
             )}
           </>
