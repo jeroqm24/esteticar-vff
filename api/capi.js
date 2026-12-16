@@ -11,6 +11,7 @@
 
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from './_lib/adminAuth.js';
 
 const META_PIXEL_ID   = process.env.META_PIXEL_ID;
 const META_CAPI_TOKEN = process.env.META_CAPI_TOKEN;
@@ -163,8 +164,9 @@ async function findWebLead(appt) {
 }
 
 async function handleAdmin(req, res) {
-  const ADMIN_SECRET = process.env.ADMIN_SECRET || 'esteticar2026';
-  if (req.headers['x-admin-key'] !== ADMIN_SECRET) return res.status(403).json({ error: 'Forbidden' });
+  if (!supabaseAdmin) return res.status(500).json({ error: 'Falta SUPABASE_SERVICE_ROLE_KEY' });
+  const admin = await requireAdmin(req, res, supabaseAdmin);
+  if (!admin) return;
 
   const { appointment: appt, kind = 'purchase', value } = req.body || {};
   if (!appt) return res.status(400).json({ error: 'Falta appointment' });

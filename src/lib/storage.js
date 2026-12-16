@@ -5,6 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { supabase } from './supabase.js';
+import { adminHeaders } from "./adminFetch";
 
 // Mensajes de conversación se mantienen en memoria de sesión (localStorage)
 const MSG_KEY = 'esteticar_messages_v1';
@@ -69,6 +70,17 @@ const toApptRow = (d) => {
 // ═══════════════════════════════════════════════════════════════════
 export const db = {
   appointments: {
+    // Reserva pública desde la página web (sin sesión; el servidor valida y fija estado y código).
+    book: async (data) => {
+      const res = await fetch('/api/appointments?action=book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      return body;
+    },
     list: async () => {
       try {
         const { data } = await supabase.from('appointments').select('*').order('created_date', { ascending: false });
@@ -80,7 +92,7 @@ export const db = {
         const row = toApptRow(data);
         const res = await fetch('/api/appointments', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify(row),
         });
         const body = await res.json();
@@ -115,7 +127,7 @@ export const db = {
 
         const res = await fetch('/api/appointments', {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ id, updates }),
         });
         if (!res.ok) {
@@ -132,7 +144,7 @@ export const db = {
       try {
         const r = await fetch('/api/appointments', {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ id }),
         });
         if (!r.ok) throw new Error('Delete failed: ' + r.status);
@@ -227,7 +239,7 @@ export const db = {
     list: async () => {
       try {
         const res = await fetch('/api/conversations', {
-          headers: { 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(false),
         });
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
@@ -238,7 +250,7 @@ export const db = {
       try {
         await fetch('/api/conversations', {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ phone, updates }),
         });
         return true;
@@ -248,7 +260,7 @@ export const db = {
       try {
         const res = await fetch('/api/conversations', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ phone, text }),
         });
         return await res.json();
@@ -264,7 +276,7 @@ export const db = {
         });
         const res = await fetch('/api/conversations', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ phone, type: 'audio', audioBase64, mimeType: audioBlob.type || 'audio/webm' }),
         });
         return await res.json();
@@ -274,7 +286,7 @@ export const db = {
       try {
         await fetch('/api/conversations', {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ phone }),
         });
       } catch { }
@@ -284,7 +296,7 @@ export const db = {
   examples: {
     list: async () => {
       try {
-        const res = await fetch('/api/conversations?action=examples', { headers: { 'x-admin-key': 'Esteticar11.' } });
+        const res = await fetch('/api/conversations?action=examples', { headers: await adminHeaders(false) });
         return await res.json();
       } catch { return []; }
     },
@@ -292,7 +304,7 @@ export const db = {
       try {
         const res = await fetch('/api/conversations?action=examples', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ question, answer, msgTimestamp, phone }),
         });
         return await res.json();
@@ -302,7 +314,7 @@ export const db = {
       try {
         await fetch('/api/conversations?action=examples', {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ id, approved }),
         });
       } catch {}
@@ -311,7 +323,7 @@ export const db = {
       try {
         await fetch('/api/conversations?action=examples', {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+          headers: await adminHeaders(),
           body: JSON.stringify({ id }),
         });
       } catch {}

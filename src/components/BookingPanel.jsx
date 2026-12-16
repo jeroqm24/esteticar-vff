@@ -39,18 +39,14 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     attribution.channel = channelOf(attribution);
     const serviceNames = services.map((s) => s.name).join(" + ");
     try {
-      await db.appointments.create({
+      await db.appointments.book({
         service: serviceNames,
-        vehicleType: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
+        vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
         date, time,
-        priceDisplay: `${totalServices.toLocaleString("es-CO")}`,
+        price_display: `${totalServices.toLocaleString("es-CO")}`,
         traslado: pickup?.label || "sin traslado",
-        confirmationCode: `WEB-${a.ref || "X"}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
-        clientName: name.trim(),
-        clientPhone: phone.trim(),
-        status: "confirmada",
-        channel: "web",
-        origin: "Web",
+        client_name: name.trim(),
+        client_phone: phone.trim(),
         attribution,
       });
       track("Schedule", { value: total, content_name: serviceNames, num_items: services.length }, { phone, name });

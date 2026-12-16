@@ -2,13 +2,13 @@
 // Admin endpoint: listar, actualizar y eliminar citas (incluyendo cancelaciones)
 
 import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from './_lib/adminAuth.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY
 );
 
-const ADMIN_SECRET     = process.env.ADMIN_SECRET || 'esteticar2026';
 const TELEGRAM_TOKEN   = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 
@@ -47,7 +47,7 @@ const notifyManualBooking = async (row, drivers) => {
     `📅 ${row.date || '—'} ${hora}` +
     trasladoLines +
     valorLines +
-    `\n\n📋 https://www.esteticarmanizales.com/admin`;
+    `\n\n📋 https://esteticar-vff.vercel.app/admin`;
 
   try {
     await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
@@ -103,14 +103,78 @@ const handleBlocks = async (req, res) => {
   return res.status(405).json({ error: 'Method not allowed' });
 };
 
+
+// ─── Reserva pública desde la página web (sin sesión) ───────────────
+// Solo acepta campos conocidos y cortos; el estado, canal y código los pone el servidor.
+const BOGOTA_TODAY = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+const REF_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => 'WEB-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => REF_CHARS[b % REF_CHARS.length]).join('');
+
+const handlePublicBooking = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const b = req.body || {};
+  const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const service = str(b.service, 300);
+  const name = str(b.client_name, 80);
+  const phone = str(b.client_phone, 30).replace(/[^\d+ ]/g, '');
+  const date = str(b.date, 10);
+  const time = str(b.time, 8);
+  if (!service || name.length < 2 || phone.replace(/\D/g, '').length < 7 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time)) {
+    return res.status(400).json({ error: 'Faltan datos de la reserva' });
+  }
+  const today = BOGOTA_TODAY();
+  const max = new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10);
+  if (date < today || date > max) return res.status(400).json({ error: 'Fecha no disponible' });
+
+  // Evitar dobles envíos: misma persona, mismo día y hora → devolver la cita existente.
+  const { data: dup } = await supabaseAdmin.from('appointments')
+    .select('id, confirmation_code').eq('client_phone', phone).eq('date', date).eq('time', time)
+    .not('status', 'in', '("cancelada","cancelled")').limit(1);
+  if (dup?.length) return res.status(200).json({ id: dup[0].id, confirmation_code: dup[0].confirmation_code, duplicate: true });
+
+  const row = {
+    service, date, time,
+    vehicle_type: str(b.vehicle_type, 20) || null,
+    price_display: str(b.price_display, 40) || null,
+    traslado: str(b.traslado, 80) || null,
+    client_name: name,
+    client_phone: phone,
+    confirmation_code: newCode(),
+    status: 'confirmada',
+    channel: 'web',
+    origin: 'Web',
+    created_date: new Date().toISOString(),
+  };
+  if (b.attribution && typeof b.attribution === 'object' && JSON.stringify(b.attribution).length < 3000) row.attribution = b.attribution;
+
+  let { data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single();
+  if (error && row.attribution && /attribution/i.test(error.message || '')) {
+    delete row.attribution;
+    ({ data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single());
+  }
+  if (error) {
+    console.error('WEB BOOKING ERROR:', error.message);
+    return res.status(500).json({ error: 'No pudimos guardar la reserva' });
+  }
+  try {
+    const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
+    const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
+    await notifyManualBooking(inserted, drivers);
+  } catch (_) {}
+  return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code });
+};
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,x-admin-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-const key = req.headers['x-admin-key'];
-  if (key !== ADMIN_SECRET) return res.status(401).json({ error: 'Unauthorized' });
+  // Reserva pública desde la página (no requiere sesión)
+  if (req.query.action === 'book') return handlePublicBooking(req, res);
+
+  const admin = await requireAdmin(req, res, supabaseAdmin);
+  if (!admin) return;
 
   // Delegar a sub-handlers cuando action lo requiere
   if (req.query.action === 'blocks') return handleBlocks(req, res);
@@ -147,19 +211,14 @@ const key = req.headers['x-admin-key'];
   if (req.method === 'POST') {
     const body = req.body || {};
     if (!body.service) return res.status(400).json({ error: 'Missing service' });
-    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes','attribution'];
+    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes'];
     const row = Object.fromEntries(Object.entries(body).filter(([k, v]) => ALLOWED_INSERT.includes(k) && v != null));
     if (row.client_birthday && String(row.client_birthday).trim().length < 3) delete row.client_birthday;
-    let { data: inserted, error: insertErr } = await supabaseAdmin
+    const { data: inserted, error: insertErr } = await supabaseAdmin
       .from('appointments')
       .insert(row)
       .select()
       .single();
-    // Si la columna attribution aún no existe (falta correr la migración), guardar la cita sin ella.
-    if (insertErr && row.attribution && /attribution/i.test(insertErr.message || '')) {
-      delete row.attribution;
-      ({ data: inserted, error: insertErr } = await supabaseAdmin.from('appointments').insert(row).select().single());
-    }
     if (insertErr) {
       console.error('APPT INSERT ERROR:', JSON.stringify(insertErr), 'ROW:', JSON.stringify(row));
       return res.status(500).json({ error: insertErr.message });

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
+import { adminHeaders } from "../../lib/adminFetch";
 
-const ADMIN_KEY = 'Esteticar11.';
 
 const PERIOD_CONFIG = {
   morning:   { label: "Mañana",    sub: "8:00 – 12:00", color: "#F59E0B", bg: "#FEF9ED", border: "#F8C840" },
@@ -33,7 +33,7 @@ export default function AdminBlocks() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/appointments?action=blocks', { headers: { 'x-admin-key': ADMIN_KEY } });
+      const res = await fetch('/api/appointments?action=blocks', { headers: await adminHeaders(false) });
       const data = await res.json();
       setBlocks(Array.isArray(data) ? data : []);
     } catch { setBlocks([]); }
@@ -46,7 +46,7 @@ export default function AdminBlocks() {
     try {
       const res = await fetch('/api/appointments?action=blocks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': ADMIN_KEY },
+        headers: await adminHeaders(),
         body: JSON.stringify({ date: form.date, period: form.period, reason: form.reason.trim() || null }),
       });
       const json = await res.json();
@@ -66,7 +66,7 @@ export default function AdminBlocks() {
     try {
       await fetch('/api/appointments?action=blocks', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': ADMIN_KEY },
+        headers: await adminHeaders(),
         body: JSON.stringify({ id }),
       });
       setBlocks(prev => prev.filter(b => b.id !== id));
