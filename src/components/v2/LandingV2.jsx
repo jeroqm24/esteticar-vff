@@ -5,7 +5,7 @@ import {
   MessageCircle, Sparkles, Car, Bike, ShoppingBag, Navigation as NavIcon, BadgeCheck,
   CalendarCheck, X, Menu, Droplets,
 } from "lucide-react";
-import { BRAND, SERVICES, TRANSFORMATIONS } from "../../lib/constants";
+import { BRAND, SERVICES } from "../../lib/constants";
 import { pixelViewContent, pixelContact, pixelInitiateCheckout } from "../../lib/pixel";
 import BookingPanel from "../BookingPanel";
 import BotFloatButton from "../BotFloatButton";
@@ -185,10 +185,10 @@ export default function LandingV2() {
 
   const changeVehicle = (v) => { setVehicle(v); setCart([]); };
 
-  const hero = TRANSFORMATIONS.find((t) => t.before === "/antes-3.webp") || TRANSFORMATIONS[0];
+  const hero = { before: "/antes-2.webp", after: "/despues-2.webp" };
   const results = [
     { before: "/antes-1.webp", after: "/despues-1.webp", car: "BMW X7", service: "Recubrimiento cerámico" },
-    { before: "/antes-2.webp", after: "/despues-2.webp", car: "Toyota Prado", service: "Lavado y descontaminación" },
+    { before: "/antes-3.webp", after: "/despues-3.webp", car: "Chevrolet Camaro ZL1", service: "Tratamiento 3 en 1 a máquina" },
     { before: "/motos/sucia.webp", after: "/motos/limpia.webp", car: "Motocicleta", service: "Porcelanizado" },
   ];
 
@@ -220,7 +220,7 @@ export default function LandingV2() {
           <div className="flex items-center gap-2">
             <a href={WA("Hola Esteticar, quiero información sobre sus servicios.")} target="_blank" rel="noopener noreferrer"
               onClick={pixelContact}
-              className="hidden sm:inline-flex h-11 items-center gap-2 rounded-full border border-black/15 px-4 text-[14px] font-semibold hover:border-black/40">
+              className="hidden sm:inline-flex h-11 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[14px] font-semibold text-white hover:brightness-95">
               <MessageCircle size={17} /> WhatsApp
             </a>
             <button onClick={openBooking}
@@ -266,8 +266,8 @@ export default function LandingV2() {
               </a>
               <a href={WA("Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")} target="_blank" rel="noopener noreferrer"
                 onClick={pixelContact}
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-black/15 bg-white px-7 text-[16px] font-semibold hover:border-black/40">
-                <MessageCircle size={18} /> Asesoría por WhatsApp
+                className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#25D366] px-7 text-[16px] font-semibold text-white hover:brightness-95">
+                <MessageCircle size={18} /> Cotiza por WhatsApp
               </a>
             </div>
             <ul className="mt-7 grid gap-2.5 text-[15px] text-neutral-700 sm:grid-cols-2">
@@ -283,10 +283,10 @@ export default function LandingV2() {
             )}
           </div>
           <figure className="order-1 lg:order-2">
-            <BeforeAfter before={hero.before} after={hero.after} alt="Chevrolet Camaro ZL1" eager hint
+            <BeforeAfter before={hero.before} after={hero.after} alt="Toyota Land Cruiser Prado" eager hint
               className="aspect-[4/3] w-full rounded-3xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] lg:aspect-[5/4]" />
             <figcaption className="mt-3 flex items-center justify-between text-[14px] text-neutral-600">
-              <span><strong className="text-neutral-900">Camaro ZL1</strong> · Tratamiento 3 en 1 a máquina</span>
+              <span><strong className="text-neutral-900">Toyota Land Cruiser Prado</strong></span>
               <span>Foto real de nuestro taller</span>
             </figcaption>
           </figure>
@@ -397,6 +397,13 @@ export default function LandingV2() {
                 <ChevronDown size={18} className={showAll ? "rotate-180" : ""} />
               </button>
             )}
+            <p className="mt-6 text-center text-[15px] text-neutral-600">
+              ¿Prefieres que te asesoremos?{" "}
+              <a href={WA(cart.length ? `Hola Esteticar, quiero agendar: ${cart.map((c) => c.name).join(", ")} (${vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro"}). Total estimado ${fmt(total)}.` : "Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
+                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className="font-semibold text-[#128C7E] underline underline-offset-4">
+                {cart.length ? "Agenda esto por WhatsApp" : "Escríbenos por WhatsApp"}
+              </a>
+            </p>
           </div>
         </section>
 
