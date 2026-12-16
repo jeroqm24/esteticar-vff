@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, email } from "../../lib/storage";
+import { adminHeaders } from "../../lib/adminFetch";
 
 const fmtTime = (t) => {
   if (!t) return null;
@@ -693,7 +694,7 @@ export default function AdminAppointments() {
     try {
       const res = await fetch('/api/capi', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+        headers: await adminHeaders(),
         body: JSON.stringify({ appointment: appt }),
       });
       const json = await res.json();

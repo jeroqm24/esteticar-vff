@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { adminHeaders } from "../../lib/adminFetch";
 
-const ADMIN_KEY = "Esteticar11.";
 
 const fmt = (iso) => {
   if (!iso) return "—";
@@ -20,7 +20,7 @@ export default function AdminCancellations({ onCountChange }) {
     setLoading(true);
     try {
       const r = await fetch("/api/appointments?status=cancelada&limit=50", {
-        headers: { "x-admin-key": ADMIN_KEY },
+        headers: await adminHeaders(false),
       });
       const data = await r.json();
       const list = Array.isArray(data) ? data : [];
@@ -44,7 +44,7 @@ export default function AdminCancellations({ onCountChange }) {
     try {
       await fetch("/api/appointments", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-key": ADMIN_KEY },
+        headers: await adminHeaders(),
         body: JSON.stringify({ confirmation_code: code, updates: { status: "cancelada_ok" } }),
       });
       setCancellations(prev => {

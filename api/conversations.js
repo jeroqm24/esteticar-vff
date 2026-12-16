@@ -2,6 +2,7 @@
 // Admin CRM endpoint: send messages, toggle bot, update lead/notes, delete
 
 import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from './_lib/adminAuth.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
@@ -11,7 +12,6 @@ const supabaseAdmin = createClient(
 const WA_TOKEN      = process.env.WHATSAPP_TOKEN;
 const PHONE_ID      = process.env.WHATSAPP_PHONE_NUMBER_ID;
 const FB_PAGE_TOKEN = process.env.FB_PAGE_TOKEN;
-const ADMIN_SECRET  = process.env.ADMIN_SECRET || 'esteticar2026';
 
 const sendWAMessage = async (to, text) => {
   if (!WA_TOKEN || !PHONE_ID) return false;
@@ -314,11 +314,11 @@ const handleExamples = async (req, res) => {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,x-admin-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const key = req.headers['x-admin-key'];
-  if (key !== ADMIN_SECRET) return res.status(401).json({ error: 'Unauthorized' });
+  const admin = await requireAdmin(req, res, supabaseAdmin);
+  if (!admin) return;
 
   if (req.query.action === 'examples') return handleExamples(req, res);
 

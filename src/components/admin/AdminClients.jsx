@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "../../lib/supabase";
+import { adminHeaders } from "../../lib/adminFetch";
 
 // ─── Configuración de perfiles ────────────────────────────────────
 const LEAD_PROFILES = {
@@ -448,7 +449,7 @@ export default function AdminClients() {
   const deleteClient = async (phone) => {
     await fetch('/api/conversations', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+      headers: await adminHeaders(),
       body: JSON.stringify({ phone, scope: 'clients' }),
     });
     setClients(prev => prev.filter(c => c.phone !== phone));

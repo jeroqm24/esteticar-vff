@@ -1,5 +1,9 @@
 // api/capi.js — Admin endpoint: registrar cita manual como conversión en Meta CAPI
 import crypto from 'crypto';
+import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from './_lib/adminAuth.js';
+
+const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY);
 
 const META_PIXEL_ID   = process.env.META_PIXEL_ID;
 const META_CAPI_TOKEN = process.env.META_CAPI_TOKEN;
@@ -16,9 +20,8 @@ const parsePrice = (display) => {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method not allowed');
 
-  const ADMIN_SECRET = process.env.ADMIN_SECRET || 'esteticar2026';
-  if (req.headers['x-admin-key'] !== ADMIN_SECRET)
-    return res.status(403).json({ error: 'Forbidden' });
+  const admin = await requireAdmin(req, res, supabaseAdmin);
+  if (!admin) return;
 
   if (!META_PIXEL_ID || !META_CAPI_TOKEN)
     return res.status(500).json({ error: 'Meta CAPI no configurado' });

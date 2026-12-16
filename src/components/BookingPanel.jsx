@@ -13,6 +13,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [phone, setPhone] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const totalServices = services.reduce((sum, s) => sum + s.price, 0);
   const totalPickup = pickup?.price || 0;
@@ -28,15 +29,23 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
   const handleConfirm = async () => {
     setLoading(true);
-    await db.appointments.create({
-      client_name: name,
-      client_email: phone.includes("@") ? phone : `${phone}@cliente.esteticar.co`,
-      client_phone: phone, services, date, time, vehicle_type: vehicleType,
-      pickup_option: pickup?.label || "Cliente trae su vehículo",
-      pickup_price: pickup?.price || 0, total_amount: total, status: "pending",
-    });
-    setLoading(false);
-    setConfirmed(true);
+    setError("");
+    try {
+      await db.appointments.book({
+        service: services.map((s) => s.name).join(" + "),
+        vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
+        date, time,
+        price_display: `${totalServices.toLocaleString("es-CO")}`,
+        traslado: pickup?.label || "sin traslado",
+        client_name: name,
+        client_phone: phone,
+      });
+      setConfirmed(true);
+    } catch {
+      setError("No pudimos guardar tu reserva. Intenta de nuevo o escríbenos por WhatsApp.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const reset = () => { setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); };
@@ -178,6 +187,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                       <span className="font-ui text-xs tracking-[0.2em] text-ec-text-muted uppercase">Total estimado</span>
                       <span className="font-heading text-3xl text-ec-gold">${total.toLocaleString("es-CO")}</span>
                     </div>
+                    {error && <p role="alert" className="mb-4 rounded-md bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                     <div className="flex gap-3">
                       {step > 1 && (
                         <button onClick={() => setStep(step - 1)}
