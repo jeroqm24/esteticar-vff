@@ -4,6 +4,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track, refSuffix } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import BotFloatButton from "../BotFloatButton";
+import PaymentLogos from "./PaymentLogos";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -15,8 +16,6 @@ const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Este
 
 // ─── Promoción web del recubrimiento cerámico ──────────────────────
 const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
-
-const PAYMENTS = ["Nequi", "Daviplata", "Bre-B", "Tarjeta débito y crédito", "Efectivo"];
 
 // Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
 const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text + refSuffix())}`;
@@ -254,9 +253,10 @@ export default function LandingV2() {
                 <I.whatsapp /> Cotiza por WhatsApp
               </a>
             </div>
-            <p className="mt-6 text-[14px] leading-relaxed text-[#6b635a]">
-              Pagas con Nequi, Daviplata, Bre-B, tarjeta o efectivo.
-            </p>
+            <div className="mt-7">
+              <p className="mb-3 text-[15px] font-semibold text-[#141210]">Paga como prefieras</p>
+              <PaymentLogos />
+            </div>
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
               <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
                 <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} />)}</span>
@@ -559,9 +559,7 @@ export default function LandingV2() {
                 <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
                 <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Gratis reservando por la web. Por WhatsApp: las dos $9.000, solo una $7.000.</dd></div>
                 <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
-                  <dd className="mt-2 flex flex-wrap gap-2">
-                    {PAYMENTS.map((p) => <span key={p} className="rounded-[6px] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#141210] ring-1 ring-[#141210]/10">{p}</span>)}
-                  </dd>
+                  <dd className="mt-3"><PaymentLogos /></dd>
                 </div>
                 <div><dt className="font-semibold text-[#141210]">WhatsApp</dt><dd className="mt-0.5 tabular-nums text-[#5a534b]">{BRAND.whatsapp}</dd></div>
               </dl>

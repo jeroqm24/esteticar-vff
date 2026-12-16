@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PICKUP_OPTIONS } from "../lib/constants";
 import { db } from "../lib/storage";
 import { supabase } from "../lib/supabase";
+import PaymentLogos from "./v2/PaymentLogos";
 import { track, getAttribution, channelOf } from "../lib/track";
 import { hoursFromText, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
 
@@ -244,6 +245,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                 </div>
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                 <p className="mb-3 text-[13px] text-neutral-500">{step === 5 ? `El resto ($${(total - deposit).toLocaleString("es-CO")}) lo pagas al recibir tu vehículo.` : "Recogida y entrega gratis reservando aquí."}</p>
+                {step < 5 && <PaymentLogos size="sm" className="mb-4" />}
                 <div className="flex gap-3">
                   {step > 1 && (
                     <button onClick={() => setStep(step - 1)}
