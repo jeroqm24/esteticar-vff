@@ -4,7 +4,7 @@ import { adminHeaders } from "../../lib/adminFetch";
 import { SERVICES } from "../../lib/constants";
 import {
   parseAgenda, buildCells, occupancy, estimateDelivery, serviceHours, addDays, weekday,
-  nowBogota, fmtDate, fmtHour, hourOf, STAGES,
+  nowBogota, fmtDate, fmtHour, hourOf, STAGES, toISODate, apptHour, spanishDate,
 } from "../../lib/agenda";
 
 // Agenda simple: cada carro con su entrada y su entrega, puestos libres por hora,
@@ -28,8 +28,9 @@ const priceOf = (a) => {
   const t = a.traslado || "";
   return svc + (/recogida y entrega/i.test(t) ? 9000 : /recogida|entrega/i.test(t) ? 7000 : 0);
 };
+const isoOf = (a) => toISODate(a.date, a.created_date);
 const toEngine = (a) => ({
-  date: a.date, time: a.time, service: a.service, duration_hours: a.durationHours,
+  date: a.date, created_date: a.created_date, time: a.time, service: a.service, duration_hours: a.durationHours,
   delivery_at: a.deliveryAt, stage: a.stage, status: a.status,
 });
 
@@ -71,15 +72,15 @@ export default function AdminAgenda() {
   const active = appts.filter((a) => !/cancel/.test(a.status || ""));
   const deliveryOf = (a) => {
     if (a.deliveryAt) return { date: a.deliveryAt.slice(0, 10), time: a.deliveryAt.slice(11, 16) };
-    return a.date ? estimateDelivery(cfg, a.date, a.time, Number(a.durationHours) || serviceHours(a.service, SERVICES)) : null;
+    return isoOf(a) ? estimateDelivery(cfg, isoOf(a), `${apptHour(a) ?? 8}:00`, Number(a.durationHours) || serviceHours(a.service, SERVICES)) : null;
   };
-  const inShop = (a, date) => { const d = deliveryOf(a); return a.date < date && d && d.date >= date && a.stage !== "entregado"; };
+  const inShop = (a, date) => { const d = deliveryOf(a); const iso = isoOf(a); return iso && iso < date && d && d.date >= date && a.stage !== "entregado"; };
 
   return (
     <div className="space-y-5 font-body">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="font-heading text-2xl text-ec-dark">Agenda</h2>
+          <h2 className="font-heading text-[28px] font-bold tracking-[-0.02em] text-ec-dark">Agenda</h2>
           <p className="mt-1 text-[14px] text-ec-text-muted">Toca un carro para cambiar su entrega, su estado o enviarle el enlace “Ver mi carro”.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -110,13 +111,13 @@ export default function AdminAgenda() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           {days.map((date) => {
             const dayCells = cells.filter((c) => c.date === date);
-            const starts = active.filter((a) => a.date === date).sort((x, y) => (hourOf(x.time) ?? 0) - (hourOf(y.time) ?? 0));
+            const starts = active.filter((a) => isoOf(a) === date).sort((x, y) => (apptHour(x) ?? 0) - (apptHour(y) ?? 0));
             const carry = active.filter((a) => inShop(a, date));
             const isToday = date === today;
             return (
               <section key={date} className={`flex min-h-[220px] flex-col rounded-xl border bg-white p-3 ${isToday ? "border-[#D4A017]" : "border-black/[0.07]"}`}>
                 <div className="mb-2 flex items-baseline justify-between">
-                  <h3 className="font-heading text-[16px] capitalize text-ec-dark">{fmtDate(date)}</h3>
+                  <h3 className="font-heading text-[16px] font-bold capitalize text-ec-dark">{fmtDate(date)}</h3>
                   {isToday && <span className="text-[11px] font-semibold text-[#9A7009]">Hoy</span>}
                 </div>
                 {dayCells.length > 0 ? (
@@ -137,7 +138,7 @@ export default function AdminAgenda() {
                       <li key={a.id}>
                         <button onClick={() => setEditing(a)} className="w-full rounded-lg border border-black/[0.07] p-2.5 text-left transition-colors hover:border-[#D4A017]">
                           <p className="text-[12px] font-semibold tabular-nums text-ec-dark">
-                            {fmtHour(hourOf(a.time) ?? 8)} → {d ? `${d.date !== a.date ? fmtDate(d.date) + " " : ""}${fmtHour(hourOf(d.time) ?? 17)}` : "?"}
+                            {fmtHour(apptHour(a) ?? 8)} → {d ? `${d.date !== isoOf(a) ? fmtDate(d.date) + " " : ""}${fmtHour(hourOf(d.time) ?? 17)}` : "?"}
                           </p>
                           <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ec-dark">{a.service}</p>
                           <p className="mt-0.5 truncate text-[12px] text-ec-text-muted">{a.clientName || "Sin nombre"}{a.placa ? ` · ${a.placa}` : ""}{a.bay ? ` · ${a.bay}` : ""}</p>
@@ -178,7 +179,7 @@ function CarEditor({ appt, cfg, onClose, onSaved }) {
     : null;
   const [f, setF] = useState({
     clientName: appt.clientName || "", clientPhone: appt.clientPhone || "", service: appt.service || "",
-    placa: appt.placa || "", date: appt.date, time: appt.time ? `${pad(hourOf(appt.time) ?? 8)}:00` : "08:00",
+    placa: appt.placa || "", date: appt.isNew ? appt.date : (isoOf(appt) || nowBogota().date), time: appt.isNew ? (appt.time || "08:00") : `${pad(apptHour(appt) ?? 8)}:00`,
     bay: appt.bay || "", stage: appt.stage || "",
     deliveryDate: initialDelivery?.date || "", deliveryTime: initialDelivery?.time || "",
   });
@@ -194,7 +195,7 @@ function CarEditor({ appt, cfg, onClose, onSaved }) {
 
   const payload = () => ({
     clientName: f.clientName.trim(), clientPhone: f.clientPhone.trim(), service: f.service.trim(),
-    date: f.date, time: f.time, bay: f.bay || null, stage: f.stage || null,
+    date: spanishDate(f.date, f.time), time: f.time, bay: f.bay || null, stage: f.stage || null,
     deliveryAt: f.deliveryDate && f.deliveryTime ? `${f.deliveryDate} ${f.deliveryTime}` : null,
   });
 

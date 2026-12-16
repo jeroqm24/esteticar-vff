@@ -44,6 +44,43 @@ const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 export const fmtDate = (date) => { const [, m, d] = date.split("-").map(Number); return `${DAYS[weekday(date)]} ${d} ${MONTHS[m - 1]}`; };
 
+// ─── Fechas como las guarda el bot ─────────────────────────────────
+// El bot y el admin guardan "martes, 8 de septiembre a las 15:30" (a veces con año).
+const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/**
+ * Convierte la fecha guardada a 'YYYY-MM-DD'. Acepta '2026-09-08' o texto en español.
+ * Sin año: se usa el año de creación de la cita; si queda muy en el pasado frente a esa fecha, el año siguiente.
+ */
+export function toISODate(value, createdAt) {
+  const s = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = norm(s).match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+(?:de|del)\s+(\d{4}))?/);
+  if (!m || !MESES[m[2]]) return null;
+  const day = parseInt(m[1], 10), month = MESES[m[2]];
+  let year = m[3] ? parseInt(m[3], 10) : null;
+  if (!year) {
+    const ref = createdAt ? String(createdAt).slice(0, 10) : nowBogota().date;
+    year = parseInt(ref.slice(0, 4), 10);
+    const candidate = `${year}-${pad(month)}-${pad(day)}`;
+    if (candidate < addDays(ref, -30)) year += 1; // ej: creada en diciembre para el 5 de enero
+  }
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+/** Hora de la cita: del campo time o, si no hay, del texto de la fecha ("a las 9:30"). */
+export const apptHour = (a) => hourOf(a.time) ?? hourOf(String(a.date || "").split(/a las/i)[1]) ?? null;
+
+/** 'YYYY-MM-DD' + '09:00' → "jueves, 17 de diciembre de 2026 a las 9:00 a.m." (formato del bot). */
+export function spanishDate(iso, time) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const h = hourOf(time);
+  const hh = h == null ? "" : ` a las ${h % 12 === 0 ? 12 : h % 12}:${String(time).split(":")[1] || "00"} ${h < 12 ? "a.m." : "p.m."}`;
+  return `${DIAS_LARGOS[weekday(iso)]}, ${d} de ${MESES_LARGOS[m - 1]} de ${y}${hh}`;
+}
+
 // ─── Duraciones ────────────────────────────────────────────────────
 const WORKDAY = 9;
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -101,8 +138,9 @@ const parseDelivery = (s) => { const m = String(s || "").match(/^(\d{4}-\d{2}-\d
 export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
   const occ = new Map(cells.map((c) => [c.key, 0]));
   for (const a of appts) {
-    if (/cancel/.test(a.status || "") || a.stage === "entregado" || !a.date) continue;
-    const start = firstCellAtOrAfter(cells, a.date, hourOf(a.time) ?? 8);
+    const date = toISODate(a.date, a.created_date);
+    if (/cancel/.test(a.status || "") || a.stage === "entregado" || !date) continue;
+    const start = firstCellAtOrAfter(cells, date, apptHour(a) ?? 8);
     if (start < 0) continue;
     const del = parseDelivery(a.delivery_at);
     let n;

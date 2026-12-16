@@ -3,7 +3,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from './_lib/adminAuth.js';
-import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays } from '../src/lib/agenda.js';
+import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
 const supabaseAdmin = createClient(
@@ -121,18 +121,22 @@ const getAgenda = async () => {
   const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', AGENDA_KEY).maybeSingle();
   return parseAgenda(data?.value);
 };
-const AGENDA_FIELDS = 'id, date, time, service, duration_hours, delivery_at, stage, status';
-const loadAgendaAppts = async (fromDate) => {
-  let { data, error } = await supabaseAdmin.from('appointments').select(AGENDA_FIELDS).gte('date', addDays(fromDate, -12));
+const AGENDA_FIELDS = 'id, date, time, service, duration_hours, delivery_at, stage, status, created_date';
+// Las fechas se guardan como texto ("martes, 8 de septiembre a las 15:30"), así que se filtra por creación.
+const loadAgendaAppts = async () => {
+  const since = new Date(Date.now() - 240 * 86400000).toISOString();
+  let { data, error } = await supabaseAdmin.from('appointments').select(AGENDA_FIELDS)
+    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")');
   if (error && /delivery_at|stage/.test(error.message || '')) {
     // Falta correr el SQL de la agenda: calcular solo con la duración del servicio.
-    ({ data } = await supabaseAdmin.from('appointments').select('id, date, time, service, duration_hours, status').gte('date', addDays(fromDate, -12)));
+    ({ data } = await supabaseAdmin.from('appointments').select('id, date, time, service, duration_hours, status, created_date')
+      .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")'));
   }
   return data || [];
 };
 const freeAt = async (date, time, hours) => {
   const cfg = await getAgenda();
-  const [appts, blocks] = await Promise.all([loadAgendaAppts(date), getBlocks()]);
+  const [appts, blocks] = await Promise.all([loadAgendaAppts(), getBlocks()]);
   const day = availability(cfg, { appts, blocks, services: SERVICES, fromDate: date, days: 1, needHours: hours, now: { date: '0000-00-00', hour: 0 } })[0];
   const slot = day?.slots.find((x) => x.time.slice(0, 2) === String(time).padStart(5, '0').slice(0, 2));
   return slot ? slot.free : 0;
@@ -144,7 +148,7 @@ const handleAvailability = async (req, res) => {
   const days = Math.max(1, Math.min(31, parseInt(req.query.days, 10) || 14));
   const cfg = await getAgenda();
   const today = nowBogota().date;
-  const [appts, blocks] = await Promise.all([loadAgendaAppts(today), getBlocks()]);
+  const [appts, blocks] = await Promise.all([loadAgendaAppts(), getBlocks()]);
   const out = availability(cfg, { appts, blocks, services: SERVICES, fromDate: today, days, needHours: hours });
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ bays: cfg.bays, open: cfg.open, days: out });
@@ -155,19 +159,20 @@ const handleTrack = async (req, res) => {
   const token = String(req.query.token || '');
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return res.status(404).json({ error: 'Enlace no válido' });
   const { data: a, error } = await supabaseAdmin.from('appointments')
-    .select('client_name, service, vehicle_type, placa, date, time, duration_hours, delivery_at, stage, status, bay')
+    .select('client_name, service, vehicle_type, placa, date, time, duration_hours, delivery_at, stage, status, bay, created_date')
     .eq('tracking_token', token).maybeSingle();
   if (error || !a || /cancel/.test(a.status || '')) return res.status(404).json({ error: 'Enlace no válido' });
   const cfg = await getAgenda();
   let delivery = a.delivery_at ? { date: a.delivery_at.slice(0, 10), time: a.delivery_at.slice(11, 16) } : null;
-  if (!delivery && a.date) delivery = estimateDelivery(cfg, a.date, a.time, Number(a.duration_hours) || serviceHours(a.service, SERVICES));
+  const isoDate = toISODate(a.date, a.created_date);
+  if (!delivery && isoDate) delivery = estimateDelivery(cfg, isoDate, a.time, Number(a.duration_hours) || serviceHours(a.service, SERVICES));
   const stage = a.stage || 'agendado';
   const live = (stage === 'recibido' || stage === 'en_proceso') && a.bay && cfg.cameras?.[a.bay] ? cfg.cameras[a.bay] : null;
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     name: String(a.client_name || '').split(/\s+/)[0],
     service: a.service, vehicle: a.vehicle_type, plate: a.placa ? String(a.placa).slice(-3).padStart(String(a.placa).length, '•') : null,
-    date: a.date, time: a.time, delivery, stage, bay: a.bay || null, camera: live,
+    date: isoDate, time: a.time, delivery, stage, bay: a.bay || null, camera: live,
   });
 };
 
@@ -198,9 +203,12 @@ const handlePublicBooking = async (req, res) => {
   const max = new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10);
   if (date < today || date > max) return res.status(400).json({ error: 'Fecha no disponible' });
 
+  // Mismo formato que usa el bot ("jueves, 17 de diciembre de 2026 a las 9:00 a.m.") para recordatorios y admin
+  const dateText = spanishDate(date, time);
+
   // Evitar dobles envíos: misma persona, mismo día y hora → devolver la cita existente.
   const { data: dup } = await supabaseAdmin.from('appointments')
-    .select('id, confirmation_code').eq('client_phone', phone).eq('date', date).eq('time', time)
+    .select('id, confirmation_code').eq('client_phone', phone).eq('date', dateText)
     .not('status', 'in', '("cancelada","cancelled")').limit(1);
   if (dup?.length) return res.status(200).json({ id: dup[0].id, confirmation_code: dup[0].confirmation_code, duplicate: true });
 
@@ -209,7 +217,7 @@ const handlePublicBooking = async (req, res) => {
   if ((await freeAt(date, time, hoursNeeded)) < 1) return res.status(409).json({ error: 'Ese horario se acaba de ocupar. Elige otro, por favor.' });
 
   const row = {
-    service, date, time,
+    service, date: dateText, time,
     vehicle_type: str(b.vehicle_type, 20) || null,
     placa: str(b.placa, 10).toUpperCase() || null,
     duration_hours: hoursNeeded,

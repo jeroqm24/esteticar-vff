@@ -117,22 +117,23 @@ function AdminLogin({ onSuccess }) {
   );
 }
 
+// Lo del día a día arriba; lo demás en "Más".
 const TABS = [
-  { id: "stats", label: "Dashboard", icon: "dashboard" },
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "appointments", label: "Citas", icon: "users" },
-  { id: "clients", label: "Clientes", icon: "clients" },
-  { id: "leads", label: "Pipeline", icon: "leads" },
-  { id: "calendar", label: "Calendario", icon: "calendar" },
-  { id: "blocks", label: "Bloquear Agenda", icon: "block" },
-  { id: "finanzas", label: "Finanzas", icon: "finanzas" },
-  { id: "aliados", label: "Aliados", icon: "aliados" },
   { id: "conversations", label: "Chats", icon: "chat" },
-  { id: "birthdays", label: "Cumpleaños", icon: "birthday" },
-  { id: "cancellations", label: "Cancelaciones", icon: "cancel" },
-  { id: "costs", label: "Costos API", icon: "costs" },
-  { id: "analytics", label: "Analítica", icon: "analytics" },
-  { id: "config", label: "Configuración", icon: "config" },
+  { id: "clients", label: "Clientes", icon: "clients" },
+  { id: "analytics", label: "Ventas y visitas", icon: "analytics" },
+  { id: "finanzas", label: "Finanzas", icon: "finanzas" },
+  { id: "stats", label: "Resumen", icon: "dashboard", more: true },
+  { id: "leads", label: "Prospectos", icon: "leads", more: true },
+  { id: "blocks", label: "Bloquear días", icon: "block", more: true },
+  { id: "calendar", label: "Calendario anterior", icon: "calendar", more: true },
+  { id: "aliados", label: "Aliados", icon: "aliados", more: true },
+  { id: "birthdays", label: "Cumpleaños", icon: "birthday", more: true },
+  { id: "cancellations", label: "Cancelaciones", icon: "cancel", more: true },
+  { id: "costs", label: "Costos API", icon: "costs", more: true },
+  { id: "config", label: "Configuración", icon: "config", more: true },
 ];
 
 const TabIcon = ({ type, size = 20 }) => {
@@ -215,7 +216,7 @@ const TabIcon = ({ type, size = 20 }) => {
 
 export default function AdminDashboard({ onClose }) {
   const convParam = new URLSearchParams(window.location.search).get("conv");
-  const [activeTab, setActiveTab] = useState(convParam ? "conversations" : "stats");
+  const [activeTab, setActiveTab] = useState(convParam ? "conversations" : "agenda");
   const [authed, setAuthed] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [openNewAppt, setOpenNewAppt] = useState(false);
@@ -270,38 +271,39 @@ export default function AdminDashboard({ onClose }) {
             <img src={BRAND.logo} alt="Logo" className="h-12 object-contain" />
           </div>
           <div className="text-center">
-            <h1 className="font-heading text-lg text-ec-dark tracking-widest uppercase">Panel de Control</h1>
-            <p className="font-ui text-[9px] tracking-[0.4em] text-ec-gold mt-1 uppercase">Management System</p>
+            <h1 className="font-heading text-[17px] font-bold text-ec-dark">Panel del taller</h1>
           </div>
         </div>
 
-        <div className="flex-1 space-y-1.5 overflow-y-auto">
-          {TABS.map((tab) => {
+        <div className="flex-1 space-y-1 overflow-y-auto">
+          {TABS.map((tab, i) => {
             const isActive = activeTab === tab.id;
             return (
+              <React.Fragment key={tab.id}>
+              {tab.more && !TABS[i - 1]?.more && <p className="px-5 pb-1 pt-5 font-body text-[12px] font-semibold text-ec-text-muted">Más</p>}
               <button
-                key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative w-full flex items-center gap-4 px-5 py-4 transition-all duration-300 overflow-hidden rounded-sm ${isActive
-                  ? "bg-ec-gold text-white shadow-[0_4px_20px_rgba(184,134,11,0.2)]"
+                className={`relative w-full flex items-center gap-3.5 px-5 ${tab.more ? "py-2.5" : "py-3.5"} transition-all duration-300 overflow-hidden rounded-xl ${isActive
+                  ? "bg-[#141210] text-white"
                   : "text-ec-text-muted hover:bg-ec-cream hover:text-ec-dark"
                   }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="activeTab"
-                    className="absolute inset-0 bg-ec-gold rounded-sm"
+                    className="absolute inset-0 bg-[#141210] rounded-xl"
                     transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
                   />
                 )}
                 <span className="relative z-10"><TabIcon type={tab.icon} size={18} /></span>
-                <span className="relative z-10 font-ui text-[11px] tracking-[0.2em] uppercase">{tab.label}</span>
+                <span className={`relative z-10 font-body ${tab.more ? "text-[14px]" : "text-[15px] font-semibold"}`}>{tab.label}</span>
                 {tab.id === "cancellations" && cancellationCount > 0 && (
                   <span className={`relative z-10 ml-auto flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${isActive ? "bg-white text-ec-gold" : "bg-red-500 text-white"}`}>
                     {cancellationCount}
                   </span>
                 )}
               </button>
+              </React.Fragment>
             );
           })}
         </div>
@@ -309,13 +311,13 @@ export default function AdminDashboard({ onClose }) {
         <div className="mt-auto pt-6 border-t border-black/[0.06] flex flex-col gap-1">
           <button
             onClick={onClose}
-            className="w-full flex items-center gap-3 px-5 py-3 text-ec-text-muted hover:text-ec-dark hover:bg-ec-cream transition-all font-ui text-[10px] tracking-[0.2em] uppercase rounded-sm"
+            className="w-full flex items-center gap-3 px-5 py-3 text-ec-text-muted hover:text-ec-dark hover:bg-ec-cream transition-all font-body text-[14px] rounded-xl"
           >
             ← Volver al sitio
           </button>
           <button
             onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-5 py-3 text-red-400/60 hover:text-red-500 hover:bg-red-50 transition-all font-ui text-[10px] tracking-[0.2em] uppercase rounded-sm"
+            className="w-full flex items-center gap-3 px-5 py-3 text-red-400/60 hover:text-red-500 hover:bg-red-50 transition-all font-body text-[14px] rounded-xl"
           >
             ✕ Cerrar sesión
           </button>
@@ -396,7 +398,7 @@ export default function AdminDashboard({ onClose }) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex-shrink-0 flex flex-col items-center justify-center gap-0.5 transition-all duration-200 ${isActive ? "text-ec-gold" : "text-[#8696A0]"}`}
+                  className={`relative flex-shrink-0 flex flex-col items-center justify-center gap-1 transition-all duration-200 ${isActive ? "text-ec-dark" : "text-[#8696A0]"}`}
                   style={{ minWidth: "60px", paddingInline: "6px" }}
                 >
                   <div className="relative">
@@ -407,7 +409,7 @@ export default function AdminDashboard({ onClose }) {
                       </span>
                     )}
                   </div>
-                  <span className={`text-[8px] leading-none font-ui ${isActive ? "font-bold text-ec-gold" : "text-[#8696A0]"}`}>
+                  <span className={`text-[11px] leading-none font-body ${isActive ? "font-bold text-ec-dark" : "text-[#8696A0]"}`}>
                     {shortNavLabel[tab.id] || tab.label}
                   </span>
                   {isActive && (

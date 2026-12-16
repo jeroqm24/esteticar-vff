@@ -2,6 +2,7 @@
 // Cron job — envía recordatorio por WhatsApp + email 1 día antes de cada cita
 
 import { createClient } from '@supabase/supabase-js';
+import { toISODate, addDays, nowBogota } from '../src/lib/agenda.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -110,13 +111,16 @@ export default async function handler(req, res) {
     .select('*')
     .not('status', 'in', '("cancelada","cancelled","reminder_sent")')
     .ilike('date', `%${tomorrowName}%`);
+  // Solo las de MAÑANA exactamente (antes coincidía cualquier cita con el mismo día de la semana)
+  const tomorrowISO = addDays(nowBogota().date, 1);
+  const appointmentsTomorrow = (appointments || []).filter((a) => toISODate(a.date, a.created_date) === tomorrowISO);
 
-  if (!appointments?.length) return res.status(200).json({ sent: 0 });
+  if (!appointmentsTomorrow.length) return res.status(200).json({ sent: 0 });
 
   const teamNames = await getActiveTeam();
   let sent = 0;
 
-  for (const appt of appointments) {
+  for (const appt of appointmentsTomorrow) {
     const phone = appt.client_phone;
     if (!phone) continue;
 
