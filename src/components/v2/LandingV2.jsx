@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { createClient } from "@supabase/supabase-js";
-import {
-  Check, ShieldCheck, Truck, Clock, MapPin, Star, ChevronDown, Plus, ArrowRight,
-  MessageCircle, Sparkles, Car, Bike, ShoppingBag, Navigation as NavIcon, BadgeCheck,
-  CalendarCheck, X, Menu, Droplets,
-} from "lucide-react";
 import { BRAND, SERVICES } from "../../lib/constants";
 import { pixelViewContent, pixelContact, pixelInitiateCheckout } from "../../lib/pixel";
 import BookingPanel from "../BookingPanel";
@@ -13,11 +8,15 @@ import BotFloatButton from "../BotFloatButton";
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 // ─── Prueba social ────────────────────────────────────────────────
-// Llenar SOLO con los datos reales del perfil de Google (calificación y
-// número de reseñas). Mientras estén en null, la página no muestra cifras.
+// Llenar SOLO con los datos reales del perfil de Google. En null no se muestran cifras.
 const GOOGLE_RATING = null;        // ej: 4.9
 const GOOGLE_REVIEW_COUNT = null;  // ej: 182
 const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Manizales";
+
+// ─── Promoción web del recubrimiento cerámico ──────────────────────
+const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
+
+const PAYMENTS = ["Nequi", "Daviplata", "Bre-B", "Tarjeta débito y crédito", "Efectivo"];
 
 const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text)}`;
 const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Carrera+27+%2348-26+Manizales";
@@ -25,97 +24,80 @@ const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
 const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
 
 const ANNOUNCEMENTS = [
-  "Garantía escrita de hasta $5.000.000 COP mientras tu vehículo está con nosotros",
+  `Recubrimiento cerámico a mitad de precio reservando por la web: desde ${fmt(CERAMIC_PROMO.now)}`,
+  "Garantía escrita de hasta $5.000.000 mientras tu vehículo está con nosotros",
   "Recogida y entrega a domicilio en Manizales desde $9.000",
-  "Lun a vie 8:00–5:00 · Sáb 8:00–2:00 · Carrera 27 #48-26",
 ];
 
 const FAQS = [
-  ["¿Dónde quedan?", "Carrera 27 #48-26, Manizales, Caldas. Nos encuentras en Waze o Google Maps como “Esteticar Manizales”."],
-  ["¿Cuánto cuesta el recubrimiento cerámico?", "Entre $2.400.000 y $3.000.000 COP según el vehículo. Incluye cotización en persona, preparación de la pintura y garantía escrita."],
-  ["¿Cuánto dura el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
-  ["¿Recogen el vehículo?", "Sí. Recogida y entrega a domicilio desde $9.000 dentro de Manizales; solo recogida o solo entrega desde $7.000. Si lo traes y lo recoges tú, no tiene costo."],
-  ["¿Cuánto dura el porcelanizado?", "Aproximadamente de 6 a 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
-  ["¿Qué pasa si algo le ocurre a mi vehículo?", "Mientras está bajo nuestra custodia, tu vehículo está respaldado por nuestra garantía de hasta $5.000.000 COP."],
+  ["¿Dónde quedan?", "Carrera 27 #48-26, Manizales. En Waze o Google Maps aparecemos como “Esteticar Manizales”."],
+  ["¿Cuánto cuesta el recubrimiento cerámico?", `Reservando por esta página tiene 50 % de descuento: desde ${fmt(CERAMIC_PROMO.now)} (precio regular desde ${fmt(CERAMIC_PROMO.before)}). El valor final depende del tipo y tamaño del vehículo y te lo confirmamos en la cotización.`],
+  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
+  ["¿Recogen el vehículo?", "Sí. Recogida y entrega a domicilio por $9.000 dentro de Manizales; solo recogida o solo entrega, $7.000. Si lo traes y lo recoges tú, no tiene costo."],
+  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B, tarjeta débito o crédito, o en efectivo."],
+  ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
 
-// Paquetes estrella (bueno / mejor / el mejor)
-const TIERS = [
-  {
-    id: "lavada-esencial-carro",
-    tier: "Mantenimiento",
-    title: "Lavada Esencial",
-    price: "$49.000",
-    time: "2 a 2,5 horas",
-    bullets: ["Lavado con protocolo de dos baldes", "Secado con microfibra premium", "Limpieza de rines", "Aspirada completa"],
-  },
-  {
-    id: "tratamiento-3en1-maquina",
-    tier: "Recomendado",
-    title: "Tratamiento 3 en 1 a Máquina",
-    price: "$350.000",
-    time: "Listo el mismo día",
-    featured: true,
-    bullets: ["Descontaminación de pintura con arcilla", "Corrección con pulidora orbital DA", "Elimina swirl marks y micro-rayones", "Sellado protector final"],
-  },
-  {
-    id: "recubrimiento-ceramico",
-    tier: "Protección máxima",
-    title: "Recubrimiento Cerámico",
-    pricePrefix: "Desde",
-    price: "$2.400.000",
-    time: "2 días",
-    quote: true,
-    bullets: ["Hasta 5 años de protección", "Brillo profundo de concesionario", "Repele agua, químicos y rayos UV", "Cotización en persona y garantía escrita"],
-  },
-];
+// ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
+const I = {
+  arrow: (p) => <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10h12M11 5l5 5-5 5" /></svg>,
+  check: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10.5l4 4 8-9" /></svg>,
+  plus: (p) => <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" {...p}><path d="M10 4v12M4 10h12" /></svg>,
+  menu: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>,
+  close: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  bag: (p) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>,
+  whatsapp: (p) => (
+    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" {...p}>
+      <path d="M3.6 20.4l1.3-4.2A8.6 8.6 0 1 1 8 19.3z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path fill="currentColor" transform="translate(2.2 2.4) scale(0.8)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+    </svg>
+  ),
+  star: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true" {...p}><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg>,
+};
 
-// ─── Comparador antes / después (accesible: es un range) ─────────────
+const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
+const btnDark = `inline-flex items-center justify-center gap-2 rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
+const btnWa = `inline-flex items-center justify-center gap-2 rounded-full bg-[#1FAF55] font-semibold text-white hover:bg-[#1a9a4b] ${press}`;
+const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
+
+// ─── Comparador antes / después ────────────────────────────────────
 function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false }) {
   const [pos, setPos] = useState(50);
+  const [moved, setMoved] = useState(false);
   return (
-    <div className={`relative overflow-hidden select-none bg-neutral-200 ${className}`}>
-      <img src={after} alt={`${alt} — después`} className="loaded absolute inset-0 w-full h-full object-cover"
+    <div className={`relative overflow-hidden select-none bg-[#d9d4cc] ${className}`}>
+      <img src={after} alt={`${alt}, después del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} draggable={false} />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <img src={before} alt={`${alt} — antes`} className="loaded absolute inset-0 w-full h-full object-cover"
+        <img src={before} alt={`${alt}, antes del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
           loading={eager ? "eager" : "lazy"} draggable={false} />
       </div>
-      <span className="absolute top-3 left-3 rounded-full bg-black/70 px-3 py-1 text-[12px] font-semibold text-white">Antes</span>
-      <span className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-black">Después</span>
+      <span className="absolute left-3 top-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-semibold text-white">Antes</span>
+      <span className="absolute right-3 top-3 rounded-[4px] bg-white/90 px-2 py-1 text-[12px] font-semibold text-[#141210]">Después</span>
       <div className="pointer-events-none absolute inset-y-0" style={{ left: `${pos}%` }}>
-        <div className="absolute inset-y-0 -ml-px w-0.5 bg-white shadow-[0_0_12px_rgba(0,0,0,0.4)]" />
-        <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg>
+        <div className="absolute inset-y-0 -ml-px w-0.5 bg-white/90" />
+        <div className="absolute top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(20,18,16,0.35)]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141210" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg>
         </div>
       </div>
-      {hint && pos === 50 && (
-        <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-[12px] font-medium text-white">
-          Desliza para comparar
+      {hint && !moved && (
+        <span className="pointer-events-none absolute bottom-3 left-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-medium text-white">
+          Arrastra para comparar
         </span>
       )}
-      <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))}
+      <input type="range" min="0" max="100" value={pos}
+        onChange={(e) => { setPos(Number(e.target.value)); setMoved(true); }}
         aria-label={`Comparar antes y después: ${alt}`}
         className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
     </div>
   );
 }
 
-function Stars({ className = "" }) {
+function H2({ children, className = "", light = false }) {
   return (
-    <span className={`inline-flex gap-0.5 ${className}`} aria-hidden="true">
-      {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={15} className="fill-[#F5B301] text-[#F5B301]" />)}
-    </span>
-  );
-}
-
-function SectionTitle({ eyebrow, title, sub, center = false, dark = false }) {
-  return (
-    <div className={`${center ? "text-center mx-auto" : ""} max-w-2xl`}>
-      {eyebrow && <p className={`text-[13px] font-bold uppercase tracking-[0.14em] ${dark ? "text-[#D4A017]" : "text-[#9A7009]"}`}>{eyebrow}</p>}
-      <h2 className={`mt-3 font-heading text-[32px] sm:text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em] ${dark ? "text-white" : "text-neutral-950"}`}>{title}</h2>
-      {sub && <p className={`mt-4 text-[17px] leading-relaxed ${dark ? "text-white/70" : "text-neutral-600"}`}>{sub}</p>}
-    </div>
+    <h2 className={`font-heading text-[30px] font-extrabold leading-[1.06] tracking-[-0.025em] [text-wrap:balance] sm:text-[42px] ${light ? "text-white" : "text-[#141210]"} ${className}`}>
+      {children}
+    </h2>
   );
 }
 
@@ -126,7 +108,6 @@ export default function LandingV2() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [annIdx, setAnnIdx] = useState(0);
-  const [openFaq, setOpenFaq] = useState(0);
   const [toast, setToast] = useState(null);
   const [showAll, setShowAll] = useState(false);
 
@@ -138,7 +119,7 @@ export default function LandingV2() {
   }, []);
 
   useEffect(() => {
-    const t = setInterval(() => setAnnIdx((i) => (i + 1) % ANNOUNCEMENTS.length), 4500);
+    const t = setInterval(() => setAnnIdx((i) => (i + 1) % ANNOUNCEMENTS.length), 5000);
     return () => clearInterval(t);
   }, []);
 
@@ -149,6 +130,7 @@ export default function LandingV2() {
   }, [toast]);
 
   const isTruck = vehicle === "truck";
+  const vehicleWord = vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro";
   const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
   const catalog = useMemo(
     () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car")),
@@ -156,19 +138,23 @@ export default function LandingV2() {
   );
   const total = cart.reduce((sum, s) => sum + s.price, 0);
   const inCart = (id) => cart.some((s) => s.id === id);
+  const isCeramic = (s) => s.id.startsWith("recubrimiento-ceramico");
+
+  const quoteCeramic = () => {
+    pixelContact();
+    window.open(WA(`Hola Esteticar, vi en la página web la promoción del 50 % en Recubrimiento Cerámico (desde ${fmt(CERAMIC_PROMO.now)}). Quiero cotizar para mi ${vehicleWord}.`), "_blank");
+  };
 
   const add = (service, { open = false } = {}) => {
+    if (isCeramic(service)) return quoteCeramic();
     if (service.cotizacion) {
       pixelContact();
-      window.open(WA(`Hola Esteticar, quiero cotizar ${service.name} para mi ${vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro"}.`), "_blank");
+      window.open(WA(`Hola Esteticar, quiero cotizar ${service.name} para mi ${vehicleWord}.`), "_blank");
       return;
     }
     const price = priceFor(service);
     pixelViewContent(service.name, price);
-    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [
-      ...prev,
-      { ...service, price, priceDisplay: fmt(price) },
-    ]));
+    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: fmt(price) }]));
     setToast(`${service.name} agregado`);
     if (open) { pixelInitiateCheckout(cart.length + 1); setBookingOpen(true); }
   };
@@ -185,205 +171,249 @@ export default function LandingV2() {
 
   const changeVehicle = (v) => { setVehicle(v); setCart([]); };
 
-  const hero = { before: "/antes-2.webp", after: "/despues-2.webp" };
-  const results = [
-    { before: "/antes-1.webp", after: "/despues-1.webp", car: "BMW X7", service: "Recubrimiento cerámico" },
-    { before: "/antes-3.webp", after: "/despues-3.webp", car: "Chevrolet Camaro ZL1", service: "Tratamiento 3 en 1 a máquina" },
-    { before: "/motos/sucia.webp", after: "/motos/limpia.webp", car: "Motocicleta", service: "Porcelanizado" },
-  ];
-
-  const navLinks = [
-    ["Precios", "#precios"], ["Resultados", "#resultados"], ["Garantía", "#garantia"],
-    ["Preguntas", "#preguntas"], ["Ubicación", "#ubicacion"],
-  ];
+  const svc = (id) => SERVICES.find((s) => s.id === id);
+  const navLinks = [["Precios", "#precios"], ["Cerámico −50 %", "#ceramico"], ["Resultados", "#resultados"], ["Garantía", "#garantia"], ["Ubicación", "#ubicacion"]];
+  const waGeneral = WA("Hola Esteticar, quiero información sobre sus servicios.");
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] font-body text-neutral-900 antialiased">
-      {/* 1 · Barra de anuncios */}
-      <div className="bg-neutral-950 text-white">
+    <div className="min-h-screen bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:font-semibold">
+        Saltar al contenido
+      </a>
+
+      {/* Barra de anuncios */}
+      <div className="bg-[#141210] text-[#efe9df]">
         <p key={annIdx} className="mx-auto max-w-7xl px-4 py-2.5 text-center text-[13px] font-medium animate-fade-in">
           {ANNOUNCEMENTS[annIdx]}
         </p>
       </div>
 
-      {/* 2 · Encabezado fijo */}
-      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-[#FAFAF7]/90 backdrop-blur-md">
+      {/* Encabezado */}
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
             <img src="/logo-hero.webp" alt="Esteticar" className="h-9 w-auto" />
           </a>
-          <nav className="hidden items-center gap-8 lg:flex" aria-label="Principal">
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="Principal">
             {navLinks.map(([l, h]) => (
-              <a key={h} href={h} className="text-[15px] font-medium text-neutral-700 hover:text-neutral-950">{l}</a>
+              <a key={h} href={h} className="text-[15px] font-medium text-[#4a443d] transition-colors hover:text-[#141210]">{l}</a>
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <a href={WA("Hola Esteticar, quiero información sobre sus servicios.")} target="_blank" rel="noopener noreferrer"
-              onClick={pixelContact}
-              className="hidden sm:inline-flex h-11 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[14px] font-semibold text-white hover:brightness-95">
-              <MessageCircle size={17} /> WhatsApp
+            <a href={waGeneral} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
+              className={`hidden h-11 px-4 text-[14px] sm:inline-flex ${btnWa}`}>
+              <I.whatsapp /> WhatsApp
             </a>
-            <button onClick={openBooking}
-              className="relative inline-flex h-11 items-center gap-2 rounded-full bg-neutral-950 px-5 text-[14px] font-semibold text-white hover:bg-neutral-800">
-              <ShoppingBag size={17} /> Reservar
+            <button onClick={openBooking} className={`relative h-11 px-5 text-[14px] ${btnDark}`}>
+              <I.bag /> Reservar
               {cart.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D4A017] px-1 text-[11px] font-bold text-black">{cart.length}</span>
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D4A017] px-1 text-[11px] font-bold tabular-nums text-[#141210]">{cart.length}</span>
               )}
             </button>
-            <button onClick={() => setMenuOpen((o) => !o)} aria-label="Abrir menú" aria-expanded={menuOpen}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden">
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            <button onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden ${press}`}>
+              {menuOpen ? <I.close /> : <I.menu />}
             </button>
           </div>
         </div>
         {menuOpen && (
-          <nav className="border-t border-black/[0.06] bg-[#FAFAF7] px-4 py-3 lg:hidden" aria-label="Menú móvil">
+          <nav className="border-t border-[#141210]/[0.07] bg-[#F7F5F0] px-4 py-2 lg:hidden" aria-label="Menú móvil">
             {navLinks.map(([l, h]) => (
-              <a key={h} href={h} onClick={() => setMenuOpen(false)} className="block py-3 text-[17px] font-semibold">{l}</a>
+              <a key={h} href={h} onClick={() => setMenuOpen(false)} className="block py-3 text-[17px] font-semibold text-[#141210]">{l}</a>
             ))}
           </nav>
         )}
       </header>
 
-      <main>
-        {/* 3 · Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[1.02fr_1fr] lg:gap-14 lg:pb-20 lg:pt-14">
+      <main id="contenido">
+        {/* Hero */}
+        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-24 lg:pt-14">
           <div className="order-2 lg:order-1">
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#D4A017]/15 px-3 py-1.5 text-[13px] font-bold text-[#7A5A06]">
-              <MapPin size={14} /> Detailing premium en Manizales
-            </p>
-            <h1 className="mt-5 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.03em] text-neutral-950 sm:text-[56px] lg:text-[64px]">
+            <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
+            <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
               Tu carro, como el día que lo <span className="text-[#9A7009]">estrenaste</span>.
             </h1>
-            <p className="mt-5 max-w-xl text-[18px] leading-relaxed text-neutral-600">
+            <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, corrección de pintura, cerámico e interiores con precios publicados
               y garantía escrita de hasta $5.000.000. Si quieres, lo recogemos y te lo devolvemos.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="#precios"
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-neutral-950 px-7 text-[16px] font-semibold text-white hover:bg-neutral-800">
-                Ver precios y reservar <ArrowRight size={18} />
+              <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
+                Ver precios y reservar <I.arrow />
               </a>
-              <a href={WA("Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")} target="_blank" rel="noopener noreferrer"
-                onClick={pixelContact}
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#25D366] px-7 text-[16px] font-semibold text-white hover:brightness-95">
-                <MessageCircle size={18} /> Cotiza por WhatsApp
+              <a href={WA("Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
+                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className={`h-14 px-7 text-[16px] ${btnWa}`}>
+                <I.whatsapp /> Cotiza por WhatsApp
               </a>
             </div>
-            <ul className="mt-7 grid gap-2.5 text-[15px] text-neutral-700 sm:grid-cols-2">
-              {["Precios claros desde $49.000", "Muchos servicios listos el mismo día", "Recogida a domicilio desde $9.000", "Productos americanos de alta gama"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><Check size={17} className="shrink-0 text-[#9A7009]" strokeWidth={3} />{t}</li>
-              ))}
-            </ul>
+            <p className="mt-6 text-[14px] leading-relaxed text-[#6b635a]">
+              Pagas con Nequi, Daviplata, Bre-B, tarjeta o efectivo.
+            </p>
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
-              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 text-[15px]">
-                <Stars /> <strong>{GOOGLE_RATING.toLocaleString("es-CO")}</strong>
-                <span className="text-neutral-600">· {GOOGLE_REVIEW_COUNT} reseñas en Google</span>
+              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
+                <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} />)}</span>
+                <strong className="tabular-nums">{GOOGLE_RATING.toLocaleString("es-CO")}</strong>
+                <span className="text-[#6b635a]">· {GOOGLE_REVIEW_COUNT} reseñas en Google</span>
               </a>
             )}
           </div>
           <figure className="order-1 lg:order-2">
-            <BeforeAfter before={hero.before} after={hero.after} alt="Toyota Land Cruiser Prado" eager hint
-              className="aspect-[4/3] w-full rounded-3xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] lg:aspect-[5/4]" />
-            <figcaption className="mt-3 flex items-center justify-between text-[14px] text-neutral-600">
-              <span><strong className="text-neutral-900">Toyota Land Cruiser Prado</strong></span>
+            <BeforeAfter before="/antes-2.webp" after="/despues-2.webp" alt="Toyota Land Cruiser Prado" eager hint
+              className="aspect-[4/3] w-full rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)] lg:aspect-[6/5]" />
+            <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-[14px] text-[#6b635a]">
+              <span><strong className="font-semibold text-[#141210]">Toyota Land Cruiser Prado</strong></span>
               <span>Foto real de nuestro taller</span>
             </figcaption>
           </figure>
         </section>
 
-        {/* 4 · Barra de confianza */}
-        <section aria-label="Por qué Esteticar" className="border-y border-black/[0.06] bg-white">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4">
+        {/* Datos clave (sin íconos de relleno) */}
+        <section aria-label="Por qué Esteticar" className="border-y border-[#141210]/[0.08] bg-[#EFEBE3]">
+          <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-[#141210]/[0.08] px-4 sm:px-6 lg:grid-cols-4 lg:divide-x">
             {[
-              [ShieldCheck, "Garantía $5.000.000", "Escrita, mientras está con nosotros"],
-              [Truck, "Recogida a domicilio", "En Manizales desde $9.000"],
-              [Clock, "Entrega el mismo día", "En lavados y tratamientos 3 en 1"],
-              [BadgeCheck, "Sin sorpresas", "El precio que ves es el que pagas"],
-            ].map(([Icon, t, s]) => (
-              <div key={t} className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#D4A017]/15 text-[#7A5A06]"><Icon size={21} /></span>
-                <div><p className="text-[15px] font-bold leading-tight">{t}</p><p className="mt-1 text-[14px] leading-snug text-neutral-600">{s}</p></div>
+              ["$5.000.000", "de garantía escrita mientras tu vehículo está con nosotros"],
+              ["$9.000", "recogida y entrega a domicilio en Manizales"],
+              ["Mismo día", "en lavados y tratamientos 3 en 1"],
+              ["5 formas de pago", "Nequi, Daviplata, Bre-B, tarjeta y efectivo"],
+            ].map(([k, v]) => (
+              <div key={k} className="py-7 pr-4 lg:px-7 lg:first:pl-0">
+                <dt className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[26px]">{k}</dt>
+                <dd className="mt-1 text-[14px] leading-snug text-[#5a534b]">{v}</dd>
               </div>
             ))}
+          </dl>
+        </section>
+
+        {/* Promoción cerámico */}
+        <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:pt-28">
+          <div className="grid overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
+            <div className="relative min-h-[280px] lg:min-h-[460px]">
+              <img src="/despues-1.webp" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
+                className="loaded absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#141210]/30 lg:to-[#141210]" />
+              <span className="absolute left-4 top-4 rounded-[4px] bg-[#D4A017] px-2.5 py-1.5 text-[13px] font-bold text-[#141210]">−50 % solo en la web</span>
+            </div>
+            <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:py-14 lg:pl-4 lg:pr-14">
+              <H2 light>Recubrimiento cerámico a mitad de precio</H2>
+              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75 [text-wrap:pretty]">
+                Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.
+                El descuento aplica cotizando desde esta página.
+              </p>
+              <div className="mt-8">
+                <p className="text-[15px] text-white/60">
+                  Antes desde <span className="tabular-nums line-through decoration-[#D4A017]/80">{fmt(CERAMIC_PROMO.before)}</span>
+                </p>
+                <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
+                  <span className="mr-2 align-middle text-[17px] font-semibold tracking-normal text-white/70">Desde</span>{fmt(CERAMIC_PROMO.now)}
+                </p>
+                <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/55">
+                  El valor final depende del tipo y tamaño del vehículo; te lo confirmamos en la cotización. Descuento válido solo para cotizaciones hechas desde la página web.
+                </p>
+              </div>
+              <button onClick={quoteCeramic} className={`mt-8 h-14 w-full px-7 text-[16px] sm:w-auto sm:self-start ${btnGold}`}>
+                <I.whatsapp /> Cotizar con el 50 %
+              </button>
+            </div>
           </div>
         </section>
 
-        {/* 5 · Paquetes estrella */}
+        {/* Lo más pedido: composición asimétrica */}
         <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionTitle center eyebrow="Los más pedidos" title="Elige el nivel de cuidado"
-            sub="Tres formas de dejar tu carro impecable. Precios para carro; camioneta +$10.000 en servicios marcados." />
-          <div className="mt-12 grid gap-5 lg:grid-cols-3 lg:items-stretch">
-            {TIERS.map((t) => {
-              const svc = SERVICES.find((s) => s.id === t.id);
-              const added = inCart(t.id);
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <H2>Lo que más nos piden</H2>
+            <p className="max-w-sm text-[15px] text-[#5a534b]">Precios para carro. En camioneta, +$10.000 en lavados y tratamientos.</p>
+          </div>
+          <div className="mt-10 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+            {(() => {
+              const s = svc("tratamiento-3en1-maquina");
               return (
-                <article key={t.id}
-                  className={`relative flex flex-col rounded-3xl p-7 sm:p-8 ${t.featured
-                    ? "bg-neutral-950 text-white shadow-[0_30px_80px_-25px_rgba(0,0,0,0.6)] lg:-my-4 lg:py-12"
-                    : "border border-black/[0.08] bg-white"}`}>
-                  {t.featured && (
-                    <span className="absolute -top-3.5 left-7 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1.5 text-[12px] font-bold text-black">
-                      <Sparkles size={13} /> Recomendado
-                    </span>
-                  )}
-                  <p className={`text-[13px] font-bold uppercase tracking-[0.12em] ${t.featured ? "text-[#D4A017]" : "text-[#9A7009]"}`}>{t.tier}</p>
-                  <h3 className="mt-2 font-heading text-[24px] font-extrabold leading-tight">{t.title}</h3>
-                  <p className="mt-5 font-heading text-[34px] sm:text-[40px] font-extrabold tracking-tight">{t.pricePrefix && <span className="mr-2 align-middle text-[16px] font-semibold">{t.pricePrefix}</span>}{t.price}</p>
-                  <p className={`mt-1 flex items-center gap-1.5 text-[14px] ${t.featured ? "text-white/70" : "text-neutral-600"}`}><Clock size={14} /> {t.time}</p>
-                  <ul className="mt-6 flex-1 space-y-3">
-                    {t.bullets.map((b) => (
-                      <li key={b} className="flex gap-2.5 text-[15px]">
-                        <Check size={18} strokeWidth={3} className={`mt-0.5 shrink-0 ${t.featured ? "text-[#D4A017]" : "text-[#9A7009]"}`} />{b}
-                      </li>
+                <article className="flex flex-col rounded-[22px] bg-[#141210] p-7 text-white sm:p-10">
+                  <p className="text-[14px] font-semibold text-[#D4A017]">El más completo en un día</p>
+                  <h3 className="mt-2 font-heading text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[34px]">Tratamiento 3 en 1 a máquina</h3>
+                  <p className="mt-4 font-heading text-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">$350.000</p>
+                  <p className="mt-2 text-[14px] text-white/60">5 a 6 horas · listo el mismo día</p>
+                  <ul className="mt-7 grid gap-3 text-[15px] sm:grid-cols-2">
+                    {["Descontaminación con arcilla", "Corrección con pulidora orbital", "Quita swirls y micro-rayones", "Sellado protector final"].map((b) => (
+                      <li key={b} className="flex gap-2.5"><I.check className="mt-0.5 shrink-0 text-[#D4A017]" />{b}</li>
                     ))}
                   </ul>
-                  <button onClick={() => svc && add(svc, { open: !t.quote })}
-                    className={`mt-8 inline-flex h-13 min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-[16px] font-semibold ${t.featured
-                      ? "bg-[#D4A017] text-black hover:bg-[#E3B12A]"
-                      : "bg-neutral-950 text-white hover:bg-neutral-800"}`}>
-                    {t.quote ? <>Cotizar por WhatsApp <MessageCircle size={18} /></> : added ? <>Agregado · Reservar <ArrowRight size={18} /></> : <>Reservar ahora <ArrowRight size={18} /></>}
-                  </button>
+                  <div className="mt-auto pt-9">
+                    <button onClick={() => add(s, { open: true })} className={`h-14 w-full px-7 text-[16px] sm:w-auto ${btnGold}`}>
+                      {inCart(s.id) ? "Agregado · Reservar" : "Reservar"} <I.arrow />
+                    </button>
+                  </div>
                 </article>
               );
-            })}
+            })()}
+            <div className="grid gap-4">
+              {[
+                ["lavada-esencial-carro", "Lavada Esencial", "$49.000", "2 a 2,5 horas", "Lavado a dos baldes, secado con microfibra, rines y aspirada completa."],
+                ["mantenimiento-interior-cojineria", "Interior: cojinería", "$290.000", "2 días", "Lavado de sillas y techo, limpieza y aspirada de carteras."],
+              ].map(([id, name, price, time, desc]) => {
+                const s = svc(id);
+                return (
+                  <article key={id} className="flex flex-col rounded-[18px] bg-white p-6 ring-1 ring-[#141210]/[0.07] sm:p-7">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="font-heading text-[21px] font-bold tracking-[-0.01em] text-[#141210]">{name}</h3>
+                      <p className="font-heading text-[24px] font-extrabold tabular-nums text-[#141210]">{price}</p>
+                    </div>
+                    <p className="mt-1 text-[14px] text-[#6b635a]">{time}</p>
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#4a443d]">{desc}</p>
+                    <button onClick={() => add(s, { open: true })}
+                      className={`mt-5 h-12 self-start rounded-full px-5 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:bg-[#141210] hover:text-white ${press}`}>
+                      {inCart(id) ? "Agregado · Reservar" : "Reservar"}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
-          {/* 6 · Catálogo completo */}
-          <div className="mt-20 rounded-3xl border border-black/[0.08] bg-white p-5 sm:p-8">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          {/* Catálogo completo */}
+          <div className="mt-16">
+            <div className="flex flex-col gap-5 border-b border-[#141210]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="font-heading text-[24px] font-extrabold">Todos los servicios</h3>
-                <p className="mt-1 text-[15px] text-neutral-600">Agrega uno o varios y agenda en un solo paso.</p>
+                <h3 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210]">Todos los servicios</h3>
+                <p className="mt-1 text-[15px] text-[#5a534b]">Agrega uno o varios y agenda en un solo paso.</p>
               </div>
-              <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex rounded-full bg-neutral-100 p-1">
-                {[["car", "Carro", Car], ["truck", "Camioneta", Car], ["moto", "Moto", Bike]].map(([id, label, Icon]) => (
+              <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-[#E6E1D7] p-1">
+                {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
                   <button key={id} role="tab" aria-selected={vehicle === id} onClick={() => changeVehicle(id)}
-                    className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${vehicle === id ? "bg-white shadow-sm" : "text-neutral-600"}`}>
-                    <Icon size={16} /> {label}
+                    className={`h-10 rounded-full px-4 text-[14px] font-semibold transition-colors ${vehicle === id ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b] hover:text-[#141210]"}`}>
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
-            <ul className="mt-6 divide-y divide-black/[0.06]">
+            <ul className="divide-y divide-[#141210]/[0.08]">
               {(showAll ? catalog : catalog.slice(0, 6)).map((s) => {
                 const added = inCart(s.id);
-                const price = priceFor(s);
+                const ceramic = isCeramic(s);
                 return (
-                  <li key={s.id} className="flex items-center gap-4 py-4">
+                  <li key={s.id} className="flex items-center gap-4 py-5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[16px] font-semibold leading-snug">{s.name}</p>
-                      <p className="mt-1 line-clamp-2 text-[14px] text-neutral-600">{s.description}</p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-neutral-500"><Clock size={13} /> {s.time}</p>
+                      <p className="text-[16px] font-semibold leading-snug text-[#141210]">
+                        {s.name}
+                        {ceramic && <span className="ml-2 rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 align-middle text-[12px] font-bold text-[#141210]">−50 % web</span>}
+                      </p>
+                      <p className="mt-1 line-clamp-2 max-w-2xl text-[14px] leading-relaxed text-[#5a534b]">{s.description}</p>
+                      <p className="mt-1 text-[13px] text-[#857d73]">{s.time}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-2">
-                      <p className="text-[16px] font-bold">{s.cotizacion ? "A cotizar" : s.price ? fmt(price) : s.priceDisplay}</p>
+                      {ceramic ? (
+                        <p className="text-right leading-tight">
+                          <span className="block text-[12px] text-[#857d73] line-through tabular-nums">{fmt(CERAMIC_PROMO.before)}</span>
+                          <span className="text-[16px] font-bold tabular-nums text-[#141210]">Desde {fmt(CERAMIC_PROMO.now)}</span>
+                        </p>
+                      ) : (
+                        <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
+                      )}
                       <button onClick={() => (added ? remove(s.id) : add(s))}
                         aria-label={added ? `Quitar ${s.name}` : s.cotizacion ? `Cotizar ${s.name}` : `Agregar ${s.name}`}
-                        className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold ${added
-                          ? "bg-[#D4A017] text-black"
-                          : "border border-black/15 hover:border-black/40"}`}>
-                        {added ? <><Check size={15} strokeWidth={3} /> Agregado</> : s.cotizacion ? <>Cotizar</> : <><Plus size={15} strokeWidth={3} /> Agregar</>}
+                        className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold ${press} ${added
+                          ? "bg-[#141210] text-white"
+                          : "text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50"}`}>
+                        {added ? <><I.check /> Agregado</> : s.cotizacion ? "Cotizar" : <><I.plus /> Agregar</>}
                       </button>
                     </div>
                   </li>
@@ -392,164 +422,173 @@ export default function LandingV2() {
             </ul>
             {catalog.length > 6 && (
               <button onClick={() => setShowAll((v) => !v)}
-                className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-black/15 text-[15px] font-semibold hover:border-black/40">
+                className={`mt-2 h-12 w-full rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/15 hover:ring-[#141210]/40 ${press}`}>
                 {showAll ? "Ver menos" : `Ver los ${catalog.length} servicios`}
-                <ChevronDown size={18} className={showAll ? "rotate-180" : ""} />
               </button>
             )}
-            <p className="mt-6 text-center text-[15px] text-neutral-600">
+            <p className="mt-6 text-[15px] text-[#5a534b]">
               ¿Prefieres que te asesoremos?{" "}
-              <a href={WA(cart.length ? `Hola Esteticar, quiero agendar: ${cart.map((c) => c.name).join(", ")} (${vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro"}). Total estimado ${fmt(total)}.` : "Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
-                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className="font-semibold text-[#128C7E] underline underline-offset-4">
+              <a href={WA(cart.length ? `Hola Esteticar, quiero agendar: ${cart.map((c) => c.name).join(", ")} (${vehicleWord}). Total estimado ${fmt(total)}.` : "Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
+                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className="font-semibold text-[#14804a] underline underline-offset-4">
                 {cart.length ? "Agenda esto por WhatsApp" : "Escríbenos por WhatsApp"}
               </a>
             </p>
           </div>
         </section>
 
-        {/* 7 · Resultados reales */}
-        <section id="resultados" className="scroll-mt-20 bg-white py-20 lg:py-28">
+        {/* Resultados: una grande y dos apiladas */}
+        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <SectionTitle eyebrow="Resultados reales" title="Mismo taller. Otro vehículo."
-                sub="Fotos de nuestro taller en Manizales, sin filtros. Desliza cada foto para ver el cambio." />
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <H2>Mismo taller. Otro vehículo.</H2>
+                <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos de nuestro taller en Manizales, sin filtros. Arrastra cada una para ver el cambio.</p>
+              </div>
               <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[15px] font-semibold underline underline-offset-4">
-                Ver más en Instagram {BRAND.instagram} <ArrowRight size={16} />
+                className="text-[15px] font-semibold text-[#141210] underline underline-offset-4">
+                Más trabajos en Instagram
               </a>
             </div>
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {results.map((r) => (
-                <figure key={r.car}>
-                  <BeforeAfter before={r.before} after={r.after} alt={r.car} className="aspect-[4/3] rounded-2xl" />
-                  <figcaption className="mt-3 text-[15px]"><strong>{r.car}</strong> <span className="text-neutral-600">· {r.service}</span></figcaption>
-                </figure>
-              ))}
+            <div className="mt-10 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+              <figure>
+                <BeforeAfter before="/antes-3.webp" after="/despues-3.webp" alt="Chevrolet Camaro ZL1" className="aspect-[4/3] rounded-[18px] lg:aspect-[16/11]" />
+                <figcaption className="mt-2.5 text-[15px]"><strong className="font-semibold text-[#141210]">Chevrolet Camaro ZL1</strong> <span className="text-[#6b635a]">· Tratamiento 3 en 1 a máquina</span></figcaption>
+              </figure>
+              <div className="grid gap-4">
+                {[
+                  ["/antes-1.webp", "/despues-1.webp", "BMW X7", "Recubrimiento cerámico"],
+                  ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
+                ].map(([b, a, car, service]) => (
+                  <figure key={car}>
+                    <BeforeAfter before={b} after={a} alt={car} className="aspect-[16/10] rounded-[14px]" />
+                    <figcaption className="mt-2.5 text-[15px]"><strong className="font-semibold text-[#141210]">{car}</strong> <span className="text-[#6b635a]">· {service}</span></figcaption>
+                  </figure>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 8 · Garantía */}
-        <section id="garantia" className="scroll-mt-20 bg-neutral-950 py-20 text-white lg:py-28">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
-            <div>
-              <SectionTitle dark eyebrow="Garantía Esteticar" title="Tu vehículo, respaldado hasta por $5.000.000"
-                sub="Mientras tu vehículo está bajo nuestra custodia, lo respalda una garantía escrita de hasta $5.000.000 COP. Lo registramos con fotos al ingresar y te lo entregamos con el mismo cuidado." />
-              <a href="#precios" className="mt-8 inline-flex h-14 items-center gap-2 rounded-full bg-[#D4A017] px-7 text-[16px] font-semibold text-black hover:bg-[#E3B12A]">
-                Reservar con garantía <ArrowRight size={18} />
-              </a>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                [ShieldCheck, "Garantía escrita", "Cobertura de hasta $5.000.000 durante toda la permanencia."],
-                [CalendarCheck, "Registro al ingresar", "Fotos de tu vehículo antes de empezar cualquier trabajo."],
-                [Droplets, "Productos de alta gama", "Químicos americanos profesionales, seguros para tu pintura."],
-                [BadgeCheck, "Precio cerrado", "Lo que acordamos es lo que pagas. Sin cobros sorpresa."],
-              ].map(([Icon, t, s]) => (
-                <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-                  <Icon size={24} className="text-[#D4A017]" />
-                  <p className="mt-4 text-[17px] font-bold">{t}</p>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-white/65">{s}</p>
-                </div>
-              ))}
+        {/* Garantía sobre foto real del taller */}
+        <section id="garantia" className="relative scroll-mt-20 overflow-hidden text-white">
+          <img src="/despues-3.webp" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-[#141210]/80" />
+          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+            <div className="max-w-2xl">
+              <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
+              <ol className="mt-10 space-y-6">
+                {[
+                  ["Garantía escrita", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
+                  ["Fotos al ingresar", "Registramos el estado de tu vehículo antes de empezar cualquier trabajo."],
+                  ["Productos de alta gama", "Químicos profesionales importados de Estados Unidos, seguros para tu pintura."],
+                ].map(([t, d], i) => (
+                  <li key={t} className="grid grid-cols-[2.5rem_1fr] gap-3">
+                    <span className="font-heading text-[22px] font-extrabold tabular-nums text-[#D4A017]">0{i + 1}</span>
+                    <div>
+                      <p className="text-[18px] font-semibold">{t}</p>
+                      <p className="mt-1 text-[15px] leading-relaxed text-white/70">{d}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
 
-        {/* 9 · Cómo funciona */}
+        {/* Cómo funciona: lista, no tarjetas */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionTitle center eyebrow="Así de fácil" title="Reserva en menos de un minuto" />
-          <ol className="mt-12 grid gap-5 md:grid-cols-3">
+          <H2>Así reservas</H2>
+          <ol className="mt-10 grid border-t border-[#141210]/10 md:grid-cols-3">
             {[
-              ["1", "Elige tu servicio", "Mira precios y agrega lo que tu vehículo necesita."],
-              ["2", "Escoge día y entrega", "Lo traes tú o lo recogemos en tu casa u oficina."],
-              ["3", "Recíbelo impecable", "Te avisamos por WhatsApp cuando esté listo."],
-            ].map(([n, t, s]) => (
-              <li key={n} className="rounded-3xl border border-black/[0.08] bg-white p-7">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-950 font-heading text-[18px] font-extrabold text-white">{n}</span>
-                <p className="mt-5 font-heading text-[20px] font-extrabold">{t}</p>
-                <p className="mt-2 text-[15px] leading-relaxed text-neutral-600">{s}</p>
+              ["Eliges", "Mira precios y agrega lo que tu vehículo necesita."],
+              ["Agendas", "Escoges día y hora. Lo traes tú o lo recogemos en tu casa u oficina."],
+              ["Recibes", "Te avisamos por WhatsApp cuando esté listo y pagas como prefieras."],
+            ].map(([t, d], i) => (
+              <li key={t} className="border-b border-[#141210]/10 py-7 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">
+                <p className="font-heading text-[15px] font-bold tabular-nums text-[#9A7009]">Paso {i + 1}</p>
+                <p className="mt-2 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
+                <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        {/* 10 · Reseñas (sin inventar cifras: enlace al perfil real) */}
-        <section className="bg-[#F3F0EA] py-16">
-          <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 text-center">
-            <Stars className="scale-125" />
-            <h2 className="font-heading text-[28px] font-extrabold leading-tight sm:text-[36px]">
-              {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
-                ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
-                : "Lee lo que dicen nuestros clientes en Google"}
-            </h2>
-            <p className="max-w-xl text-[16px] text-neutral-600">Reseñas reales y verificadas, directamente en nuestro perfil de Google.</p>
-            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold shadow-sm hover:shadow">
-              Ver reseñas en Google <ArrowRight size={17} />
+        {/* Reseñas: al perfil real */}
+        <section className="border-y border-[#141210]/[0.08] bg-white">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="20" height="20" />)}</span>
+              <p className="mt-3 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[28px]">
+                {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
+                  ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
+                  : "Lee lo que dicen nuestros clientes en Google"}
+              </p>
+            </div>
+            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>
+              Ver reseñas en Google <I.arrow />
             </a>
           </div>
         </section>
 
-        {/* 11 · Preguntas frecuentes */}
-        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionTitle center eyebrow="Preguntas frecuentes" title="Todo lo que necesitas saber" />
-          <div className="mt-10 divide-y divide-black/[0.08] rounded-3xl border border-black/[0.08] bg-white">
-            {FAQS.map(([q, a], i) => (
+        {/* Preguntas frecuentes: todo visible, dos columnas */}
+        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <H2>Preguntas frecuentes</H2>
+          <dl className="mt-10 grid gap-x-14 gap-y-9 md:grid-cols-2">
+            {FAQS.map(([q, a]) => (
               <div key={q}>
-                <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} aria-expanded={openFaq === i}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-[17px] font-semibold">
-                  {q}
-                  <ChevronDown size={20} className={`shrink-0 transition-transform ${openFaq === i ? "rotate-180" : ""}`} />
-                </button>
-                {openFaq === i && <p className="px-6 pb-6 text-[16px] leading-relaxed text-neutral-600">{a}</p>}
+                <dt className="text-[17px] font-semibold text-[#141210]">{q}</dt>
+                <dd className="mt-2 text-[15px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">{a}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
-        {/* 12 · Ubicación y cierre */}
-        <section id="ubicacion" className="scroll-mt-20 bg-white py-20 lg:py-28">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-2">
+        {/* Ubicación */}
+        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-20 lg:py-24">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
             <div>
-              <SectionTitle eyebrow="Visítanos" title="Carrera 27 #48-26, Manizales" />
-              <dl className="mt-8 space-y-4 text-[16px]">
-                <div className="flex gap-3"><Clock size={20} className="mt-0.5 shrink-0 text-[#9A7009]" /><div><dt className="font-semibold">Horario</dt><dd className="text-neutral-600">Lunes a viernes 8:00 a.m. – 5:00 p.m. · Sábados 8:00 a.m. – 2:00 p.m.</dd></div></div>
-                <div className="flex gap-3"><Truck size={20} className="mt-0.5 shrink-0 text-[#9A7009]" /><div><dt className="font-semibold">Recogida y entrega</dt><dd className="text-neutral-600">Recogida y entrega $9.000 · Solo una de las dos $7.000 · Tú lo traes: gratis</dd></div></div>
-                <div className="flex gap-3"><MessageCircle size={20} className="mt-0.5 shrink-0 text-[#9A7009]" /><div><dt className="font-semibold">WhatsApp</dt><dd className="text-neutral-600">{BRAND.whatsapp}</dd></div></div>
+              <H2><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
+              <dl className="mt-8 space-y-5 text-[16px]">
+                <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
+                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Las dos: $9.000. Solo una: $7.000. Si lo traes y lo recoges tú, gratis.</dd></div>
+                <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
+                  <dd className="mt-2 flex flex-wrap gap-2">
+                    {PAYMENTS.map((p) => <span key={p} className="rounded-[6px] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#141210] ring-1 ring-[#141210]/10">{p}</span>)}
+                  </dd>
+                </div>
+                <div><dt className="font-semibold text-[#141210]">WhatsApp</dt><dd className="mt-0.5 tabular-nums text-[#5a534b]">{BRAND.whatsapp}</dd></div>
               </dl>
               <div className="mt-8 flex flex-wrap gap-3">
-                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-neutral-950 px-6 text-[15px] font-semibold text-white"><NavIcon size={17} /> Google Maps</a>
-                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border border-black/15 px-6 text-[15px] font-semibold"><NavIcon size={17} /> Waze</a>
+                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>Abrir en Google Maps</a>
+                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer"
+                  className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Abrir en Waze</a>
               </div>
             </div>
-            <div className="overflow-hidden rounded-3xl border border-black/[0.08] bg-neutral-100">
-              <iframe title="Mapa de Esteticar Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+            <div className="overflow-hidden rounded-[18px] ring-1 ring-[#141210]/10">
+              <iframe title="Mapa de Esteticar en Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.google.com/maps?q=Carrera+27+%2348-26+Manizales&output=embed"
-                className="h-[360px] w-full lg:h-full lg:min-h-[420px]" />
+                className="h-[360px] w-full lg:h-full lg:min-h-[440px]" />
             </div>
           </div>
         </section>
 
-        <section className="bg-neutral-950 px-4 py-20 text-center text-white">
-          <h2 className="mx-auto max-w-3xl font-heading text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[52px]">
-            Tu carro merece verse <span className="text-[#D4A017]">así</span> todos los días.
-          </h2>
-          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href="#precios" className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#D4A017] px-8 text-[16px] font-semibold text-black hover:bg-[#E3B12A]">
-              Ver precios y reservar <ArrowRight size={18} />
-            </a>
-            <a href={WA("Hola Esteticar, quiero agendar una cita.")} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/25 px-8 text-[16px] font-semibold hover:border-white/60">
-              <MessageCircle size={18} /> Escribir por WhatsApp
-            </a>
+        {/* Cierre */}
+        <section className="bg-[#141210] px-4 pb-16 pt-20 text-white sm:px-6">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[54px]">
+              Agenda hoy y recíbelo <span className="text-[#D4A017]">impecable</span>.
+            </h2>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Ver precios y reservar <I.arrow /></a>
+              <a href={WA("Hola Esteticar, quiero agendar una cita.")} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
+                className={`h-14 px-8 text-[16px] ${btnWa}`}><I.whatsapp /> Escribir por WhatsApp</a>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="bg-neutral-950 px-4 pb-28 pt-4 text-white/60 sm:pb-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-[14px] sm:flex-row">
-          <img src="/logo-hero.webp" alt="Esteticar" className="h-8 w-auto" />
+      <footer className="bg-[#141210] px-4 pb-28 text-[14px] text-white/55 sm:px-6 sm:pb-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Esteticar Manizales · {BRAND.address}</p>
           <div className="flex gap-5">
             <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
@@ -560,29 +599,25 @@ export default function LandingV2() {
       </footer>
 
       {/* Barra fija inferior en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] bg-white/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
         <div className="flex gap-2">
-          <a href={WA("Hola Esteticar, quiero información sobre sus servicios.")} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
-            aria-label="Escribir por WhatsApp"
-            className="inline-flex h-13 min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
-            <MessageCircle size={22} />
+          <a href={waGeneral} target="_blank" rel="noopener noreferrer" onClick={pixelContact} aria-label="Escribir por WhatsApp"
+            className={`h-[52px] w-[52px] shrink-0 ${btnWa}`}>
+            <I.whatsapp width="22" height="22" />
           </a>
-          <button onClick={openBooking}
-            className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-neutral-950 text-[16px] font-semibold text-white">
+          <button onClick={openBooking} className={`h-[52px] flex-1 text-[16px] ${btnDark}`}>
             {cart.length > 0
-              ? <>Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</>
-              : <>Ver precios y reservar <ArrowRight size={18} /></>}
+              ? <span className="tabular-nums">Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</span>
+              : <>Ver precios y reservar <I.arrow /></>}
           </button>
         </div>
       </div>
 
-      {/* Botón de WhatsApp flotante solo en computador (en celular está en la barra) */}
       <div className="hidden sm:block"><BotFloatButton /></div>
 
-      {/* Aviso de agregado */}
       {toast && (
-        <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-full bg-neutral-950 px-5 py-3 text-[14px] font-semibold text-white shadow-xl animate-fade-in">
-          <Check size={16} strokeWidth={3} className="mr-1.5 inline text-[#D4A017]" />{toast}
+        <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-full bg-[#141210] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_30px_rgba(20,18,16,0.3)] animate-fade-in">
+          <I.check className="mr-1.5 inline text-[#D4A017]" />{toast}
         </div>
       )}
 
@@ -592,7 +627,7 @@ export default function LandingV2() {
         services={cart}
         onRemoveService={remove}
         vehicleType={vehicle}
-        onOpenChat={() => window.open(WA("Hola, acabo de seleccionar mis servicios en la página de Esteticar. Quiero confirmar mi reserva y coordinar los detalles."), "_blank")}
+        onOpenChat={() => window.open(WA("Hola, acabo de reservar en la página de Esteticar. Quiero confirmar mi cita."), "_blank")}
       />
     </div>
   );

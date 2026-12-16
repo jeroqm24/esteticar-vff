@@ -34,8 +34,8 @@
 
   /* Typography */
   --font-heading: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
-  --font-ui: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'Geist', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Geist', 'Helvetica Neue', Arial, sans-serif;
 }
 
 @layer base {

@@ -57,7 +57,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
             role="dialog" aria-modal="true" aria-label="Reservar cita"
-            className="fixed top-0 right-0 bottom-0 z-[70] flex w-full max-w-md flex-col bg-[#FAFAF7] font-body shadow-[-20px_0_60px_rgba(0,0,0,0.12)]"
+            className="fixed top-0 right-0 bottom-0 z-[70] flex w-full max-w-md flex-col bg-[#F7F5F0] font-body shadow-[-20px_0_60px_rgba(0,0,0,0.12)]"
           >
             {/* Encabezado */}
             <div className="border-b border-black/[0.08] bg-white px-6 pb-5 pt-6">
@@ -66,8 +66,8 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   <p className="text-[13px] font-semibold text-[#9A7009]">
                     {confirmed ? "Reserva enviada" : `Paso ${step} de 4`}
                   </p>
-                  <h3 className="mt-1 font-heading text-[26px] font-bold leading-tight tracking-[-0.01em] text-neutral-950">
-                    {confirmed ? "¡Listo! Te esperamos" : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos"][step - 1]}
+                  <h3 className="mt-1 font-heading text-[26px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
+                    {confirmed ? "Listo. Te esperamos." : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos"][step - 1]}
                   </h3>
                 </div>
                 <button onClick={() => { reset(); onClose(); }} aria-label="Cerrar"
@@ -76,7 +76,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
               {!confirmed && (
                 <div className="flex gap-1.5" aria-hidden="true">
                   {STEPS.map((_, i) => (
-                    <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-neutral-950" : "bg-black/[0.08]"}`} />
+                    <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-[#141210]" : "bg-black/[0.08]"}`} />
                   ))}
                 </div>
               )}
@@ -87,7 +87,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
               {confirmed ? (
                 <div className="space-y-5 py-6 text-center">
                   <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15 }}
-                    className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-neutral-950 text-[34px] text-[#D4A017]">✓</motion.div>
+                    className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#141210] text-[34px] text-[#D4A017]">✓</motion.div>
                   <p className="text-[17px] leading-relaxed text-neutral-600">
                     Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles.
                   </p>
@@ -177,8 +177,9 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
               <div className="border-t border-black/[0.08] bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
                 <div className="mb-4 flex items-baseline justify-between">
                   <span className="text-[15px] font-medium text-neutral-600">Total estimado</span>
-                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-neutral-950">${total.toLocaleString("es-CO")}</span>
+                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-[#141210]">${total.toLocaleString("es-CO")}</span>
                 </div>
+                <p className="mb-3 text-[13px] text-neutral-500">Puedes pagar con Nequi, Daviplata, Bre-B, tarjeta o efectivo.</p>
                 <div className="flex gap-3">
                   {step > 1 && (
                     <button onClick={() => setStep(step - 1)}
@@ -186,7 +187,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   )}
                   {step < 4 ? (
                     <button onClick={() => canProceed() && setStep(step + 1)} disabled={!canProceed()}
-                      className="h-14 flex-1 rounded-full bg-neutral-950 text-[16px] font-semibold text-white transition-opacity hover:bg-neutral-800 disabled:opacity-30">Continuar</button>
+                      className="h-14 flex-1 rounded-full bg-[#141210] text-[16px] font-semibold text-white transition-opacity hover:bg-[#2a2622] disabled:opacity-30">Continuar</button>
                   ) : (
                     <button onClick={handleConfirm} disabled={!canProceed() || loading}
                       className="h-14 flex-1 rounded-full bg-[#D4A017] text-[16px] font-bold text-black transition-opacity hover:bg-[#E3B12A] disabled:opacity-30">
