@@ -38,6 +38,11 @@ const mapAppt = (r) => ({
   attribution: r.attribution || null,
   saleValue: r.sale_value || null,
   paidAt: r.paid_at || null,
+  deliveryAt: r.delivery_at || null,
+  stage: r.stage || null,
+  bay: r.bay || null,
+  trackingToken: r.tracking_token || null,
+  durationHours: r.duration_hours || null,
 });
 
 const toApptRow = (d) => {
@@ -62,6 +67,11 @@ const toApptRow = (d) => {
   if (d.origin) row.origin = d.origin;
   if (d.leadType) row.lead_type = d.leadType;
   if (d.attribution) row.attribution = d.attribution;
+  if (d.deliveryAt) row.delivery_at = d.deliveryAt;
+  if (d.stage) row.stage = d.stage;
+  if (d.bay) row.bay = d.bay;
+  if (d.durationHours) row.duration_hours = d.durationHours;
+  if (d.trackingToken) row.tracking_token = d.trackingToken;
   return row;
 };
 
@@ -122,7 +132,7 @@ export const db = {
         if (data.origin       !== undefined) updates.origin        = data.origin;
         if (data.reminderSent !== undefined) updates.reminder_sent = data.reminderSent;
         // Also allow direct snake_case keys
-        const SNAKE = ['status','date','time','service','vehicle_type','client_name','client_phone','client_email','client_birthday','traslado','notes','total_amount','discount','origin','reminder_sent','pickup_option','pickup_price','duration_hours','price_display'];
+        const SNAKE = ['status','date','time','service','vehicle_type','client_name','client_phone','client_email','client_birthday','traslado','notes','total_amount','discount','origin','reminder_sent','pickup_option','pickup_price','duration_hours','price_display','delivery_at','stage','bay','tracking_token','placa'];
         SNAKE.forEach(k => { if (data[k] !== undefined) updates[k] = data[k]; });
 
         const res = await fetch('/api/appointments', {

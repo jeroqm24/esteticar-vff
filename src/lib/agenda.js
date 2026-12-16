@@ -1,0 +1,149 @@
+// Motor de agenda: cuántos puestos de trabajo están ocupados cada hora.
+// Lo usan el servidor (cupos públicos, página "Mi carro") y el panel admin.
+// Sin dependencias: fechas como texto 'YYYY-MM-DD' y horas enteras (hora de Colombia).
+
+export const DEFAULT_AGENDA = {
+  bays: 3,                                   // carros que se pueden trabajar al mismo tiempo
+  open: { 1: [8, 17], 2: [8, 17], 3: [8, 17], 4: [8, 17], 5: [8, 17], 6: [8, 14] }, // [abre, cierra) por día (1 = lunes)
+  cameras: {},                               // { "Puesto 1": "https://…" } cuando estén las cámaras
+};
+
+export const STAGES = [
+  ["recibido", "Recibido"],
+  ["en_proceso", "En proceso"],
+  ["listo", "Listo para entregar"],
+  ["entregado", "Entregado"],
+];
+
+export function parseAgenda(raw) {
+  let v = raw;
+  if (typeof v === "string") { try { v = JSON.parse(v); } catch { v = null; } }
+  const cfg = { ...DEFAULT_AGENDA, ...(v && typeof v === "object" ? v : {}) };
+  cfg.bays = Math.min(20, Math.max(1, parseInt(cfg.bays, 10) || DEFAULT_AGENDA.bays));
+  cfg.open = { ...DEFAULT_AGENDA.open, ...(cfg.open || {}) };
+  cfg.cameras = cfg.cameras && typeof cfg.cameras === "object" ? cfg.cameras : {};
+  return cfg;
+}
+
+// ─── Fechas ────────────────────────────────────────────────────────
+const pad = (n) => String(n).padStart(2, "0");
+export const addDays = (date, n) => {
+  const [y, m, d] = date.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+};
+export const weekday = (date) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+/** Fecha y hora actuales en Colombia (UTC-5, sin horario de verano). */
+export const nowBogota = () => {
+  const t = new Date(Date.now() - 5 * 3600 * 1000);
+  return { date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`, hour: t.getUTCHours() + t.getUTCMinutes() / 60 };
+};
+export const hourOf = (time) => { const m = String(time || "").match(/(\d{1,2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?/i); if (!m) return null; let h = parseInt(m[1], 10); const pm = m[3] && /p/i.test(m[3]); if (pm && h < 12) h += 12; if (m[3] && !pm && h === 12) h = 0; return h; };
+export const fmtHour = (h) => { const hh = h % 12 === 0 ? 12 : h % 12; return `${hh}:00 ${h < 12 ? "a.m." : "p.m."}`; };
+const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export const fmtDate = (date) => { const [, m, d] = date.split("-").map(Number); return `${DAYS[weekday(date)]} ${d} ${MONTHS[m - 1]}`; };
+
+// ─── Duraciones ────────────────────────────────────────────────────
+const WORKDAY = 9;
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+/** "2-2.5 horas" → 3 · "2 días" → 18 · "1-2 días" → 18 (horas de taller) */
+export function hoursFromText(t) {
+  const s = norm(t);
+  const nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map((n) => parseFloat(n.replace(",", ".")));
+  const max = nums.length ? Math.max(...nums) : 0;
+  if (!max) return 0;
+  return /dia/.test(s) ? Math.ceil(max) * WORKDAY : Math.ceil(max);
+}
+/** Horas de puesto para un texto de servicios ("A + B") usando el catálogo. Desconocido = 3 h. */
+export function serviceHours(serviceText, services = []) {
+  const parts = String(serviceText || "").split(/\s*\+\s*|,\s*/).filter(Boolean);
+  if (!parts.length) return 3;
+  let total = 0;
+  for (const p of parts) {
+    const hit = services.find((s) => norm(s.name) === norm(p)) || services.find((s) => norm(p).includes(norm(s.name)));
+    total += hit ? hoursFromText(hit.time) || 3 : 3;
+  }
+  return Math.max(1, total);
+}
+
+// ─── Celdas de trabajo (una por hora hábil) ────────────────────────
+export function buildCells(cfg, fromDate, days) {
+  const cells = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(fromDate, i);
+    const o = cfg.open[weekday(date)];
+    if (!o) continue;
+    for (let h = o[0]; h < o[1]; h++) cells.push({ date, hour: h, key: `${date}T${pad(h)}` });
+  }
+  return cells;
+}
+const firstCellAtOrAfter = (cells, date, hour) => cells.findIndex((c) => c.date > date || (c.date === date && c.hour >= hour));
+
+/** Fecha y hora de entrega calculadas: el fin de las horas de puesto a partir de la entrada. */
+export function estimateDelivery(cfg, date, time, hours) {
+  const h = hourOf(time) ?? 8;
+  const cells = buildCells(cfg, date, 30);
+  const i = firstCellAtOrAfter(cells, date, h);
+  if (i < 0) return null;
+  const last = cells[Math.min(cells.length - 1, i + Math.max(1, hours) - 1)];
+  const endHour = last.hour + 1;
+  const close = cfg.open[weekday(last.date)]?.[1];
+  return { date: last.date, time: `${pad(Math.min(endHour, close || endHour))}:00` };
+}
+
+const parseDelivery = (s) => { const m = String(s || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2})/); return m ? { date: m[1], hour: parseInt(m[2], 10) } : null; };
+
+/**
+ * Ocupación por celda. appts: [{ date, time, service, duration_hours, delivery_at, stage, status }]
+ * blocks: [{ date, period: 'morning'|'afternoon'|'full' }]
+ */
+export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
+  const occ = new Map(cells.map((c) => [c.key, 0]));
+  for (const a of appts) {
+    if (/cancel/.test(a.status || "") || a.stage === "entregado" || !a.date) continue;
+    const start = firstCellAtOrAfter(cells, a.date, hourOf(a.time) ?? 8);
+    if (start < 0) continue;
+    const del = parseDelivery(a.delivery_at);
+    let n;
+    if (del) {
+      const end = firstCellAtOrAfter(cells, del.date, del.hour);
+      n = (end < 0 ? cells.length : end) - start;
+    } else {
+      n = Number(a.duration_hours) > 0 ? Math.ceil(a.duration_hours) : serviceHours(a.service, services);
+    }
+    for (let i = start; i < Math.min(cells.length, start + Math.max(1, n)); i++) occ.set(cells[i].key, occ.get(cells[i].key) + 1);
+  }
+  for (const b of blocks) {
+    for (const c of cells) {
+      if (c.date !== b.date) continue;
+      if (b.period === "full" || (b.period === "morning" && c.hour < 12) || (b.period === "afternoon" && c.hour >= 12)) occ.set(c.key, Infinity);
+    }
+  }
+  return occ;
+}
+
+/** Cupos por día y hora de entrada para un trabajo de `needHours` horas. */
+export function availability(cfg, { appts, blocks, services, fromDate, days = 14, needHours = 3, now = nowBogota() }) {
+  const startDate = addDays(fromDate, -10); // incluir trabajos largos que empezaron antes
+  const cells = buildCells(cfg, startDate, days + 40);
+  const occ = occupancy(cfg, cells, appts, blocks, services);
+  const need = Math.max(1, Math.min(60, Math.ceil(needHours)));
+  const out = [];
+  for (let d = 0; d < days; d++) {
+    const date = addDays(fromDate, d);
+    const o = cfg.open[weekday(date)];
+    if (!o) continue;
+    const slots = [];
+    for (let h = o[0]; h < o[1]; h++) {
+      if (date === now.date && h <= now.hour + 1) continue; // mínimo una hora de anticipación
+      const i = cells.findIndex((c) => c.date === date && c.hour === h);
+      if (i < 0) continue;
+      let free = cfg.bays;
+      for (let k = i; k < Math.min(cells.length, i + need); k++) free = Math.min(free, cfg.bays - occ.get(cells[k].key));
+      slots.push({ time: `${pad(h)}:00`, free: Math.max(0, free === -Infinity ? 0 : free) });
+    }
+    out.push({ date, slots });
+  }
+  return out;
+}

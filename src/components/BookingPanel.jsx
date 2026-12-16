@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PICKUP_OPTIONS } from "../lib/constants";
 import { db } from "../lib/storage";
 import { track, getAttribution, channelOf } from "../lib/track";
+import { hoursFromText, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
 
 export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType, onOpenChat }) {
   const [step, setStep] = useState(1);
@@ -43,7 +44,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         service: serviceNames,
         vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
         date, time,
-        price_display: `${totalServices.toLocaleString("es-CO")}`,
+        price_display: "$" + totalServices.toLocaleString("es-CO"),
         traslado: pickup?.label || "sin traslado",
         client_name: name.trim(),
         client_phone: phone.trim(),
@@ -162,17 +163,8 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   )}
 
                   {step === 3 && (
-                    <div className="space-y-5">
-                      <div>
-                        <label htmlFor="bk-date" className={labelCls}>Fecha</label>
-                        <input id="bk-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
-                      </div>
-                      <div>
-                        <label htmlFor="bk-time" className={labelCls}>Hora preferida</label>
-                        <input id="bk-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} />
-                        <p className="mt-2 text-[13px] text-neutral-500">Lun a vie 8:00 a.m.–5:00 p.m. · Sáb 8:00 a.m.–2:00 p.m.</p>
-                      </div>
-                    </div>
+                    <SlotPicker services={services} date={date} time={time}
+                      onPick={(d, t) => { setDate(d); setTime(t); }} />
                   )}
 
                   {step === 4 && (
@@ -220,5 +212,82 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+// ─── Selector de día y hora con cupos reales ───────────────────────
+function SlotPicker({ services, date, time, onPick }) {
+  const hours = Math.max(1, services.reduce((sum, s) => sum + (hoursFromText(s.time) || 3), 0));
+  const [state, setState] = useState({ loading: true, days: [], cfg: null, error: false });
+
+  useEffect(() => {
+    let alive = true;
+    setState((p) => ({ ...p, loading: true, error: false }));
+    fetch(`/api/appointments?action=availability&days=14&hours=${hours}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => { if (alive) setState({ loading: false, days: j.days || [], cfg: parseAgenda({ bays: j.bays, open: j.open }), error: false }); })
+      .catch(() => alive && setState({ loading: false, days: [], cfg: null, error: true }));
+    return () => { alive = false; };
+  }, [hours]);
+
+  const days = state.days.filter((d) => d.slots.some((s) => s.free > 0));
+  const current = days.find((d) => d.date === date) || null;
+  useEffect(() => { if (!date && days[0]) onPick(days[0].date, ""); }, [days.length]); // eslint-disable-line
+
+  if (state.loading) return <p className="py-6 text-center text-[15px] text-neutral-500">Buscando cupos…</p>;
+  if (state.error || !days.length) {
+    return (
+      <p className="rounded-xl bg-white px-4 py-4 text-[15px] leading-relaxed text-neutral-700 ring-1 ring-black/[0.08]">
+        No pudimos cargar los cupos en este momento. Escríbenos por WhatsApp y te agendamos de una.
+      </p>
+    );
+  }
+  const delivery = date && time && state.cfg ? estimateDelivery(state.cfg, date, time, hours) : null;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="mb-2 text-[14px] font-semibold text-neutral-800">Día</p>
+        <div className="-mx-6 flex snap-x gap-2 overflow-x-auto px-6 pb-1">
+          {days.map((d) => {
+            const sel = d.date === date;
+            const [wd, num, mon] = fmtDate(d.date).split(" ");
+            return (
+              <button key={d.date} onClick={() => onPick(d.date, "")} aria-pressed={sel}
+                className={`flex h-[76px] w-[64px] shrink-0 snap-start flex-col items-center justify-center rounded-2xl transition-colors ${sel ? "bg-[#141210] text-white" : "bg-white text-[#141210] ring-1 ring-black/[0.1] hover:ring-black/30"}`}>
+                <span className={`text-[12px] capitalize ${sel ? "text-white/70" : "text-neutral-500"}`}>{wd}</span>
+                <span className="font-heading text-[22px] font-bold leading-tight tabular-nums">{num}</span>
+                <span className={`text-[11px] ${sel ? "text-white/70" : "text-neutral-500"}`}>{mon}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {current && (
+        <div>
+          <p className="mb-2 text-[14px] font-semibold text-neutral-800">Hora de llegada</p>
+          <div className="grid grid-cols-3 gap-2">
+            {current.slots.map((s) => {
+              const sel = s.time === time;
+              const off = s.free <= 0;
+              return (
+                <button key={s.time} disabled={off} onClick={() => onPick(current.date, s.time)} aria-pressed={sel}
+                  className={`flex h-14 flex-col items-center justify-center rounded-xl text-[15px] font-semibold tabular-nums transition-colors ${sel ? "bg-[#141210] text-white" : off ? "bg-neutral-100 text-neutral-400 line-through" : "bg-white text-[#141210] ring-1 ring-black/[0.1] hover:ring-black/30"}`}>
+                  {fmtHour(hourOf(s.time))}
+                  {!off && s.free === 1 && <span className={`text-[11px] font-medium ${sel ? "text-[#D4A017]" : "text-[#9A7009]"}`}>Último cupo</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {delivery && (
+        <p className="rounded-xl bg-white px-4 py-3 text-[15px] text-neutral-700 ring-1 ring-black/[0.08]">
+          Te lo entregamos aprox. <strong className="text-[#141210]">{delivery.date === date ? "ese mismo día" : fmtDate(delivery.date)}, {fmtHour(hourOf(delivery.time))}</strong>.
+        </p>
+      )}
+    </div>
   );
 }

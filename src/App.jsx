@@ -5,6 +5,7 @@ import LandingV2 from "./components/v2/LandingV2";
 const LandingPage = lazy(() => import("./components/LandingPage"));
 
 const PortfolioPage = lazy(() => import("./components/PortfolioPage"));
+const MiCarro = lazy(() => import("./components/v2/MiCarro"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
         <Route path="/" element={<LandingV2 />} />
         <Route path="/clasica" element={<LandingPage />} />
         <Route path="/portafolio" element={<PortfolioPage />} />
+        <Route path="/mi-carro/:token" element={<MiCarro />} />
         <Route path="/admin" element={
           <div className="fixed inset-0 bg-ec-cream overflow-hidden">
             <AdminDashboard onClose={() => { }} />

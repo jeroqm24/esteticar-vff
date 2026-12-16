@@ -11,6 +11,7 @@ import AdminConfig from "./AdminConfig";
 import AdminLeads from "./AdminLeads";
 import AdminBirthdays from "./AdminBirthdays";
 import AdminAnalytics from "./AdminAnalytics";
+import AdminAgenda from "./AdminAgenda";
 import AdminBlocks from "./AdminBlocks";
 import CalendarSection from "../CalendarSection";
 import { BRAND } from "../../lib/constants";
@@ -118,6 +119,7 @@ function AdminLogin({ onSuccess }) {
 
 const TABS = [
   { id: "stats", label: "Dashboard", icon: "dashboard" },
+  { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "appointments", label: "Citas", icon: "users" },
   { id: "clients", label: "Clientes", icon: "clients" },
   { id: "leads", label: "Pipeline", icon: "leads" },
@@ -358,6 +360,7 @@ export default function AdminDashboard({ onClose }) {
                 >
                   <div className="max-w-6xl mx-auto">
                     {activeTab === "stats" && <AdminStats onNavigate={(tab) => navigateTo(tab, tab === "calendar")} onNewAppointment={() => navigateTo("calendar", true)} />}
+                    {activeTab === "agenda" && <AdminAgenda />}
                     {activeTab === "appointments" && <AdminAppointments />}
                     {activeTab === "clients" && <AdminClients />}
                     {activeTab === "leads" && <AdminLeads />}
