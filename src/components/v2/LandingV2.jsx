@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { BRAND, SERVICES } from "../../lib/constants";
-import { track, refSuffix } from "../../lib/track";
+import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
-import BotFloatButton from "../BotFloatButton";
 import PaymentLogos from "./PaymentLogos";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
@@ -18,8 +17,6 @@ const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Este
 const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
 
 // Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
-const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text + refSuffix())}`;
-const pixelContact = (label = "WhatsApp") => track("Contact", { content_name: typeof label === "string" ? label : "WhatsApp" });
 const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Carrera+27+%2348-26+Manizales";
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
 const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
@@ -34,9 +31,9 @@ const FAQS = [
   ["¿Dónde quedan?", "Carrera 27 #48-26, Manizales. En Waze o Google Maps aparecemos como “Esteticar Manizales”."],
   ["¿Cuánto cuesta el recubrimiento cerámico?", `Reservando por esta página tiene 50 % de descuento: desde ${fmt(CERAMIC_PROMO.now)} (precio regular desde ${fmt(CERAMIC_PROMO.before)}). El valor final depende del tipo y tamaño del vehículo y te lo confirmamos en la cotización.`],
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
-  ["¿Recogen el vehículo?", "Sí. Si reservas y pagas el anticipo por esta página, la recogida y la entrega dentro de Manizales son gratis. Por WhatsApp cuestan $9.000 las dos o $7.000 solo una."],
+  ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis."],
   ["¿Cómo pago la reserva por la web?", "Al reservar transfieres el 50 % del servicio por Nequi o Bre-B y subes la foto del comprobante. Lo revisamos, te confirmamos el día por WhatsApp y el resto lo pagas al recibir tu vehículo."],
-  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B, tarjeta débito o crédito, o en efectivo."],
+  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B o tarjeta débito o crédito. Para separar tu cupo pagas el 50 % por Nequi o Bre-B desde esta página."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
 
@@ -59,7 +56,6 @@ const I = {
 
 const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
 const btnDark = `inline-flex items-center justify-center gap-2 rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
-const btnWa = `inline-flex items-center justify-center gap-2 rounded-full bg-[#1FAF55] font-semibold text-white hover:bg-[#1a9a4b] ${press}`;
 const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
 
 // ─── Comparador antes / después ────────────────────────────────────
@@ -143,20 +139,15 @@ export default function LandingV2() {
   const isCeramic = (s) => s.id.startsWith("recubrimiento-ceramico");
 
   const quoteCeramic = () => {
-    pixelContact("Cerámico promo web");
-    window.open(WA(`Hola Esteticar, vi en la página web la promoción del 50 % en Recubrimiento Cerámico (desde ${fmt(CERAMIC_PROMO.now)}). Quiero cotizar para mi ${vehicleWord}.`), "_blank");
+    const c = SERVICES.find((s) => s.id === (vehicle === "moto" ? "recubrimiento-ceramico-moto" : "recubrimiento-ceramico"));
+    if (c) add(c, { open: true });
   };
 
   const add = (service, { open = false } = {}) => {
-    if (isCeramic(service)) return quoteCeramic();
-    if (service.cotizacion) {
-      pixelContact(`Cotizar ${service.name}`);
-      window.open(WA(`Hola Esteticar, quiero cotizar ${service.name} para mi ${vehicleWord}.`), "_blank");
-      return;
-    }
-    const price = priceFor(service);
+    // Lo que va con cotización también se reserva aquí: el cerámico al precio de la promo, lo demás con precio por confirmar
+    const price = service.cotizacion ? (isCeramic(service) && service.webPrice ? service.webPrice : 0) : priceFor(service);
     if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price });
-    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: fmt(price) }]));
+    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) }]));
     setToast(`${service.name} agregado`);
     if (open) {
       const items = inCart(service.id) ? cart.length : cart.length + 1;
@@ -180,7 +171,6 @@ export default function LandingV2() {
 
   const svc = (id) => SERVICES.find((s) => s.id === id);
   const navLinks = [["Precios", "#precios"], ["Cerámico −50 %", "#ceramico"], ["Resultados", "#resultados"], ["Garantía", "#garantia"], ["Ubicación", "#ubicacion"]];
-  const waGeneral = WA("Hola Esteticar, quiero información sobre sus servicios.");
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
@@ -207,10 +197,6 @@ export default function LandingV2() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <a href={waGeneral} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
-              className={`h-11 px-4 text-[14px] max-sm:hidden ${btnWa}`}>
-              <I.whatsapp /> WhatsApp
-            </a>
             <button onClick={openBooking} className={`relative h-11 px-5 text-[14px] ${btnDark}`}>
               <I.bag /> Reservar
               {cart.length > 0 && (
@@ -248,10 +234,6 @@ export default function LandingV2() {
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
                 Ver precios y reservar <I.arrow />
               </a>
-              <a href={WA("Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
-                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className={`h-14 px-7 text-[16px] ${btnWa}`}>
-                <I.whatsapp /> Cotiza por WhatsApp
-              </a>
             </div>
             <div className="mt-7">
               <p className="mb-3 text-[15px] font-semibold text-[#141210]">Paga como prefieras</p>
@@ -282,7 +264,7 @@ export default function LandingV2() {
               ["$5.000.000", "de garantía escrita mientras tu vehículo está con nosotros"],
               ["Gratis", "recogida y entrega a domicilio reservando por la web"],
               ["Mismo día", "en lavados y tratamientos 3 en 1"],
-              ["5 formas de pago", "Nequi, Daviplata, Bre-B, tarjeta y efectivo"],
+              ["Paga fácil", "Nequi, Daviplata, Bre-B, Visa y Mastercard"],
             ].map(([k, v]) => (
               <div key={k} className="py-7 pr-4 lg:px-7 lg:first:pl-0">
                 <dt className="font-heading text-[20px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[26px]">{k}</dt>
@@ -305,7 +287,7 @@ export default function LandingV2() {
               <H2 light>Recubrimiento cerámico a mitad de precio</H2>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75 [text-wrap:pretty]">
                 Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.
-                El descuento aplica cotizando desde esta página.
+                El descuento aplica reservando desde esta página.
               </p>
               <div className="mt-8">
                 <p className="text-[15px] text-white/60">
@@ -315,11 +297,11 @@ export default function LandingV2() {
                   <span className="mr-2 align-middle text-[17px] font-semibold tracking-normal text-white/70">Desde</span>{fmt(CERAMIC_PROMO.now)}
                 </p>
                 <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/55">
-                  El valor final depende del tipo y tamaño del vehículo; te lo confirmamos en la cotización. Descuento válido solo para cotizaciones hechas desde la página web.
+                  El valor final depende del tipo y tamaño del vehículo; te lo confirmamos al revisar tu vehículo. Descuento válido solo para reservas hechas desde la página web.
                 </p>
               </div>
               <button onClick={quoteCeramic} className={`mt-8 h-14 w-full px-7 text-[16px] sm:w-auto sm:self-start ${btnGold}`}>
-                <I.whatsapp /> Cotizar con el 50 %
+                Reservar con el 50 % <I.arrow />
               </button>
             </div>
           </div>
@@ -434,13 +416,6 @@ export default function LandingV2() {
                 {showAll ? "Ver menos" : `Ver los ${catalog.length} servicios`}
               </button>
             )}
-            <p className="mt-6 text-[15px] text-[#5a534b]">
-              ¿Prefieres que te asesoremos?{" "}
-              <a href={WA(cart.length ? `Hola Esteticar, quiero agendar: ${cart.map((c) => c.name).join(", ")} (${vehicleWord}). Total estimado ${fmt(total)}.` : "Hola Esteticar, quiero que me asesoren sobre qué servicio necesita mi vehículo.")}
-                target="_blank" rel="noopener noreferrer" onClick={pixelContact} className="font-semibold text-[#14804a] underline underline-offset-4">
-                {cart.length ? "Agenda esto por WhatsApp" : "Escríbenos por WhatsApp"}
-              </a>
-            </p>
           </div>
         </section>
 
@@ -557,7 +532,7 @@ export default function LandingV2() {
               <H2><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
               <dl className="mt-8 space-y-5 text-[16px]">
                 <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
-                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Gratis reservando por la web. Por WhatsApp: las dos $9.000, solo una $7.000.</dd></div>
+                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Gratis reservando por esta página.</dd></div>
                 <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
                   <dd className="mt-3"><PaymentLogos /></dd>
                 </div>
@@ -585,8 +560,6 @@ export default function LandingV2() {
             </h2>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Ver precios y reservar <I.arrow /></a>
-              <a href={WA("Hola Esteticar, quiero agendar una cita.")} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
-                className={`h-14 px-8 text-[16px] ${btnWa}`}><I.whatsapp /> Escribir por WhatsApp</a>
             </div>
           </div>
         </section>
@@ -606,10 +579,6 @@ export default function LandingV2() {
       {/* Barra fija inferior en celular */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
         <div className="flex gap-2">
-          <a href={waGeneral} target="_blank" rel="noopener noreferrer" onClick={pixelContact} aria-label="Escribir por WhatsApp"
-            className={`h-[52px] w-[52px] shrink-0 ${btnWa}`}>
-            <I.whatsapp width="22" height="22" />
-          </a>
           <button onClick={openBooking} className={`h-[52px] flex-1 text-[16px] ${btnDark}`}>
             {cart.length > 0
               ? <span className="tabular-nums">Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</span>
@@ -618,7 +587,6 @@ export default function LandingV2() {
         </div>
       </div>
 
-      <div className="hidden sm:block"><BotFloatButton /></div>
 
       {toast && (
         <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-full bg-[#141210] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_30px_rgba(20,18,16,0.3)] animate-fade-in">
@@ -632,7 +600,6 @@ export default function LandingV2() {
         services={cart}
         onRemoveService={remove}
         vehicleType={vehicle}
-        onOpenChat={() => window.open(WA("Hola, acabo de reservar en la página de Esteticar. Quiero confirmar mi cita."), "_blank")}
       />
     </div>
   );

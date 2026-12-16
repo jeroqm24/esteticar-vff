@@ -198,6 +198,7 @@ export const CAR_SERVICES = [
     category: "car",
     name: "Recubrimiento Cerámico",
     price: 0,
+    webPrice: 1400000, // promo web −50 %: "desde"; el valor final se ajusta al ver el vehículo
     priceDisplay: "Bajo cotización",
     cotizacion: true,
     time: "2 días",

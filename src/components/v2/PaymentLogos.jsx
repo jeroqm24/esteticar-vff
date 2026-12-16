@@ -15,7 +15,7 @@ export default function PaymentLogos({ size = "lg", className = "" }) {
   const sm = size === "sm";
   const h = sm ? "h-4" : "h-5 sm:h-6";
   return (
-    <ul aria-label="Medios de pago" className={`${sm ? "flex flex-wrap gap-2" : "grid max-w-[620px] grid-cols-3 gap-2 sm:grid-cols-5"} ${className}`}>
+    <ul aria-label="Medios de pago" className={`${sm ? "flex flex-wrap gap-2" : "grid max-w-[520px] grid-cols-2 gap-2 sm:grid-cols-4"} ${className}`}>
       <Tile label="Nequi" sm={sm}><img src="/pagos/nequi.svg" alt="" className={`${h} w-auto`} /></Tile>
       <Tile label="Daviplata" sm={sm}>
         <span className={`font-heading font-extrabold tracking-[-0.02em] text-[#141210] ${sm ? "text-[14px]" : "text-[16px] sm:text-[17px]"}`}>Daviplata</span>
@@ -25,14 +25,6 @@ export default function PaymentLogos({ size = "lg", className = "" }) {
         <span className={`flex items-center gap-2`}>
           <img src="/pagos/visa.svg" alt="" className={`${sm ? "h-3" : "h-3.5 sm:h-4"} w-auto`} />
           <img src="/pagos/mastercard.svg" alt="" className={`${sm ? "h-5" : "h-6 sm:h-7"} w-auto`} />
-        </span>
-      </Tile>
-      <Tile label="Efectivo" sm={sm}>
-        <span className={`flex items-center gap-2 font-semibold text-[#141210] ${sm ? "text-[13px]" : "text-[15px] sm:text-[16px]"}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={sm ? "h-4 w-4" : "h-5 w-5"} fill="none" stroke="#1F8A4C" strokeWidth="1.8">
-            <rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" />
-          </svg>
-          Efectivo
         </span>
       </Tile>
     </ul>

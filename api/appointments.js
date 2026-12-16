@@ -218,9 +218,10 @@ const priceFromCatalog = (ids, vehicle) => {
   let total = 0; const names = [];
   for (const id of Array.isArray(ids) ? ids.slice(0, 10) : []) {
     const s = SERVICES.find((x) => x.id === id);
-    if (!s || s.cotizacion) continue;
-    total += s.price + (truck && s.truckSurcharge ? s.truckSurcharge : 0);
+    if (!s) continue;
     names.push(s.name);
+    if (s.cotizacion) { total += s.webPrice || 0; continue; }
+    total += s.price + (truck && s.truckSurcharge ? s.truckSurcharge : 0);
   }
   return { total, names };
 };

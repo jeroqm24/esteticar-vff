@@ -146,14 +146,9 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   {result?.confirmation_code && (
                     <p className="text-[14px] text-neutral-500">Código de reserva: <strong className="font-semibold tabular-nums text-[#141210]">{result.confirmation_code}</strong></p>
                   )}
-                  <button
-                    onClick={() => { reset(); onClose(); if (onOpenChat) onOpenChat(); }}
-                    className="flex h-14 w-full items-center justify-center rounded-full bg-[#25D366] text-[16px] font-semibold text-white hover:brightness-95">
-                    Confirmar por WhatsApp
-                  </button>
                   <button onClick={() => { reset(); onClose(); }}
-                    className="h-12 w-full rounded-full text-[15px] font-semibold text-neutral-600 hover:bg-neutral-100">
-                    Cerrar
+                    className="h-14 w-full rounded-full bg-[#141210] text-[16px] font-semibold text-white hover:bg-[#2a2622]">
+                    Listo
                   </button>
                 </div>
               ) : (
