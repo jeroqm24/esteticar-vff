@@ -24,8 +24,10 @@ const mondayOf = (date) => addDays(date, -((weekday(date) + 6) % 7));
 const waPhone = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10 && d.startsWith("3")) d = "57" + d; return d; };
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 56]).join("");
 const priceOf = (a) => {
+  if (a.serviceValue) return Number(a.serviceValue);
   const svc = parseInt(String(a.priceDisplay || "").replace(/[^0-9]/g, ""), 10) || 0;
   const t = a.traslado || "";
+  if (/gratis/i.test(t)) return svc;
   return svc + (/recogida y entrega/i.test(t) ? 9000 : /recogida|entrega/i.test(t) ? 7000 : 0);
 };
 const isoOf = (a) => toISODate(a.date, a.created_date);
@@ -172,7 +174,7 @@ export default function AdminAgenda() {
   );
 }
 
-function CarEditor({ appt, cfg, onClose, onSaved }) {
+export function CarEditor({ appt, cfg, onClose, onSaved }) {
   const isNew = Boolean(appt.isNew);
   const initialDelivery = appt.deliveryAt
     ? { date: appt.deliveryAt.slice(0, 10), time: appt.deliveryAt.slice(11, 16) }

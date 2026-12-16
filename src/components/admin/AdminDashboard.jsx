@@ -272,6 +272,7 @@ export default function AdminDashboard({ onClose }) {
           </div>
           <div className="text-center">
             <h1 className="font-heading text-[17px] font-bold text-ec-dark">Panel del taller</h1>
+            <a href="/hoy" className="mt-2 inline-flex h-9 items-center rounded-full bg-[#141210] px-4 font-body text-[13px] font-semibold text-white">Abrir “Hoy” (celular)</a>
           </div>
         </div>
 

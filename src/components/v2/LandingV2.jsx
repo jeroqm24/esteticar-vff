@@ -28,14 +28,15 @@ const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
 const ANNOUNCEMENTS = [
   `Recubrimiento cerámico a mitad de precio reservando por la web: desde ${fmt(CERAMIC_PROMO.now)}`,
   "Garantía escrita de hasta $5.000.000 mientras tu vehículo está con nosotros",
-  "Recogida y entrega a domicilio en Manizales desde $9.000",
+  "Reserva por la web: recogida y entrega a domicilio gratis en Manizales",
 ];
 
 const FAQS = [
   ["¿Dónde quedan?", "Carrera 27 #48-26, Manizales. En Waze o Google Maps aparecemos como “Esteticar Manizales”."],
   ["¿Cuánto cuesta el recubrimiento cerámico?", `Reservando por esta página tiene 50 % de descuento: desde ${fmt(CERAMIC_PROMO.now)} (precio regular desde ${fmt(CERAMIC_PROMO.before)}). El valor final depende del tipo y tamaño del vehículo y te lo confirmamos en la cotización.`],
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
-  ["¿Recogen el vehículo?", "Sí. Recogida y entrega a domicilio por $9.000 dentro de Manizales; solo recogida o solo entrega, $7.000. Si lo traes y lo recoges tú, no tiene costo."],
+  ["¿Recogen el vehículo?", "Sí. Si reservas y pagas el anticipo por esta página, la recogida y la entrega dentro de Manizales son gratis. Por WhatsApp cuestan $9.000 las dos o $7.000 solo una."],
+  ["¿Cómo pago la reserva por la web?", "Al reservar transfieres el 50 % del servicio por Nequi o Bre-B y subes la foto del comprobante. Lo revisamos, te confirmamos el día por WhatsApp y el resto lo pagas al recibir tu vehículo."],
   ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B, tarjeta débito o crédito, o en efectivo."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
@@ -242,7 +243,7 @@ export default function LandingV2() {
             </h1>
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, corrección de pintura, cerámico e interiores con precios publicados
-              y garantía escrita de hasta $5.000.000. Si quieres, lo recogemos y te lo devolvemos.
+              y garantía escrita de hasta $5.000.000. Reservando aquí, lo recogemos y te lo devolvemos gratis.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
@@ -279,7 +280,7 @@ export default function LandingV2() {
           <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-[#141210]/[0.08] px-4 sm:px-6 lg:grid-cols-4 lg:divide-x">
             {[
               ["$5.000.000", "de garantía escrita mientras tu vehículo está con nosotros"],
-              ["$9.000", "recogida y entrega a domicilio en Manizales"],
+              ["Gratis", "recogida y entrega a domicilio reservando por la web"],
               ["Mismo día", "en lavados y tratamientos 3 en 1"],
               ["5 formas de pago", "Nequi, Daviplata, Bre-B, tarjeta y efectivo"],
             ].map(([k, v]) => (
@@ -507,8 +508,8 @@ export default function LandingV2() {
           <ol className="mt-10 grid border-t border-[#141210]/10 md:grid-cols-3">
             {[
               ["Eliges", "Mira precios y agrega lo que tu vehículo necesita."],
-              ["Agendas", "Escoges día y hora. Lo traes tú o lo recogemos en tu casa u oficina."],
-              ["Recibes", "Te avisamos por WhatsApp cuando esté listo y pagas como prefieras."],
+              ["Agendas", "Escoges día y hora y separas con el 50 %. Lo traes tú o lo recogemos gratis en tu casa u oficina."],
+              ["Recibes", "Sigues tu vehículo desde el celular, te avisamos cuando esté listo y pagas el resto como prefieras."],
             ].map(([t, d], i) => (
               <li key={t} className="border-b border-[#141210]/10 py-7 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">
                 <p className="font-heading text-[15px] font-bold tabular-nums text-[#9A7009]">Paso {i + 1}</p>
@@ -556,7 +557,7 @@ export default function LandingV2() {
               <H2><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
               <dl className="mt-8 space-y-5 text-[16px]">
                 <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
-                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Las dos: $9.000. Solo una: $7.000. Si lo traes y lo recoges tú, gratis.</dd></div>
+                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Gratis reservando por la web. Por WhatsApp: las dos $9.000, solo una $7.000.</dd></div>
                 <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
                   <dd className="mt-2 flex flex-wrap gap-2">
                     {PAYMENTS.map((p) => <span key={p} className="rounded-[6px] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#141210] ring-1 ring-[#141210]/10">{p}</span>)}

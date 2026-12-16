@@ -7,7 +7,7 @@ import App from './App.jsx'
 import { captureAttribution } from './lib/track.js'
 
 // Guarda de dónde llegó la visita (anuncio, Google, Instagram…) antes de pintar la página.
-if (!window.location.pathname.startsWith('/admin')) captureAttribution()
+if (!/^\/(admin|hoy)/.test(window.location.pathname)) captureAttribution()
 
 // reducedMotion="user": si la persona activó "reducir movimiento" en su
 // celular o computador, las animaciones de entrada se desactivan.

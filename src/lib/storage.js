@@ -24,7 +24,7 @@ const getSessionId = () => {
 };
 
 // ─── Mappers entre Supabase (snake_case) y app (camelCase) ────────
-const mapAppt = (r) => ({
+export const mapAppt = (r) => ({
   id: r.id, service: r.service, vehicleType: r.vehicle_type,
   date: r.date, time: r.time, priceDisplay: r.price_display, confirmationCode: r.confirmation_code,
   clientName: r.client_name, clientPhone: r.client_phone, clientEmail: r.client_email,
@@ -43,6 +43,10 @@ const mapAppt = (r) => ({
   bay: r.bay || null,
   trackingToken: r.tracking_token || null,
   durationHours: r.duration_hours || null,
+  serviceValue: r.service_value || null,
+  depositAmount: r.deposit_amount || null,
+  paymentStatus: r.payment_status || null,
+  address: r.address || null,
 });
 
 const toApptRow = (d) => {

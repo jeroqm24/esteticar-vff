@@ -3,7 +3,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from './_lib/adminAuth.js';
-import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate } from '../src/lib/agenda.js';
+import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
 const supabaseAdmin = createClient(
@@ -16,7 +16,7 @@ const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 
 const parsePrice  = (s) => { const n = parseInt((s || '').replace(/[^0-9]/g, ''), 10); return isNaN(n) ? 0 : n; };
 const trasladoCost = (t) => {
-  if (!t || t === 'sin traslado' || t === 'no_proporcionado') return 0;
+  if (!t || t === 'sin traslado' || t === 'no_proporcionado' || /gratis/i.test(t)) return 0;
   if (/recogida y entrega/i.test(t)) return 9000;
   if (/recogida|entrega/i.test(t)) return 7000;
   return 0;
@@ -49,6 +49,9 @@ const notifyManualBooking = async (row, drivers) => {
     `📅 ${row.date || '—'} ${hora}` +
     trasladoLines +
     valorLines +
+    (row.deposit_amount ? `\n💳 Anticipo 50%: ${formatCOP(row.deposit_amount)} · ${row.receipt_path ? 'comprobante por revisar' : 'sin comprobante'}` : '') +
+    (row.address ? `\n📍 ${row.address}` : '') +
+    (row.deposit_amount ? `\n\n👉 Revisa en https://www.esteticarmanizales.com/hoy` : '') +
     `\n\n📋 https://esteticar-vff.vercel.app/admin`;
 
   try {
@@ -187,11 +190,61 @@ const handleAgendaConfig = async (req, res) => {
   return res.status(405).json({ error: 'Method not allowed' });
 };
 
+// ─── Pagos: datos de la cuenta y anticipo ───────────────────────────
+const PAGOS_KEY = 'pagos';
+const getPagos = async () => {
+  const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', PAGOS_KEY).maybeSingle();
+  let v = data?.value;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = {}; } }
+  v = v && typeof v === 'object' ? v : {};
+  return { nequi: v.nequi || '', breb: v.breb || '', holder: v.holder || '', deposit_pct: Number(v.deposit_pct) || 50 };
+};
+const handlePaymentInfo = async (req, res) => {
+  if (req.method === 'GET') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await getPagos()); }
+  return res.status(405).json({ error: 'Method not allowed' });
+};
+const savePaymentInfo = async (req, res) => {
+  const b = req.body || {};
+  const clean = (v, n) => String(v || '').trim().slice(0, n);
+  const v = { nequi: clean(b.nequi, 30), breb: clean(b.breb, 60), holder: clean(b.holder, 80), deposit_pct: Math.min(100, Math.max(0, parseInt(b.deposit_pct, 10) || 50)) };
+  const { error } = await supabaseAdmin.from('bot_config').upsert({ key: PAGOS_KEY, value: JSON.stringify(v) }, { onConflict: 'key' });
+  if (error) return res.status(500).json({ error: error.message });
+  return res.status(200).json(v);
+};
+
+/** Valor del servicio calculado en el servidor con el catálogo (no se confía en el navegador). */
+const priceFromCatalog = (ids, vehicle) => {
+  const truck = /camioneta/i.test(vehicle || '');
+  let total = 0; const names = [];
+  for (const id of Array.isArray(ids) ? ids.slice(0, 10) : []) {
+    const s = SERVICES.find((x) => x.id === id);
+    if (!s || s.cotizacion) continue;
+    total += s.price + (truck && s.truckSurcharge ? s.truckSurcharge : 0);
+    names.push(s.name);
+  }
+  return { total, names };
+};
+
+const RECEIPT_RE = /^web\/\d{4}-\d{2}\/[A-Za-z0-9]{16,40}\.(jpg|jpeg|png|webp|heic|pdf)$/;
+// Enlace de subida de un solo uso para el comprobante (bucket privado "comprobantes").
+const handleReceiptUrl = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const ext = String(req.body?.ext || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'].includes(ext)) return res.status(400).json({ error: 'Sube una foto o un PDF del comprobante' });
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(20)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
+  const path = `web/${BOGOTA_TODAY().slice(0, 7)}/${rand}.${ext}`;
+  const { data, error } = await supabaseAdmin.storage.from('comprobantes').createSignedUploadUrl(path);
+  if (error) { console.error('[receipt-url]', error.message); return res.status(500).json({ error: 'No pudimos preparar la subida' }); }
+  return res.status(200).json({ path: data.path, token: data.token });
+};
+
 const handlePublicBooking = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = req.body || {};
   const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-  const service = str(b.service, 300);
+  const vehicle = str(b.vehicle_type, 20) || null;
+  const catalog = priceFromCatalog(b.service_ids, vehicle);
+  const service = catalog.names.length ? catalog.names.join(' + ') : str(b.service, 300);
   const name = str(b.client_name, 80);
   const phone = str(b.client_phone, 30).replace(/[^\d+ ]/g, '');
   const date = str(b.date, 10);
@@ -216,13 +269,21 @@ const handlePublicBooking = async (req, res) => {
   const hoursNeeded = serviceHours(service, SERVICES);
   if ((await freeAt(date, time, hoursNeeded)) < 1) return res.status(409).json({ error: 'Ese horario se acaba de ocupar. Elige otro, por favor.' });
 
+  const pagos = await getPagos();
+  const serviceValue = catalog.total || null;
+  const deposit = serviceValue ? Math.round((serviceValue * pagos.deposit_pct) / 100) : null;
+  const receipt = RECEIPT_RE.test(str(b.receipt_path, 120)) ? str(b.receipt_path, 120) : null;
+  const pickupLabel = str(b.traslado, 80);
+  const needsAddress = /recog|entreg/i.test(pickupLabel) && !/traigo y recojo/i.test(pickupLabel);
+
   const row = {
     service, date: dateText, time,
-    vehicle_type: str(b.vehicle_type, 20) || null,
+    vehicle_type: vehicle,
     placa: str(b.placa, 10).toUpperCase() || null,
     duration_hours: hoursNeeded,
-    price_display: str(b.price_display, 40) || null,
-    traslado: str(b.traslado, 80) || null,
+    price_display: serviceValue ? '$' + serviceValue.toLocaleString('es-CO') : (str(b.price_display, 40) || null),
+    // Por la web la recogida y la entrega son gratis
+    traslado: pickupLabel ? (needsAddress ? `${pickupLabel} · gratis (web)` : pickupLabel) : 'sin traslado',
     client_name: name,
     client_phone: phone,
     confirmation_code: newCode(),
@@ -230,12 +291,21 @@ const handlePublicBooking = async (req, res) => {
     channel: 'web',
     origin: 'Web',
     created_date: new Date().toISOString(),
+    service_value: serviceValue,
+    deposit_amount: deposit,
+    payment_status: receipt ? 'por_revisar' : 'pendiente',
+    receipt_path: receipt,
+    address: needsAddress ? (str(b.address, 200) || null) : null,
   };
   if (b.attribution && typeof b.attribution === 'object' && JSON.stringify(b.attribution).length < 3000) row.attribution = b.attribution;
 
   let { data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single();
-  if (error && row.attribution && /attribution/i.test(error.message || '')) {
-    delete row.attribution;
+  if (error && /column|schema cache/i.test(error.message || '')) {
+    // Falta correr el SQL: guardar la reserva igual, con el pago en las notas.
+    const extra = ['attribution', 'service_value', 'deposit_amount', 'payment_status', 'receipt_path', 'address', 'duration_hours', 'placa'];
+    const notes = `Anticipo: ${deposit ? '$' + deposit.toLocaleString('es-CO') : '-'} · comprobante: ${receipt || 'no'}${row.address ? ' · dirección: ' + row.address : ''}`;
+    extra.forEach((k) => delete row[k]);
+    row.notes = notes;
     ({ data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single());
   }
   if (error) {
@@ -245,9 +315,88 @@ const handlePublicBooking = async (req, res) => {
   try {
     const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
     const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
-    await notifyManualBooking(inserted, drivers);
+    await notifyManualBooking({ ...inserted, deposit_amount: deposit, receipt_path: receipt, address: row.address }, drivers);
   } catch (_) {}
-  return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code });
+  return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue });
+};
+
+// ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
+const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution';
+const handleHoy = async (req, res) => {
+  const since = new Date(Date.now() - 240 * 86400000).toISOString();
+  let { data, error } = await supabaseAdmin.from('appointments').select(HOY_FIELDS)
+    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")');
+  if (error) {
+    // Sin el SQL nuevo: traer todo y seguir
+    ({ data, error } = await supabaseAdmin.from('appointments').select('*')
+      .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")'));
+  }
+  if (error) return res.status(500).json({ error: error.message });
+  const cfg = await getAgenda();
+  const now = nowBogota();
+  const from = addDays(now.date, -21), to = addDays(now.date, 14);
+  const list = [];
+  for (const a of data || []) {
+    const iso = toISODate(a.date, a.created_date);
+    const pending = a.payment_status === 'por_revisar';
+    if (!pending && (!iso || iso < from || iso > to)) continue;
+    const hour = hourOf(a.time) ?? hourOf(String(a.date || '').split(/a las/i)[1]);
+    const delivery = a.delivery_at
+      ? { date: a.delivery_at.slice(0, 10), time: a.delivery_at.slice(11, 16) }
+      : iso ? estimateDelivery(cfg, iso, `${hour ?? 8}:00`, Number(a.duration_hours) || serviceHours(a.service, SERVICES)) : null;
+    let receipt_url = null;
+    if (pending && a.receipt_path) {
+      const { data: signed } = await supabaseAdmin.storage.from('comprobantes').createSignedUrl(a.receipt_path, 3600);
+      receipt_url = signed?.signedUrl || null;
+    }
+    list.push({ ...a, iso, hour, delivery, receipt_url });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ today: now.date, now: now.hour, cfg, pagos: await getPagos(), appts: list });
+};
+
+const handlePaymentDecision = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const { id, approve } = req.body || {};
+  if (!id) return res.status(400).json({ error: 'Falta la cita' });
+  const upd = approve
+    ? { payment_status: 'aprobado' }
+    : { payment_status: 'rechazado', status: 'cancelada' };
+  if (approve) {
+    // Enlace "Mi carro" listo para mandarlo en el mensaje de confirmación
+    const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token').eq('id', id).maybeSingle();
+    if (!cur?.tracking_token) upd.tracking_token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
+  }
+  const { data, error } = await supabaseAdmin.from('appointments').update(upd).eq('id', id).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  return res.status(200).json(data);
+};
+
+// Equipo: correos que pueden entrar a "Hoy" y al panel.
+const handleTeam = async (req, res, admin) => {
+  if (req.method === 'GET') {
+    const { data, error } = await supabaseAdmin.from('admin_emails').select('email, created_at').order('created_at');
+    if (error) return res.status(200).json({ members: [], needsSql: true });
+    return res.status(200).json({ members: data || [], me: admin.email });
+  }
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Correo no válido' });
+  if (req.method === 'POST') {
+    const password = String(req.body?.password || '');
+    if (password.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
+    const { error: cErr } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (cErr && !/already|registered|exists/i.test(cErr.message || '')) return res.status(400).json({ error: cErr.message });
+    const { error } = await supabaseAdmin.from('admin_emails').upsert({ email }, { onConflict: 'email' });
+    if (error) return res.status(500).json({ error: 'Corre primero el SQL de seguridad en Supabase' });
+    return res.status(201).json({ ok: true, existed: Boolean(cErr) });
+  }
+  if (req.method === 'DELETE') {
+    if (email === admin.email) return res.status(400).json({ error: 'No te puedes quitar a ti mismo' });
+    const { error } = await supabaseAdmin.from('admin_emails').delete().eq('email', email);
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ ok: true });
+  }
+  return res.status(405).json({ error: 'Method not allowed' });
 };
 
 export default async function handler(req, res) {
@@ -260,6 +409,8 @@ export default async function handler(req, res) {
   if (req.query.action === 'book') return handlePublicBooking(req, res);
   if (req.query.action === 'availability') return handleAvailability(req, res);
   if (req.query.action === 'track') return handleTrack(req, res);
+  if (req.query.action === 'payment-info' && req.method === 'GET') return handlePaymentInfo(req, res);
+  if (req.query.action === 'receipt-url') return handleReceiptUrl(req, res);
 
   const admin = await requireAdmin(req, res, supabaseAdmin);
   if (!admin) return;
@@ -267,6 +418,10 @@ export default async function handler(req, res) {
   // Delegar a sub-handlers cuando action lo requiere
   if (req.query.action === 'blocks') return handleBlocks(req, res);
   if (req.query.action === 'agenda-config') return handleAgendaConfig(req, res);
+  if (req.query.action === 'payment-info') return savePaymentInfo(req, res);
+  if (req.query.action === 'hoy') return handleHoy(req, res);
+  if (req.query.action === 'payment-decision') return handlePaymentDecision(req, res);
+  if (req.query.action === 'team') return handleTeam(req, res, admin);
 
   // GET: listar citas (con filtro de status opcional)
   if (req.method === 'GET') {
@@ -286,7 +441,7 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH') {
     const { id, confirmation_code, updates } = req.body || {};
     if ((!id && !confirmation_code) || !updates) return res.status(400).json({ error: 'Missing fields' });
-    const ALLOWED = ['status', 'date', 'time', 'service', 'services', 'notes', 'traslado', 'pickup_option', 'pickup_price', 'total_amount', 'discount', 'client_name', 'client_phone', 'client_email', 'client_birthday', 'vehicle_type', 'vehicle_plate', 'duration_hours', 'origin', 'reminder_sent', 'price_display', 'delivery_at', 'stage', 'bay', 'tracking_token', 'placa'];
+    const ALLOWED = ['status', 'date', 'time', 'service', 'services', 'notes', 'traslado', 'pickup_option', 'pickup_price', 'total_amount', 'discount', 'client_name', 'client_phone', 'client_email', 'client_birthday', 'vehicle_type', 'vehicle_plate', 'duration_hours', 'origin', 'reminder_sent', 'price_display', 'delivery_at', 'stage', 'bay', 'tracking_token', 'placa', 'payment_status', 'address'];
     const safe = Object.fromEntries(Object.entries(updates).filter(([k]) => ALLOWED.includes(k)));
     if (Object.keys(safe).length === 0) return res.status(400).json({ error: 'No valid fields' });
     let query = supabaseAdmin.from('appointments').update(safe);

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PICKUP_OPTIONS } from "../lib/constants";
 import { db } from "../lib/storage";
+import { supabase } from "../lib/supabase";
 import { track, getAttribution, channelOf } from "../lib/track";
 import { hoursFromText, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
 
@@ -15,16 +16,32 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [address, setAddress] = useState("");
+  const [placa, setPlaca] = useState("");
+  const [pagos, setPagos] = useState(null);
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen || pagos) return;
+    fetch("/api/appointments?action=payment-info").then((r) => (r.ok ? r.json() : null)).then((j) => setPagos(j || {})).catch(() => setPagos({}));
+  }, [isOpen, pagos]);
 
   const totalServices = services.reduce((sum, s) => sum + s.price, 0);
-  const totalPickup = pickup?.price || 0;
-  const total = totalServices + totalPickup;
+  // Reservando por la web la recogida y la entrega son gratis
+  const total = totalServices;
+  const needsAddress = pickup && pickup.id !== "traer-recoger";
+  const payReady = !!(pagos && (pagos.nequi || pagos.breb));
+  const pct = pagos?.deposit_pct || 50;
+  const deposit = Math.round((totalServices * pct) / 100);
+  const lastStep = payReady && deposit > 0 ? 5 : 4;
 
   const canProceed = () => {
     if (step === 1) return services.length > 0;
     if (step === 2) return pickup !== null;
     if (step === 3) return date && time;
-    if (step === 4) return name && phone;
+    if (step === 4) return name.trim().length > 1 && phone.replace(/\D/g, "").length >= 7 && (!needsAddress || address.trim().length > 5);
+    if (step === 5) return !!file;
     return true;
   };
 
@@ -40,7 +57,19 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     attribution.channel = channelOf(attribution);
     const serviceNames = services.map((s) => s.name).join(" + ");
     try {
-      await db.appointments.book({
+      let receipt_path = null;
+      if (file && lastStep === 5) {
+        const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+        const r = await fetch("/api/appointments?action=receipt-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ext }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "upload");
+        const up = await supabase.storage.from("comprobantes").uploadToSignedUrl(j.path, j.token, file, { contentType: file.type || undefined });
+        if (up.error) throw new Error("upload");
+        receipt_path = j.path;
+      }
+      const res = await db.appointments.book({
+        service_ids: services.map((s) => s.id),
+        receipt_path, address: needsAddress ? address.trim() : "", placa: placa.trim(),
         service: serviceNames,
         vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
         date, time,
@@ -50,22 +79,22 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         client_phone: phone.trim(),
         attribution,
       });
+      setResult(res || {});
       track("Schedule", { value: total, content_name: serviceNames, num_items: services.length }, { phone, name });
       setConfirmed(true);
-    } catch {
-      setError("No pudimos guardar tu reserva. Intenta de nuevo o escríbenos por WhatsApp.");
+    } catch (e) {
+      setError(/ocupar/.test(e?.message || "") ? e.message : "No pudimos guardar tu reserva. Intenta de nuevo o escríbenos por WhatsApp.");
     } finally {
       setLoading(false);
     }
   };
 
-  const reset = () => { setError(""); setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); };
+  const reset = () => { setError(""); setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); setAddress(""); setPlaca(""); setFile(null); setResult(null); };
 
-  const STEPS = ["Servicios", "Entrega", "Fecha", "Datos"];
+  const STEPS = ["Servicios", "Entrega", "Fecha", "Datos", "Pago"].slice(0, lastStep);
 
   const inputCls = "w-full h-14 px-4 rounded-xl border border-black/[0.12] bg-white text-[16px] text-neutral-900 outline-none transition-colors focus:border-neutral-900 placeholder:text-neutral-400";
   const labelCls = "block mb-2 text-[14px] font-semibold text-neutral-800";
-  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <AnimatePresence>
@@ -84,10 +113,10 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
               <div className="mb-5 flex items-start justify-between">
                 <div>
                   <p className="text-[13px] font-semibold text-[#9A7009]">
-                    {confirmed ? "Reserva enviada" : `Paso ${step} de 4`}
+                    {confirmed ? "Reserva enviada" : `Paso ${step} de ${lastStep}`}
                   </p>
                   <h3 className="mt-1 font-heading text-[26px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
-                    {confirmed ? "Listo. Te esperamos." : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos"][step - 1]}
+                    {confirmed ? "Listo. Te esperamos." : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos", "Separa tu cupo"][step - 1]}
                   </h3>
                 </div>
                 <button onClick={() => { reset(); onClose(); }} aria-label="Cerrar"
@@ -109,8 +138,13 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15 }}
                     className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#141210] text-[34px] text-[#D4A017]">✓</motion.div>
                   <p className="text-[17px] leading-relaxed text-neutral-600">
-                    Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles.
+                    {file
+                      ? "Recibimos tu reserva y tu comprobante. Lo revisamos y te confirmamos por WhatsApp el día y la hora."
+                      : "Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles."}
                   </p>
+                  {result?.confirmation_code && (
+                    <p className="text-[14px] text-neutral-500">Código de reserva: <strong className="font-semibold tabular-nums text-[#141210]">{result.confirmation_code}</strong></p>
+                  )}
                   <button
                     onClick={() => { reset(); onClose(); if (onOpenChat) onOpenChat(); }}
                     className="flex h-14 w-full items-center justify-center rounded-full bg-[#25D366] text-[16px] font-semibold text-white hover:brightness-95">
@@ -144,6 +178,9 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
                   {step === 2 && (
                     <div className="space-y-3" role="radiogroup" aria-label="Entrega del vehículo">
+                      <p className="rounded-xl bg-[#141210] px-4 py-3 text-[14px] font-medium text-white">
+                        Reservando por la web, <span className="text-[#D4A017]">la recogida y la entrega son gratis</span>.
+                      </p>
                       {PICKUP_OPTIONS.map((opt) => {
                         const active = pickup?.id === opt.id;
                         return (
@@ -151,8 +188,9 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                             className={`w-full rounded-2xl border-2 p-5 text-left transition-colors ${active ? "border-neutral-950 bg-white" : "border-transparent bg-white ring-1 ring-black/[0.08] hover:ring-black/20"}`}>
                             <div className="flex items-start justify-between gap-3">
                               <span className="text-[16px] font-semibold text-neutral-900">{opt.label}</span>
-                              <span className={`shrink-0 text-[15px] font-bold ${opt.price === 0 ? "text-emerald-700" : "text-neutral-900"}`}>
-                                {opt.price === 0 ? "Gratis" : opt.priceDisplay}
+                              <span className="shrink-0 text-right text-[15px] font-bold text-emerald-700">
+                                Gratis
+                                {opt.price > 0 && <span className="block text-[12px] font-medium text-neutral-400 line-through">{opt.priceDisplay}</span>}
                               </span>
                             </div>
                             <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-600">{opt.description}</p>
@@ -177,7 +215,21 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                         <label htmlFor="bk-phone" className={labelCls}>Celular (WhatsApp)</label>
                         <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={inputCls} />
                       </div>
+                      {needsAddress && (
+                        <div>
+                          <label htmlFor="bk-address" className={labelCls}>Dirección para {pickup.id === "recoger-entregar" ? "recoger y entregar" : "entregar"}</label>
+                          <input id="bk-address" type="text" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número, barrio" className={inputCls} />
+                        </div>
+                      )}
+                      <div>
+                        <label htmlFor="bk-placa" className={labelCls}>Placa <span className="font-normal text-neutral-500">(opcional)</span></label>
+                        <input id="bk-placa" type="text" autoCapitalize="characters" maxLength={7} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="ABC123" className={inputCls} />
+                      </div>
                     </div>
+                  )}
+
+                  {step === 5 && (
+                    <PayStep pagos={pagos} deposit={deposit} pct={pct} total={total} file={file} setFile={setFile} />
                   )}
                 </>
               )}
@@ -187,23 +239,23 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             {!confirmed && (
               <div className="border-t border-black/[0.08] bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
                 <div className="mb-4 flex items-baseline justify-between">
-                  <span className="text-[15px] font-medium text-neutral-600">Total estimado</span>
-                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-[#141210]">${total.toLocaleString("es-CO")}</span>
+                  <span className="text-[15px] font-medium text-neutral-600">{step === 5 ? `Anticipo (${pct}%)` : "Total estimado"}</span>
+                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-[#141210]">${(step === 5 ? deposit : total).toLocaleString("es-CO")}</span>
                 </div>
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
-                <p className="mb-3 text-[13px] text-neutral-500">Puedes pagar con Nequi, Daviplata, Bre-B, tarjeta o efectivo.</p>
+                <p className="mb-3 text-[13px] text-neutral-500">{step === 5 ? `El resto ($${(total - deposit).toLocaleString("es-CO")}) lo pagas al recibir tu vehículo.` : "Recogida y entrega gratis reservando aquí."}</p>
                 <div className="flex gap-3">
                   {step > 1 && (
                     <button onClick={() => setStep(step - 1)}
                       className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
                   )}
-                  {step < 4 ? (
+                  {step < lastStep ? (
                     <button onClick={() => canProceed() && setStep(step + 1)} disabled={!canProceed()}
                       className="h-14 flex-1 rounded-full bg-[#141210] text-[16px] font-semibold text-white transition-opacity hover:bg-[#2a2622] disabled:opacity-30">Continuar</button>
                   ) : (
                     <button onClick={handleConfirm} disabled={!canProceed() || loading}
                       className="h-14 flex-1 rounded-full bg-[#D4A017] text-[16px] font-bold text-black transition-opacity hover:bg-[#E3B12A] disabled:opacity-30">
-                      {loading ? "Enviando…" : "Confirmar reserva"}</button>
+                      {loading ? "Enviando…" : lastStep === 5 ? "Enviar comprobante" : "Confirmar reserva"}</button>
                   )}
                 </div>
               </div>
@@ -288,6 +340,55 @@ function SlotPicker({ services, date, time, onPick }) {
           Te lo entregamos aprox. <strong className="text-[#141210]">{delivery.date === date ? "ese mismo día" : fmtDate(delivery.date)}, {fmtHour(hourOf(delivery.time))}</strong>.
         </p>
       )}
+    </div>
+  );
+}
+
+// ─── Paso de pago: datos de la cuenta y comprobante ────────────────
+function PayStep({ pagos, deposit, pct, total, file, setFile }) {
+  const [copied, setCopied] = useState("");
+  const copy = (k, v) => { navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }); };
+  const rows = [
+    pagos?.nequi && { k: "nequi", label: "Nequi", value: pagos.nequi },
+    pagos?.breb && { k: "breb", label: "Llave Bre-B", value: pagos.breb },
+  ].filter(Boolean);
+  const preview = file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+
+  return (
+    <div className="space-y-5">
+      <p className="text-[15px] leading-relaxed text-neutral-700">
+        Para separar tu cupo transfiere el <strong>{pct}%</strong> del servicio: <strong className="tabular-nums text-[#141210]">${deposit.toLocaleString("es-CO")}</strong> de ${total.toLocaleString("es-CO")}.
+      </p>
+      <div className="divide-y divide-black/[0.06] rounded-2xl bg-white ring-1 ring-black/[0.08]">
+        {rows.map((r) => (
+          <div key={r.k} className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[13px] text-neutral-500">{r.label}</p>
+              <p className="truncate text-[17px] font-semibold tabular-nums text-[#141210]">{r.value}</p>
+            </div>
+            <button onClick={() => copy(r.k, r.value)}
+              className="h-10 shrink-0 rounded-full border border-black/15 px-4 text-[14px] font-semibold text-neutral-800 hover:border-black/40">
+              {copied === r.k ? "Copiado" : "Copiar"}
+            </button>
+          </div>
+        ))}
+        {pagos?.holder && <p className="px-4 py-3 text-[14px] text-neutral-600">A nombre de <strong className="text-neutral-800">{pagos.holder}</strong></p>}
+      </div>
+
+      <div>
+        <p className="mb-2 text-[14px] font-semibold text-neutral-800">Foto del comprobante</p>
+        <label className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors ${file ? "border-[#141210] bg-white" : "border-black/15 bg-white hover:border-black/40"}`}>
+          {preview && <img src={preview} alt="Comprobante seleccionado" className="max-h-40 rounded-lg object-contain" />}
+          <span className="text-[15px] font-semibold text-[#141210]">{file ? "Cambiar archivo" : "Subir foto o captura"}</span>
+          <span className="text-[13px] text-neutral-500">{file ? file.name : "JPG, PNG o PDF, máximo 8 MB"}</span>
+          <input type="file" accept="image/*,application/pdf" className="sr-only"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f && f.size <= 8 * 1024 * 1024) setFile(f); }} />
+        </label>
+      </div>
+      <p className="text-[13px] leading-relaxed text-neutral-500">
+        Revisamos el pago y te escribimos por WhatsApp para confirmar el día.
+      </p>
     </div>
   );
 }
