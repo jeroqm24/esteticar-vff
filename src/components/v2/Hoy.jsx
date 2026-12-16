@@ -288,7 +288,7 @@ function CarRow({ a, today, onEdit, onDone }) {
 }
 
 function Settings({ email, cfg, pagos, onClose }) {
-  const [p, setP] = useState({ nequi: pagos?.nequi || "", breb: pagos?.breb || "", holder: pagos?.holder || "", deposit_pct: pagos?.deposit_pct || 50 });
+  const [p, setP] = useState({ nequi: pagos?.nequi || "", breb: pagos?.breb || "", holder: pagos?.holder || "", deposit_pct: pagos?.deposit_pct || 10 });
   const [bays, setBays] = useState(cfg.bays);
   const [team, setTeam] = useState(null);
   const [nu, setNu] = useState({ email: "", password: "" });

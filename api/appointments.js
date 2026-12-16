@@ -49,7 +49,7 @@ const notifyManualBooking = async (row, drivers) => {
     `📅 ${row.date || '—'} ${hora}` +
     trasladoLines +
     valorLines +
-    (row.deposit_amount ? `\n💳 Anticipo 50%: ${formatCOP(row.deposit_amount)} · ${row.receipt_path ? 'comprobante por revisar' : 'sin comprobante'}` : '') +
+    (row.deposit_amount ? `\n💳 Anticipo: ${formatCOP(row.deposit_amount)} · ${row.receipt_path ? 'comprobante por revisar' : 'sin comprobante'}` : '') +
     (row.address ? `\n📍 ${row.address}` : '') +
     (row.deposit_amount ? `\n\n👉 Revisa en https://www.esteticarmanizales.com/hoy` : '') +
     `\n\n📋 https://esteticar-vff.vercel.app/admin`;
@@ -197,7 +197,7 @@ const getPagos = async () => {
   let v = data?.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = {}; } }
   v = v && typeof v === 'object' ? v : {};
-  return { nequi: v.nequi || '', breb: v.breb || '', holder: v.holder || '', deposit_pct: Number(v.deposit_pct) || 50 };
+  return { nequi: v.nequi || '', breb: v.breb || '', holder: v.holder || '', deposit_pct: Number(v.deposit_pct) || 10 };
 };
 const handlePaymentInfo = async (req, res) => {
   if (req.method === 'GET') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await getPagos()); }
@@ -206,7 +206,7 @@ const handlePaymentInfo = async (req, res) => {
 const savePaymentInfo = async (req, res) => {
   const b = req.body || {};
   const clean = (v, n) => String(v || '').trim().slice(0, n);
-  const v = { nequi: clean(b.nequi, 30), breb: clean(b.breb, 60), holder: clean(b.holder, 80), deposit_pct: Math.min(100, Math.max(0, parseInt(b.deposit_pct, 10) || 50)) };
+  const v = { nequi: clean(b.nequi, 30), breb: clean(b.breb, 60), holder: clean(b.holder, 80), deposit_pct: Math.min(100, Math.max(0, parseInt(b.deposit_pct, 10) || 10)) };
   const { error } = await supabaseAdmin.from('bot_config').upsert({ key: PAGOS_KEY, value: JSON.stringify(v) }, { onConflict: 'key' });
   if (error) return res.status(500).json({ error: error.message });
   return res.status(200).json(v);
@@ -311,7 +311,7 @@ const handlePublicBooking = async (req, res) => {
   }
   if (error) {
     console.error('WEB BOOKING ERROR:', error.message);
-    return res.status(500).json({ error: 'No pudimos guardar la reserva' });
+    return res.status(500).json({ error: 'No pudimos guardar la reserva', code: error.code || null, detail: String(error.message || '').slice(0, 160) });
   }
   try {
     const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();

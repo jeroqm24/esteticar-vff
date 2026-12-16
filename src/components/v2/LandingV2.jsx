@@ -32,8 +32,8 @@ const FAQS = [
   ["¿Cuánto cuesta el recubrimiento cerámico?", `Reservando por esta página tiene 50 % de descuento: desde ${fmt(CERAMIC_PROMO.now)} (precio regular desde ${fmt(CERAMIC_PROMO.before)}). El valor final depende del tipo y tamaño del vehículo y te lo confirmamos en la cotización.`],
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
   ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis."],
-  ["¿Cómo pago la reserva por la web?", "Al reservar transfieres el 50 % del servicio por Nequi o Bre-B y subes la foto del comprobante. Lo revisamos, te confirmamos el día por WhatsApp y el resto lo pagas al recibir tu vehículo."],
-  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B o tarjeta débito o crédito. Para separar tu cupo pagas el 50 % por Nequi o Bre-B desde esta página."],
+  ["¿Cómo pago la reserva por la web?", "Al reservar transfieres solo el 10 % del servicio por Nequi o Bre-B y subes la foto del comprobante. Lo revisamos, te confirmamos el día por WhatsApp y el resto lo pagas al recibir tu vehículo."],
+  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B o tarjeta débito o crédito. Para separar tu cupo pagas solo el 10 % por Nequi o Bre-B desde esta página."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
 
@@ -301,7 +301,7 @@ export default function LandingV2() {
                 </p>
               </div>
               <button onClick={quoteCeramic} className={`mt-8 h-14 w-full px-7 text-[16px] sm:w-auto sm:self-start ${btnGold}`}>
-                Reservar con el 50 % <I.arrow />
+                Reservar con descuento <I.arrow />
               </button>
             </div>
           </div>
@@ -483,7 +483,7 @@ export default function LandingV2() {
           <ol className="mt-10 grid border-t border-[#141210]/10 md:grid-cols-3">
             {[
               ["Eliges", "Mira precios y agrega lo que tu vehículo necesita."],
-              ["Agendas", "Escoges día y hora y separas con el 50 %. Lo traes tú o lo recogemos gratis en tu casa u oficina."],
+              ["Agendas", "Escoges día y hora y separas con solo el 10 %. Lo traes tú o lo recogemos gratis en tu casa u oficina."],
               ["Recibes", "Sigues tu vehículo desde el celular, te avisamos cuando esté listo y pagas el resto como prefieras."],
             ].map(([t, d], i) => (
               <li key={t} className="border-b border-[#141210]/10 py-7 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">

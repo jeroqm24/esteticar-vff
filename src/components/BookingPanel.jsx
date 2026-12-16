@@ -33,7 +33,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const total = totalServices;
   const needsAddress = pickup && pickup.id !== "traer-recoger";
   const payReady = !!(pagos && (pagos.nequi || pagos.breb));
-  const pct = pagos?.deposit_pct || 50;
+  const pct = pagos?.deposit_pct || 10;
   const deposit = Math.round((totalServices * pct) / 100);
   const lastStep = payReady && deposit > 0 ? 5 : 4;
 
