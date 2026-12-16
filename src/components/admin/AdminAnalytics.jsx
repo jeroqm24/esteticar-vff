@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
+import AdminSales from "./AdminSales";
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -138,6 +139,8 @@ export default function AdminAnalytics() {
 
   return (
     <div className="space-y-6">
+      <AdminSales />
+
       {/* Header */}
       <div>
         <h2 className="font-heading text-2xl text-ec-dark">Analítica Web</h2>

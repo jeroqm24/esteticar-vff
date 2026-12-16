@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { BRAND, SERVICES } from "../../lib/constants";
-import { pixelViewContent, pixelContact, pixelInitiateCheckout } from "../../lib/pixel";
+import { track, refSuffix } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import BotFloatButton from "../BotFloatButton";
 
@@ -18,7 +18,9 @@ const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
 
 const PAYMENTS = ["Nequi", "Daviplata", "Bre-B", "Tarjeta débito y crédito", "Efectivo"];
 
-const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text)}`;
+// Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
+const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text + refSuffix())}`;
+const pixelContact = (label = "WhatsApp") => track("Contact", { content_name: typeof label === "string" ? label : "WhatsApp" });
 const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Carrera+27+%2348-26+Manizales";
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
 const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
@@ -141,22 +143,27 @@ export default function LandingV2() {
   const isCeramic = (s) => s.id.startsWith("recubrimiento-ceramico");
 
   const quoteCeramic = () => {
-    pixelContact();
+    pixelContact("Cerámico promo web");
     window.open(WA(`Hola Esteticar, vi en la página web la promoción del 50 % en Recubrimiento Cerámico (desde ${fmt(CERAMIC_PROMO.now)}). Quiero cotizar para mi ${vehicleWord}.`), "_blank");
   };
 
   const add = (service, { open = false } = {}) => {
     if (isCeramic(service)) return quoteCeramic();
     if (service.cotizacion) {
-      pixelContact();
+      pixelContact(`Cotizar ${service.name}`);
       window.open(WA(`Hola Esteticar, quiero cotizar ${service.name} para mi ${vehicleWord}.`), "_blank");
       return;
     }
     const price = priceFor(service);
-    pixelViewContent(service.name, price);
+    if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price });
     setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: fmt(price) }]));
     setToast(`${service.name} agregado`);
-    if (open) { pixelInitiateCheckout(cart.length + 1); setBookingOpen(true); }
+    if (open) {
+      const items = inCart(service.id) ? cart.length : cart.length + 1;
+      const value = inCart(service.id) ? total : total + price;
+      track("InitiateCheckout", { num_items: items, value });
+      setBookingOpen(true);
+    }
   };
   const remove = (id) => setCart((prev) => prev.filter((s) => s.id !== id));
 
@@ -165,7 +172,7 @@ export default function LandingV2() {
       document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-    pixelInitiateCheckout(cart.length);
+    track("InitiateCheckout", { num_items: cart.length, value: total });
     setBookingOpen(true);
   };
 
@@ -192,7 +199,7 @@ export default function LandingV2() {
       <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
-            <img src="/logo-hero.webp" alt="Esteticar" className="h-9 w-auto" />
+            <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
           </a>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Principal">
             {navLinks.map(([l, h]) => (
@@ -201,7 +208,7 @@ export default function LandingV2() {
           </nav>
           <div className="flex items-center gap-2">
             <a href={waGeneral} target="_blank" rel="noopener noreferrer" onClick={pixelContact}
-              className={`hidden h-11 px-4 text-[14px] sm:inline-flex ${btnWa}`}>
+              className={`h-11 px-4 text-[14px] max-sm:hidden ${btnWa}`}>
               <I.whatsapp /> WhatsApp
             </a>
             <button onClick={openBooking} className={`relative h-11 px-5 text-[14px] ${btnDark}`}>
@@ -277,7 +284,7 @@ export default function LandingV2() {
               ["5 formas de pago", "Nequi, Daviplata, Bre-B, tarjeta y efectivo"],
             ].map(([k, v]) => (
               <div key={k} className="py-7 pr-4 lg:px-7 lg:first:pl-0">
-                <dt className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[26px]">{k}</dt>
+                <dt className="font-heading text-[20px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[26px]">{k}</dt>
                 <dd className="mt-1 text-[14px] leading-snug text-[#5a534b]">{v}</dd>
               </div>
             ))}
@@ -449,22 +456,21 @@ export default function LandingV2() {
                 Más trabajos en Instagram
               </a>
             </div>
-            <div className="mt-10 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-              <figure>
-                <BeforeAfter before="/antes-3.webp" after="/despues-3.webp" alt="Chevrolet Camaro ZL1" className="aspect-[4/3] rounded-[18px] lg:aspect-[16/11]" />
-                <figcaption className="mt-2.5 text-[15px]"><strong className="font-semibold text-[#141210]">Chevrolet Camaro ZL1</strong> <span className="text-[#6b635a]">· Tratamiento 3 en 1 a máquina</span></figcaption>
-              </figure>
-              <div className="grid gap-4">
-                {[
-                  ["/antes-1.webp", "/despues-1.webp", "BMW X7", "Recubrimiento cerámico"],
-                  ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
-                ].map(([b, a, car, service]) => (
-                  <figure key={car}>
-                    <BeforeAfter before={b} after={a} alt={car} className="aspect-[16/10] rounded-[14px]" />
-                    <figcaption className="mt-2.5 text-[15px]"><strong className="font-semibold text-[#141210]">{car}</strong> <span className="text-[#6b635a]">· {service}</span></figcaption>
-                  </figure>
-                ))}
-              </div>
+            <div className="mt-10 grid gap-x-5 gap-y-9 md:grid-cols-2">
+              {[
+                ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1", "Tratamiento 3 en 1 a máquina", true],
+                ["/antes-1.webp", "/despues-1.webp", "BMW X7", "Recubrimiento cerámico"],
+                ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
+              ].map(([b, a, car, service, featured]) => (
+                <figure key={car} className={featured ? "md:col-span-2" : ""}>
+                  <BeforeAfter before={b} after={a} alt={car}
+                    className={`rounded-[18px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)] ${featured ? "aspect-[4/3] md:aspect-[21/9]" : "aspect-[4/3]"}`} />
+                  <figcaption className="mt-3 flex flex-col gap-0.5 border-b border-[#141210]/10 pb-3 text-[15px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                    <strong className="font-heading text-[17px] font-bold tracking-[-0.01em] text-[#141210]">{car}</strong>
+                    <span className="text-[#6b635a] sm:text-right">{service}</span>
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </div>
         </section>

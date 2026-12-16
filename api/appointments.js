@@ -42,7 +42,7 @@ const notifyManualBooking = async (row, drivers) => {
 
   const msg = `🔥 *¡NUEVA CITA CONFIRMADA!*\n\n` +
     `👤 *${row.client_name || 'Sin nombre'}*\n` +
-    `📱 ${phone} · Panel Admin\n` +
+    `📱 ${phone} · ${row.channel === 'web' ? 'Página web' : 'Panel Admin'}\n` +
     `✂️ ${row.service}\n` +
     `📅 ${row.date || '—'} ${hora}` +
     trasladoLines +
@@ -109,15 +109,6 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,x-admin-key');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  // TEMP — borrar después de usar
-  if (req.query._setup === 'esteticar-setup-2026-x9k') {
-    const { email, password } = req.query;
-    if (!email || !password) return res.status(400).json({ error: 'email y password requeridos' });
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error) return res.status(400).json({ error: error.message });
-    return res.status(200).json({ success: true, userId: data.user.id });
-  }
-
 const key = req.headers['x-admin-key'];
   if (key !== ADMIN_SECRET) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -156,14 +147,19 @@ const key = req.headers['x-admin-key'];
   if (req.method === 'POST') {
     const body = req.body || {};
     if (!body.service) return res.status(400).json({ error: 'Missing service' });
-    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes'];
+    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes','attribution'];
     const row = Object.fromEntries(Object.entries(body).filter(([k, v]) => ALLOWED_INSERT.includes(k) && v != null));
     if (row.client_birthday && String(row.client_birthday).trim().length < 3) delete row.client_birthday;
-    const { data: inserted, error: insertErr } = await supabaseAdmin
+    let { data: inserted, error: insertErr } = await supabaseAdmin
       .from('appointments')
       .insert(row)
       .select()
       .single();
+    // Si la columna attribution aún no existe (falta correr la migración), guardar la cita sin ella.
+    if (insertErr && row.attribution && /attribution/i.test(insertErr.message || '')) {
+      delete row.attribution;
+      ({ data: inserted, error: insertErr } = await supabaseAdmin.from('appointments').insert(row).select().single());
+    }
     if (insertErr) {
       console.error('APPT INSERT ERROR:', JSON.stringify(insertErr), 'ROW:', JSON.stringify(row));
       return res.status(500).json({ error: insertErr.message });

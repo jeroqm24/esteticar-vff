@@ -1464,6 +1464,21 @@ export default async function handler(req, res) {
         { onConflict: 'phone' }
       );
 
+      // Atribución web: el mensaje que sale de la página trae "Ref. web XXXXX".
+      // Se asocia este teléfono a la visita (anuncio/campaña) y se quita el código del texto para la IA.
+      if (platform === 'whatsapp' && typeof text === 'string') {
+        const refMatch = text.match(/Ref\.?\s*web\s*([A-Z0-9]{4,8})\b/i);
+        if (refMatch) {
+          text = text.replace(refMatch[0], '').trim();
+          try {
+            const { error: refErr } = await supabaseAdmin.from('web_leads')
+              .update({ phone: String(from), matched_at: new Date().toISOString() })
+              .eq('ref', refMatch[1].toUpperCase());
+            if (refErr) console.error('[web_leads match]', refErr.message);
+          } catch (e) { console.error('[web_leads match]', e.message); }
+        }
+      }
+
       // Ticks azules + puntos de "escribiendo..." mientras el bot procesa (solo WhatsApp)
       if (platform === 'whatsapp') {
         await markRead(msgId);

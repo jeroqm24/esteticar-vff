@@ -51,7 +51,7 @@ const calcEntrega = (appt) => {
 };
 
 const STATUS_OPTIONS = ["confirmada", "cancelada"];
-const ORIGIN_OPTIONS = ["Bot", "Instagram", "Facebook", "Referido", "Calle", "Otro"];
+const ORIGIN_OPTIONS = ["Bot", "Web", "Instagram", "Facebook", "Referido", "Calle", "Otro"];
 const STATUS_LABELS = {
   confirmada: "Confirmada", cancelada: "Cancelada",
   // legacy — solo para mostrar registros viejos
@@ -532,8 +532,9 @@ export default function AdminAppointments() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
-  const [registeringCAPI, setRegisteringCAPI] = useState(false);
-  const [capiDone, setCapiDone] = useState({});
+  const [saleValue, setSaleValue] = useState("");
+  const [savingSale, setSavingSale] = useState(false);
+  const [saleMsg, setSaleMsg] = useState("");
   const [editTarget, setEditTarget] = useState(null);
 
   useEffect(() => { load(); }, []);
@@ -549,9 +550,10 @@ export default function AdminAppointments() {
     await db.appointments.update(id, { status });
     setAppointments(prev => prev.map(a => a.id === id ? { ...a, status } : a));
     if (selected?.id === id) setSelected(prev => ({ ...prev, status }));
+    // Las reservas web ya enviaron "Schedule" desde la página; las del bot/admin se envían aquí.
     if (status === 'confirmada') {
       const appt = appointments.find(a => a.id === id);
-      if (appt) registerConversion(appt);
+      if (appt && appt.channel !== 'web') sendConversion(appt, 'schedule');
     }
   };
 
@@ -688,21 +690,42 @@ export default function AdminAppointments() {
     }
   };
 
-  const registerConversion = async (appt) => {
-    setRegisteringCAPI(true);
-    try {
-      const res = await fetch('/api/capi', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
-        body: JSON.stringify({ appointment: appt }),
-      });
-      const json = await res.json();
-      if (json.ok) setCapiDone(prev => ({ ...prev, [appt.id]: true }));
-    } catch { }
-    setRegisteringCAPI(false);
+  const sendConversion = async (appt, kind, value) => {
+    const res = await fetch('/api/capi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': 'Esteticar11.' },
+      body: JSON.stringify({ appointment: appt, kind, value }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+    return json;
   };
 
-  const openDetail = (appt) => { setSelected(appt); setShowDetail(true); };
+  const suggestedSale = (appt) => {
+    const svc = parseInt(String(appt.priceDisplay || '').replace(/[^0-9]/g, ''), 10) || 0;
+    const t = appt.traslado || '';
+    const pickup = /recogida y entrega/i.test(t) ? 9000 : /recogida|entrega/i.test(t) ? 7000 : 0;
+    return svc + pickup;
+  };
+
+  // Venta cobrada en el taller → "Purchase" en Meta con el valor real y el canal de origen.
+  const registerSale = async () => {
+    const value = parseInt(String(saleValue).replace(/[^0-9]/g, ''), 10);
+    if (!value) { setSaleMsg('Escribe el valor cobrado.'); return; }
+    setSavingSale(true); setSaleMsg('');
+    try {
+      const r = await sendConversion(selected, 'purchase', value);
+      const patch = { saleValue: value, paidAt: new Date().toISOString(), attribution: selected.attribution || (r.channel ? { channel: r.channel } : null) };
+      setAppointments(prev => prev.map(a => a.id === selected.id ? { ...a, ...patch } : a));
+      setSelected(prev => ({ ...prev, ...patch }));
+      setSaleMsg(r.meta === 'no configurado' ? 'Venta guardada. Falta configurar Meta CAPI en Vercel.' : 'Venta registrada y enviada a Meta.');
+    } catch (e) {
+      setSaleMsg('No se pudo registrar: ' + e.message);
+    }
+    setSavingSale(false);
+  };
+
+  const openDetail = (appt) => { setSelected(appt); setSaleValue(String(appt.saleValue || suggestedSale(appt) || '')); setSaleMsg(''); setShowDetail(true); };
   const closeDetail = () => { setShowDetail(false); };
 
   const filtered = filter === "all" ? appointments : appointments.filter(a => normalizeStatus(a.status) === filter);
@@ -1050,6 +1073,34 @@ export default function AdminAppointments() {
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Venta y origen (seguimiento de anuncios) */}
+                  <div className="mb-5 rounded-lg border border-black/[0.08] bg-[#FAFAF8] p-4">
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <p className="font-ui text-[11px] tracking-[0.12em] text-ec-text-muted uppercase">Venta</p>
+                      <span className="font-body text-[12px] text-ec-text-muted">
+                        Origen: <strong className="text-ec-dark">{selected.attribution?.channel || (selected.channel === 'web' ? 'Web' : 'Sin dato web')}</strong>
+                        {selected.attribution?.utm_campaign ? <> · {selected.attribution.utm_campaign}</> : null}
+                      </span>
+                    </div>
+                    {selected.paidAt ? (
+                      <p className="font-body text-[14px] text-ec-dark">
+                        Pagó <strong>${Number(selected.saleValue || 0).toLocaleString('es-CO')}</strong> · {new Date(selected.paidAt).toLocaleDateString('es-CO')}
+                      </p>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input inputMode="numeric" value={saleValue} onChange={e => setSaleValue(e.target.value)}
+                          aria-label="Valor cobrado"
+                          className="h-11 min-w-0 flex-1 rounded-md border border-black/[0.12] bg-white px-3 font-body text-[15px] tabular-nums outline-none focus:border-ec-gold" />
+                        <button onClick={registerSale} disabled={savingSale}
+                          className="h-11 shrink-0 rounded-md bg-[#141210] px-4 font-body text-[13px] font-semibold text-white disabled:opacity-40">
+                          {savingSale ? 'Enviando…' : 'Registrar venta'}
+                        </button>
+                      </div>
+                    )}
+                    {saleMsg && <p className="mt-2 font-body text-[12px] text-ec-text-muted">{saleMsg}</p>}
+                    {!selected.paidAt && <p className="mt-2 font-body text-[11px] text-ec-text-muted">Úsalo cuando el cliente pague. Así Meta aprende qué anuncios traen ventas reales.</p>}
                   </div>
 
                   {/* Acciones */}

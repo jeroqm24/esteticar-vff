@@ -34,6 +34,9 @@ const mapAppt = (r) => ({
   pickupOption: r.pickup_option, reminderSent: r.reminder_sent || false,
   origin: r.origin || null,
   leadType: r.lead_type || null,
+  attribution: r.attribution || null,
+  saleValue: r.sale_value || null,
+  paidAt: r.paid_at || null,
 });
 
 const toApptRow = (d) => {
@@ -57,6 +60,7 @@ const toApptRow = (d) => {
   if (d.placa) row.placa = d.placa;
   if (d.origin) row.origin = d.origin;
   if (d.leadType) row.lead_type = d.leadType;
+  if (d.attribution) row.attribution = d.attribution;
   return row;
 };
 

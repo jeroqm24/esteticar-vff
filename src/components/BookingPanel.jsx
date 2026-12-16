@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PICKUP_OPTIONS } from "../lib/constants";
 import { db } from "../lib/storage";
-import { pixelLead } from "../lib/pixel";
+import { track, getAttribution, channelOf } from "../lib/track";
 
 export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType, onOpenChat }) {
   const [step, setStep] = useState(1);
@@ -13,6 +13,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [phone, setPhone] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const totalServices = services.reduce((sum, s) => sum + s.price, 0);
   const totalPickup = pickup?.price || 0;
@@ -28,18 +29,40 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
   const handleConfirm = async () => {
     setLoading(true);
-    await db.appointments.create({
-      client_name: name,
-      client_email: phone.includes("@") ? phone : `${phone}@cliente.esteticar.co`,
-      client_phone: phone, services, date, time, vehicle_type: vehicleType,
-      pickup_option: pickup?.label || "Cliente trae su vehículo",
-      pickup_price: pickup?.price || 0, total_amount: total, status: "pending",
-    });
-    setLoading(false);
-    setConfirmed(true);
+    setError("");
+    const a = getAttribution();
+    const attribution = {
+      ref: a.ref, utm_source: a.utm_source, utm_medium: a.utm_medium, utm_campaign: a.utm_campaign,
+      utm_content: a.utm_content, utm_term: a.utm_term, fbclid: a.fbclid, gclid: a.gclid,
+      referrer: a.referrer, landing: a.landing, first_seen: a.first_seen, last_touch: a.last_touch,
+    };
+    attribution.channel = channelOf(attribution);
+    const serviceNames = services.map((s) => s.name).join(" + ");
+    try {
+      await db.appointments.create({
+        service: serviceNames,
+        vehicleType: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
+        date, time,
+        priceDisplay: `${totalServices.toLocaleString("es-CO")}`,
+        traslado: pickup?.label || "sin traslado",
+        confirmationCode: `WEB-${a.ref || "X"}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+        clientName: name.trim(),
+        clientPhone: phone.trim(),
+        status: "confirmada",
+        channel: "web",
+        origin: "Web",
+        attribution,
+      });
+      track("Schedule", { value: total, content_name: serviceNames, num_items: services.length }, { phone, name });
+      setConfirmed(true);
+    } catch {
+      setError("No pudimos guardar tu reserva. Intenta de nuevo o escríbenos por WhatsApp.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const reset = () => { setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); };
+  const reset = () => { setError(""); setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); };
 
   const STEPS = ["Servicios", "Entrega", "Fecha", "Datos"];
 
@@ -92,7 +115,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                     Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles.
                   </p>
                   <button
-                    onClick={() => { pixelLead(services.map(s => s.name).join(', ')); reset(); onClose(); if (onOpenChat) onOpenChat(); }}
+                    onClick={() => { reset(); onClose(); if (onOpenChat) onOpenChat(); }}
                     className="flex h-14 w-full items-center justify-center rounded-full bg-[#25D366] text-[16px] font-semibold text-white hover:brightness-95">
                     Confirmar por WhatsApp
                   </button>
@@ -179,6 +202,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   <span className="text-[15px] font-medium text-neutral-600">Total estimado</span>
                   <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-[#141210]">${total.toLocaleString("es-CO")}</span>
                 </div>
+                {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                 <p className="mb-3 text-[13px] text-neutral-500">Puedes pagar con Nequi, Daviplata, Bre-B, tarjeta o efectivo.</p>
                 <div className="flex gap-3">
                   {step > 1 && (

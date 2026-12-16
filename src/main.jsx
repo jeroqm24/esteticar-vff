@@ -4,6 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
 import './index.css'
 import App from './App.jsx'
+import { captureAttribution } from './lib/track.js'
+
+// Guarda de dónde llegó la visita (anuncio, Google, Instagram…) antes de pintar la página.
+if (!window.location.pathname.startsWith('/admin')) captureAttribution()
 
 // reducedMotion="user": si la persona activó "reducir movimiento" en su
 // celular o computador, las animaciones de entrada se desactivan.
