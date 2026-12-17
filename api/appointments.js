@@ -389,7 +389,7 @@ const handleAttachReceipt = async (req, res) => {
     }
   }
   await supabaseAdmin.from('appointments').update({ attribution }).eq('id', appt.id);
-  const wa = await sendReservaMsg(appt.client_phone, 'reserva_web_recibida', [
+  const wa = await sendReservaGratis(appt.client_phone, 'reserva_web_recibida', [
     String(appt.client_name || '').split(/\s+/)[0] || 'cliente', appt.service, whenText(appt), appt.confirmation_code,
   ]).catch(() => ({ sent: false }));
   await notifyTelegram(`🧾 Comprobante por revisar · ${appt.client_name || ''} · ${appt.service || ''}\nMotivo: ${check.motivos.join('; ')}\nRevísalo en ${SITE_URL}/admin`);
@@ -405,6 +405,25 @@ async function notifyTelegram(text) {
     });
   } catch (_) {}
 }
+
+// ─── WhatsApp gratis: solo se escribe si el cliente nos habló en las últimas 24 h ───
+// Meta acepta un mensaje fuera de esa ventana pero no lo entrega (falla después, sin aviso inmediato).
+// Por eso se revisa aquí: si no hay ventana, se devuelve "no enviado" y el panel abre WhatsApp a mano.
+const lastClientMessageAt = async (phone) => {
+  const p = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (p.length < 10) return 0;
+  const { data } = await supabaseAdmin.from('conversations').select('history').in('phone', [`57${p}`, p, `+57${p}`]);
+  let t = 0;
+  for (const row of data || []) for (const m of row.history || []) if (m.role === 'user' && m.timestamp) t = Math.max(t, Date.parse(m.timestamp) || 0);
+  return t;
+};
+const sendReservaGratis = async (phone, name, params) => {
+  if (process.env.WA_PAID_TEMPLATES !== '1') {
+    const t = await lastClientMessageAt(phone).catch(() => 0);
+    if (!t || Date.now() - t > 23.5 * 3600e3) return { sent: false, via: null };
+  }
+  return sendReservaMsg(phone, name, params);
+};
 
 // ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
 const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution, origin, confirmation_code, notes, client_email';
@@ -533,12 +552,12 @@ async function decidePayment(id, approve, extra = {}) {
   const first = String(data.client_name || '').split(/\s+/)[0] || 'cliente';
   const pickup = /recog|entreg/i.test(data.traslado || '') && !/traigo y recojo/i.test(data.traslado || '');
   const wa = approve
-    ? await sendReservaMsg(data.client_phone, 'reserva_web_confirmada', [
+    ? await sendReservaGratis(data.client_phone, 'reserva_web_confirmada', [
         first, data.service, whenText(data),
         pickup && data.address ? `Recogemos en ${data.address}` : 'Te esperamos en Carrera 27 #48-26',
         data.tracking_token ? `${SITE_URL}/mi-carro/${data.tracking_token}` : SITE_URL,
       ])
-    : await sendReservaMsg(data.client_phone, 'reserva_web_pago_rechazado', [first, data.confirmation_code || '']);
+    : await sendReservaGratis(data.client_phone, 'reserva_web_pago_rechazado', [first, data.confirmation_code || '']);
 
   // El botón de aprobar es el que le cuenta la venta a Meta: valor completo del servicio.
   let meta = { sent: false };

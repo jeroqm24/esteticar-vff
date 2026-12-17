@@ -70,7 +70,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "attach");
       // Dejar ver la animación completa aunque la respuesta llegue rápido
-      await new Promise((ok) => setTimeout(ok, Math.max(0, 5200 - (Date.now() - started))));
+      await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started))));
       setVerify(j);
       setPaid(true);
     } catch {
@@ -353,7 +353,7 @@ const CHECK_STEPS = ["Recibimos tu comprobante", "Leyendo el comprobante", "Revi
 function Verifying() {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((x) => Math.min(x + 1, CHECK_STEPS.length - 1)), 1300);
+    const t = setInterval(() => setI((x) => Math.min(x + 1, CHECK_STEPS.length - 1)), 800);
     return () => clearInterval(t);
   }, []);
   return (
