@@ -34,7 +34,8 @@ function App() {
         <Route path="/portafolio" element={<PortfolioPage />} />
         <Route path="/mi-carro/:token" element={<MiCarro />} />
         <Route path="/hoy" element={<Hoy />} />
-        <Route path="/admin" element={
+        <Route path="/admin" element={<Hoy />} />
+        <Route path="/admin/completo" element={
           <div className="fixed inset-0 bg-ec-cream overflow-hidden">
             <AdminDashboard onClose={() => { }} />
           </div>

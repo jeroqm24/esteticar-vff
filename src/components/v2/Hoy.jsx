@@ -166,7 +166,7 @@ function Board({ email }) {
         ))}
       </Section>
 
-      <a href="/admin" className="mt-8 block text-center text-[14px] font-semibold text-neutral-500 underline">Abrir el panel completo</a>
+      <a href="/admin/completo" className="mt-8 block text-center text-[14px] font-semibold text-neutral-500 underline">Abrir el panel completo</a>
 
       <button onClick={() => edit(null)}
         className="fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 z-40 h-14 -translate-x-1/2 rounded-full bg-[#141210] px-7 text-[16px] font-semibold text-white shadow-[0_10px_30px_rgba(20,18,16,0.3)]">
@@ -305,7 +305,7 @@ function CarRow({ a, today, onEdit, onDone }) {
 }
 
 function Settings({ email, cfg, pagos, onClose }) {
-  const [p, setP] = useState({ nequi: pagos?.nequi || "", breb: pagos?.breb || "", holder: pagos?.holder || "", deposit_pct: pagos?.deposit_pct || 10 });
+  const [p, setP] = useState({ nequi: pagos?.nequi || "", breb: pagos?.breb || "", bancolombia: pagos?.bancolombia || "", holder: pagos?.holder || "", deposit_pct: pagos?.deposit_pct || 10 });
   const [bays, setBays] = useState(cfg.bays);
   const [team, setTeam] = useState(null);
   const [nu, setNu] = useState({ email: "", password: "" });
@@ -353,6 +353,7 @@ function Settings({ email, cfg, pagos, onClose }) {
         <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-black/[0.06]">
           <div><label className={label}>Número Nequi</label><input className={input} inputMode="numeric" value={p.nequi} onChange={set("nequi")} /></div>
           <div><label className={label}>Llave Bre-B</label><input className={input} value={p.breb} onChange={set("breb")} /></div>
+          <div><label className={label}>Bancolombia (cuenta de ahorros)</label><input className={input} inputMode="numeric" value={p.bancolombia} onChange={set("bancolombia")} /></div>
           <div><label className={label}>A nombre de</label><input className={input} value={p.holder} onChange={set("holder")} /></div>
           <div><label className={label}>Anticipo (%)</label><input className={input} inputMode="numeric" value={p.deposit_pct} onChange={set("deposit_pct")} /></div>
           <div>
@@ -364,7 +365,7 @@ function Settings({ email, cfg, pagos, onClose }) {
             </div>
           </div>
           <button onClick={savePay} className="h-12 w-full rounded-full bg-[#141210] text-[15px] font-semibold text-white">Guardar</button>
-          <p className="text-[12px] text-neutral-500">Si no pones Nequi ni Bre-B, la web reserva sin pedir comprobante.</p>
+          <p className="text-[12px] text-neutral-500">Si dejas todas las cuentas vacías, la web reserva sin pedir comprobante.</p>
         </div>
 
         <h3 className="mb-2 mt-7 text-[13px] font-semibold uppercase tracking-[0.06em] text-neutral-500">Equipo</h3>

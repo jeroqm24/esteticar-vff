@@ -192,12 +192,18 @@ const handleAgendaConfig = async (req, res) => {
 
 // ─── Pagos: datos de la cuenta y anticipo ───────────────────────────
 const PAGOS_KEY = 'pagos';
+const DEFAULT_PAGOS = { nequi: '3117480122', breb: '@3117480122', bancolombia: '86030352078', holder: '', deposit_pct: 10 };
 const getPagos = async () => {
   const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', PAGOS_KEY).maybeSingle();
   let v = data?.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = {}; } }
   v = v && typeof v === 'object' ? v : {};
-  return { nequi: v.nequi || '', breb: v.breb || '', holder: v.holder || '', deposit_pct: Number(v.deposit_pct) || 10 };
+  // Si aún no se han guardado desde "Hoy" → Ajustes, se usan las cuentas del negocio.
+  const d = DEFAULT_PAGOS;
+  return {
+    nequi: v.nequi ?? d.nequi, breb: v.breb ?? d.breb, bancolombia: v.bancolombia ?? d.bancolombia,
+    holder: v.holder ?? d.holder, deposit_pct: Number(v.deposit_pct) || d.deposit_pct,
+  };
 };
 const handlePaymentInfo = async (req, res) => {
   if (req.method === 'GET') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(await getPagos()); }
@@ -206,7 +212,7 @@ const handlePaymentInfo = async (req, res) => {
 const savePaymentInfo = async (req, res) => {
   const b = req.body || {};
   const clean = (v, n) => String(v || '').trim().slice(0, n);
-  const v = { nequi: clean(b.nequi, 30), breb: clean(b.breb, 60), holder: clean(b.holder, 80), deposit_pct: Math.min(100, Math.max(0, parseInt(b.deposit_pct, 10) || 10)) };
+  const v = { nequi: clean(b.nequi, 30), breb: clean(b.breb, 60), bancolombia: clean(b.bancolombia, 30), holder: clean(b.holder, 80), deposit_pct: Math.min(100, Math.max(0, parseInt(b.deposit_pct, 10) || 10)) };
   const { error } = await supabaseAdmin.from('bot_config').upsert({ key: PAGOS_KEY, value: JSON.stringify(v) }, { onConflict: 'key' });
   if (error) return res.status(500).json({ error: error.message });
   return res.status(200).json(v);

@@ -40,7 +40,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const total = services.reduce((sum, s) => sum + s.price, 0);
   const pct = pagos?.deposit_pct || 10;
   const deposit = Math.round((total * pct) / 100);
-  const payReady = !!(pagos && (pagos.nequi || pagos.breb)) && deposit > 0;
+  const payReady = !!(pagos && (pagos.nequi || pagos.breb || pagos.bancolombia)) && deposit > 0;
   const lastStep = payReady ? 3 : 2;
   const confirmed = !!result && (!payReady || paid || skipped);
 
@@ -234,10 +234,8 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">Separas con {money(deposit)} · recogida y entrega gratis</p>
                 )}
                 {step === 3 && (
-                  <div className="mb-3 flex items-center justify-between gap-3 text-[14px]">
-                    <a href={waReceipt} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#14804a] underline underline-offset-4">Enviarlo por WhatsApp</a>
-                    <button onClick={() => setSkipped(true)} className="font-semibold text-neutral-500 underline underline-offset-4">Lo envío después</button>
-                  </div>
+                  <a href={waReceipt} target="_blank" rel="noopener noreferrer"
+                    className="mb-3 block text-center text-[14px] font-semibold text-[#14804a] underline underline-offset-4">¿Prefieres? Envía el comprobante por WhatsApp</a>
                 )}
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                 <div className="flex gap-3">
@@ -343,6 +341,7 @@ function PayStep({ pagos, deposit, pct, total, file, setFile }) {
     { k: "monto", label: "Monto exacto a transferir", value: "$" + deposit.toLocaleString("es-CO"), copyValue: String(deposit) },
     pagos?.nequi && { k: "nequi", label: "Nequi", value: pagos.nequi },
     pagos?.breb && { k: "breb", label: "Llave Bre-B", value: pagos.breb },
+    pagos?.bancolombia && { k: "bancolombia", label: "Bancolombia · cuenta de ahorros", value: pagos.bancolombia },
   ].filter(Boolean);
   const preview = file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -354,7 +353,7 @@ function PayStep({ pagos, deposit, pct, total, file, setFile }) {
       </div>
       <ol className="space-y-1.5 text-[14px] text-neutral-700">
         <li><strong className="text-[#141210]">1.</strong> Copia el monto y la cuenta.</li>
-        <li><strong className="text-[#141210]">2.</strong> Transfiere desde tu app (Nequi, Bre-B o tu banco).</li>
+        <li><strong className="text-[#141210]">2.</strong> Transfiere desde tu app: Nequi, Bre-B o Bancolombia.</li>
         <li><strong className="text-[#141210]">3.</strong> Toma captura y adjúntala aquí abajo.</li>
       </ol>
       <div className="divide-y divide-black/[0.06] rounded-2xl bg-white ring-1 ring-black/[0.08]">
