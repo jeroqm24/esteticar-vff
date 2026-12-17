@@ -1,0 +1,267 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Navigate, useParams } from "react-router-dom";
+import { SERVICES } from "../../lib/constants";
+import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
+import { track } from "../../lib/track";
+import BookingPanel from "../BookingPanel";
+import PaymentLogos from "./PaymentLogos";
+import { I, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks } from "./shared";
+
+// Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
+// Lo que hacen las páginas de anuncios que más convierten:
+//  · El mismo mensaje del anuncio arriba (servicio + promesa + precio).
+//  · Un solo objetivo: reservar. Sin menú ni enlaces que saquen de la página.
+//  · Prueba real (antes/después del taller), garantía y cupo real disponible.
+//  · Botón fijo abajo en el celular y reserva en el mismo lugar, con el servicio ya elegido.
+//  · Medición completa: ViewContent → AddToCart → InitiateCheckout → Schedule → Purchase,
+//    siempre con el id del servicio (content_ids) y deduplicada navegador + servidor.
+
+const PHOTOS = {
+  ceramic: ["/antes-1.webp", "/despues-1.webp", "BMW X7 · recubrimiento cerámico"],
+  paint: ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1 · tratamiento 3 en 1 a máquina"],
+  car: ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado"],
+  moto: ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta · porcelanizado"],
+};
+
+// Titulares con promesa concreta (el anuncio debe decir lo mismo). Lo demás sale del catálogo.
+const COPY = {
+  "recubrimiento-ceramico": { h1: "Recubrimiento cerámico a mitad de precio", promise: "Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.", photo: "ceramic",
+    bullets: ["Protección hasta por 5 años", "Brillo profundo y efecto hidrofóbico: el agua y el polvo resbalan", "Más resistencia contra químicos, rayos UV y micro-rayones", "El valor final depende del tipo y tamaño del vehículo; te lo confirmamos al revisarlo"] },
+  "recubrimiento-ceramico-moto": { h1: "Recubrimiento cerámico para tu moto", promise: "Protección de alta gama contra UV, químicos y micro-rayones hasta por 5 años.", photo: "moto" },
+  "tratamiento-3en1-maquina": { h1: "Quita los micro-rayones y recupera el brillo en un día", promise: "Descontaminamos, corregimos con pulidora orbital y sellamos la pintura. Listo el mismo día.", photo: "paint",
+    bullets: ["Descontaminación con arcilla", "Corrección con pulidora orbital de doble acción", "Quita swirls y micro-rayones", "Sellado protector final"] },
+  "tratamiento-3en1-manual": { h1: "Tu pintura descontaminada, corregida y sellada en una sesión", promise: "Triple intervención para devolverle el brillo a tu carro el mismo día.", photo: "paint",
+    bullets: ["Descontaminación de la pintura", "Corrección de brillo manual", "Sellado protector", "Listo el mismo día"] },
+  "brillado-maquina": { h1: "Brillo tipo espejo en 2 a 3 horas", promise: "Pulido profesional con máquina para que tu carro refleje como nuevo.", photo: "paint" },
+  "lavada-esencial-carro": { h1: "Tu carro limpio sin moverte de la casa", promise: "Lavada Esencial con protocolo de dos baldes. Pasamos por él y te lo devolvemos gratis.", photo: "car",
+    bullets: ["Lavado exterior con protocolo de dos baldes", "Secado con microfibra premium", "Limpieza de rines", "Recogida y entrega gratis en Manizales reservando aquí"] },
+  "mantenimiento-interior-cojineria": { h1: "Sillas y techo como nuevos", promise: "Lavado profundo de la cojinería y el techo, con limpieza y aspirada de carteras.", photo: "car" },
+  "mantenimiento-interior-alfombrado": { h1: "El interior de tu carro, limpio hasta debajo del alfombrado", promise: "Desmontamos el alfombrado, lavamos sillas y techo y dejamos todo como nuevo.", photo: "car" },
+  "porcelanizado": { h1: "Brillo que repele el polvo y el agua por meses", promise: "Porcelanizado con protección de 6 meses a 1 año que resalta el color original.", photo: "paint" },
+  "porcelanizado-moto": { h1: "Tu moto brillante y protegida por meses", promise: "Porcelanizado que repele el polvo y el agua, con protección de 6 meses a 1 año.", photo: "moto" },
+};
+
+const bulletsFrom = (desc) =>
+  String(desc || "").split(/(?:\. |\+|, y | y |, )/).map((x) => x.trim().replace(/\.$/, "")).filter((x) => x.length > 3)
+    .map((x) => x[0].toUpperCase() + x.slice(1)).slice(0, 4);
+
+const FAQS = (s) => [
+  ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo."],
+  ["¿Cuánto se demora?", `${s.name}: ${s.time.replace("-", " a ")}. Te mostramos la hora de entrega antes de reservar y la sigues desde el celular.`],
+  ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis. Si prefieres, lo traes a Carrera 27 #48-26."],
+  ["¿Qué es la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello. Con 10, tu siguiente Lavada Esencial es gratis."],
+];
+
+export default function ServicePage() {
+  const { id } = useParams();
+  const service = SERVICES.find((s) => s.id === id && (s.category === "car" || s.category === "moto"));
+  const isMoto = service?.category === "moto";
+  const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
+  const [truck, setTruck] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [slot, setSlot] = useState(null);
+  const seen = useRef(false);
+
+  const price = !service ? 0 : service.cotizacion ? service.webPrice || 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
+  const copy = (service && COPY[service.id]) || {};
+  const photo = PHOTOS[copy.photo || (isMoto ? "moto" : "car")];
+  const bullets = copy.bullets || bulletsFrom(service?.description);
+  const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
+  const cartItem = service && { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) };
+
+  // Título y descripción de la pestaña (también ayuda a la vista previa del enlace)
+  useEffect(() => {
+    if (!service) return;
+    document.title = `${service.name} en Manizales · Esteticar`;
+    const m = document.querySelector('meta[name="description"]');
+    if (m) m.setAttribute("content", `${copy.h1 || service.name}. ${copy.promise || service.description}`.slice(0, 160));
+  }, [service]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ViewContent una sola vez por página, con el id del servicio
+  useEffect(() => {
+    if (!service || seen.current) return;
+    seen.current = true;
+    track("ViewContent", { content_name: service.name, content_ids: [service.id], value: price || undefined });
+  }, [service]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Próximo cupo real (lo mismo que verá al reservar)
+  useEffect(() => {
+    if (!service) return;
+    const hours = Math.min(9, service.durationHours || 3);
+    fetch(`/api/appointments?action=availability&hours=${hours}&days=14`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const day = j?.days?.find((d) => d.slots?.some((x) => x.free > 0));
+        const t = day?.slots.find((x) => x.free > 0);
+        if (day && t) setSlot({ date: day.date, hour: hourOf(t.time) ?? 8 });
+      })
+      .catch(() => {});
+  }, [service]);
+
+  if (!service) return <Navigate to="/" replace />;
+
+  const reserve = () => {
+    track("AddToCart", { content_name: service.name, content_ids: [service.id], value: price || undefined });
+    track("InitiateCheckout", { num_items: 1, content_ids: [service.id], value: price || undefined });
+    setOpen(true);
+  };
+
+  const today = nowBogota().date;
+  const slotText = slot ? `${slot.date === today ? "Hoy" : fmtDate(slot.date).replace(/^\w/, (c) => c.toUpperCase())}, ${fmtHour(slot.hour)}` : null;
+
+  const priceBlock = (dark = false) => (
+    <div>
+      {ceramic ? (
+        <>
+          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Antes desde <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(CERAMIC_PROMO.before)}</span></p>
+          <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
+            <span className={`mr-2 align-middle text-[16px] font-semibold tracking-normal ${dark ? "text-white/70" : "text-[#6b635a]"}`}>Desde</span>{fmt(service.webPrice || CERAMIC_PROMO.now)}
+          </p>
+        </>
+      ) : service.cotizacion ? (
+        <p className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.03em]">A cotizar</p>
+      ) : (
+        <p className="font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
+      )}
+      <p className={`mt-2 text-[14px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Tiempo: {service.time.replace("-", " a ")}</p>
+    </div>
+  );
+
+  return (
+    <div className="min-h-[100dvh] bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
+      {/* Encabezado mínimo: sin menú, un solo objetivo */}
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
+          <button onClick={reserve} className={`h-11 px-5 text-[15px] ${btnDark}`}>Reservar</button>
+        </div>
+      </header>
+
+      <main>
+        {/* Hero: mismo mensaje del anuncio */}
+        <section className="mx-auto grid max-w-6xl gap-8 px-4 pb-14 pt-6 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pb-20 lg:pt-12">
+          <figure className="lg:order-2">
+            <BeforeAfter before={photo[0]} after={photo[1]} alt={photo[2]} eager hint
+              className="aspect-[4/3] w-full rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
+            <figcaption className="mt-2.5 flex justify-between gap-3 text-[13px] text-[#6b635a]"><span>{photo[2]}</span><span>Foto real de nuestro taller</span></figcaption>
+          </figure>
+          <div className="lg:order-1">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#141210] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white">
+              <span className="rounded-full bg-[#D4A017] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#141210]">Solo web</span>
+              {ceramic ? "−50 % y recogida gratis" : "Recogida y entrega gratis"}
+            </span>
+            <h1 className="mt-4 font-heading text-[36px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[52px]">
+              {copy.h1 || `${service.name} en Manizales`}
+            </h1>
+            <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || service.description}</p>
+
+            <div className="mt-6 rounded-[22px] bg-white p-5 ring-1 ring-[#141210]/[0.08] sm:p-6">
+              {!isMoto && service.truckSurcharge ? (
+                <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#EFEBE3] p-1">
+                  {[[false, "Carro"], [true, `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
+                    <button key={l} role="tab" aria-selected={truck === v} onClick={() => setTruck(v)}
+                      className={`h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${truck === v ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b]"}`}>{l}</button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="text-[#141210]">{priceBlock()}</div>
+              {slotText && (
+                <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]">
+                  <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1FAF55] opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#1FAF55]" /></span>
+                  Próximo cupo: {slotText}
+                </p>
+              )}
+              <button onClick={reserve} className={`mt-5 h-14 w-full px-7 text-[17px] ${btnGold}`}>Reservar ahora <I.arrow /></button>
+              <p className="mt-3 text-center text-[13px] text-[#6b635a]">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Qué incluye */}
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <H2>Qué incluye</H2>
+          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+            {bullets.map((b) => (
+              <li key={b} className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[16px] leading-snug text-[#2b2723] ring-1 ring-[#141210]/[0.06]">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141210] text-[#D4A017]"><I.check width="13" height="13" /></span>{b}
+              </li>
+            ))}
+          </ul>
+          {service.why && <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-[#5a534b]">{service.why}</p>}
+        </section>
+
+        <WebPerks id="beneficios" cta="Reservar con estos beneficios" onCta={reserve} />
+
+        {/* Confianza */}
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+          <H2>Tu vehículo, en buenas manos</H2>
+          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
+            {[
+              ["Garantía escrita", "Respondemos hasta por $5.000.000 mientras tu vehículo está con nosotros."],
+              ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
+              ["Pagas al final", "Separas con el 10 % y el resto lo pagas al recibirlo."],
+            ].map(([t, d], i) => (
+              <li key={t} className="border-t border-[#141210]/10 pt-5">
+                <span className="font-heading text-[15px] font-bold tabular-nums text-[#9A7009]">0{i + 1}</span>
+                <p className="mt-1 font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10">
+            <p className="mb-3 text-[14px] font-semibold text-[#6b635a]">Pagas con</p>
+            <PaymentLogos />
+          </div>
+        </section>
+
+        {/* Preguntas */}
+        <section className="border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-16 lg:py-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <H2>Preguntas frecuentes</H2>
+            <div className="mt-7 divide-y divide-[#141210]/10 border-y border-[#141210]/10">
+              {FAQS(service).map(([q, a]) => (
+                <details key={q} className="group py-1">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[#141210] [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141210]/[0.06] transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
+                  </summary>
+                  <p className="pb-5 pr-10 text-[15px] leading-relaxed text-[#5a534b]">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Cierre */}
+        <section className="bg-[#141210] px-4 pb-16 pt-16 text-white sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-[15px] font-semibold text-[#D4A017]">{service.name}</p>
+            <h2 className="mt-2 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[50px]">
+              Separa tu cupo hoy y recíbelo <span className="text-[#D4A017]">impecable</span>.
+            </h2>
+            <div className="mt-6">{priceBlock(true)}</div>
+            <button onClick={reserve} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>Reservar ahora <I.arrow /></button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-[#141210] px-4 pb-28 text-[13px] text-white/50 sm:px-6 sm:pb-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
+          <p>© {new Date().getFullYear()} Esteticar Manizales · Carrera 27 #48-26</p>
+          <a href="/privacidad" className="hover:text-white">Privacidad</a>
+        </div>
+      </footer>
+
+      {/* Botón fijo en celular */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
+        <button onClick={reserve} className={`h-[52px] w-full text-[16px] ${btnDark}`}>
+          Reservar · {ceramic ? `desde ${fmt(price)}` : service.cotizacion ? "a cotizar" : fmt(price)}
+        </button>
+      </div>
+
+      <BookingPanel isOpen={open} onClose={() => setOpen(false)} services={cartItem ? [cartItem] : []}
+        onRemoveService={() => setOpen(false)} vehicleType={vehicleType} />
+    </div>
+  );
+}
+

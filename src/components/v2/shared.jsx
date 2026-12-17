@@ -1,0 +1,99 @@
+import React, { useState } from "react";
+
+// Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
+export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
+export const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
+
+// ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
+export const I = {
+  arrow: (p) => <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10h12M11 5l5 5-5 5" /></svg>,
+  check: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10.5l4 4 8-9" /></svg>,
+  plus: (p) => <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" {...p}><path d="M10 4v12M4 10h12" /></svg>,
+  menu: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>,
+  close: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  bag: (p) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>,
+  star: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true" {...p}><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg>,
+};
+
+export const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
+export const btnDark = `inline-flex items-center justify-center gap-2 rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
+export const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
+
+// ─── Comparador antes / después ────────────────────────────────────
+export function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false }) {
+  const [pos, setPos] = useState(50);
+  const [moved, setMoved] = useState(false);
+  return (
+    <div className={`relative overflow-hidden select-none bg-[#d9d4cc] ${className}`}>
+      <img src={after} alt={`${alt}, después del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
+        loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} draggable={false} />
+      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
+        <img src={before} alt={`${alt}, antes del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
+          loading={eager ? "eager" : "lazy"} draggable={false} />
+      </div>
+      <span className="absolute left-3 top-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-semibold text-white">Antes</span>
+      <span className="absolute right-3 top-3 rounded-[4px] bg-white/90 px-2 py-1 text-[12px] font-semibold text-[#141210]">Después</span>
+      <div className="pointer-events-none absolute inset-y-0" style={{ left: `${pos}%` }}>
+        <div className="absolute inset-y-0 -ml-px w-0.5 bg-white/90" />
+        <div className="absolute top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(20,18,16,0.35)]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141210" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg>
+        </div>
+      </div>
+      {hint && !moved && (
+        <span className="pointer-events-none absolute bottom-3 left-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-medium text-white">
+          Arrastra para comparar
+        </span>
+      )}
+      <input type="range" min="0" max="100" value={pos}
+        onChange={(e) => { setPos(Number(e.target.value)); setMoved(true); }}
+        aria-label={`Comparar antes y después: ${alt}`}
+        className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
+    </div>
+  );
+}
+
+export function H2({ children, className = "", light = false }) {
+  return (
+    <h2 className={`font-heading text-[30px] font-extrabold leading-[1.06] tracking-[-0.025em] [text-wrap:balance] sm:text-[42px] ${light ? "text-white" : "text-[#141210]"} ${className}`}>
+      {children}
+    </h2>
+  );
+}
+
+
+// ─── Beneficios exclusivos de la web (grande, para que se note) ─────
+export const WEB_PERKS = [
+  ["Gratis", "Recogida y entrega", "Vamos por tu vehículo y te lo devolvemos en Manizales. Por otros medios cuesta $9.000."],
+  ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000 (antes desde $2.800.000)."],
+  ["10 = 1", "Tarjeta de fidelidad", "Con 10 servicios reservados aquí, tu siguiente Lavada Esencial es gratis."],
+  ["10 %", "Separas tu cupo", "Eliges día y hora con cupos reales y pagas el resto al recibir tu vehículo."],
+];
+
+export function WebPerks({ cta, onCta, id = "beneficios" }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-t`} className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-16 text-white lg:py-24">
+      <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#D4A017]/20 blur-3xl" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[#D4A017] px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#141210]">
+          <I.star width="13" height="13" /> Solo reservando en esta página
+        </span>
+        <h2 id={`${id}-t`} className="mt-5 max-w-3xl font-heading text-[36px] font-extrabold leading-[1.02] tracking-[-0.035em] [text-wrap:balance] sm:text-[56px]">
+          Beneficios <span className="text-[#D4A017]">exclusivos</span> por reservar en la web.
+        </h2>
+        <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70">Mismo taller, mismo equipo y misma garantía. Pero si reservas aquí, ganas más.</p>
+        <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {WEB_PERKS.map(([big, t, d]) => (
+            <li key={t} className="flex flex-col rounded-[20px] bg-white/[0.06] p-4 ring-1 ring-white/10 sm:p-6">
+              <span className="font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#D4A017] tabular-nums sm:text-[40px]">{big}</span>
+              <span className="mt-3 text-[15px] font-semibold leading-snug sm:text-[17px]">{t}</span>
+              <span className="mt-1.5 text-[13px] leading-relaxed text-white/60 sm:text-[14px]">{d}</span>
+            </li>
+          ))}
+        </ul>
+        {cta && (
+          <button onClick={onCta} className={`mt-9 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
+        )}
+      </div>
+    </section>
+  );
+}

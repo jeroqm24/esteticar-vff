@@ -7,6 +7,7 @@ const LandingPage = lazy(() => import("./components/LandingPage"));
 const PortfolioPage = lazy(() => import("./components/PortfolioPage"));
 const MiCarro = lazy(() => import("./components/v2/MiCarro"));
 const Privacidad = lazy(() => import("./components/v2/Privacidad"));
+const ServicePage = lazy(() => import("./components/v2/ServicePage"));
 const Panel = lazy(() => import("./components/panel/Panel"));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard"));
 
@@ -35,6 +36,7 @@ function App() {
         <Route path="/portafolio" element={<PortfolioPage />} />
         <Route path="/mi-carro/:token" element={<MiCarro />} />
         <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="/servicios/:id" element={<ServicePage />} />
         <Route path="/hoy" element={<Panel />} />
         <Route path="/admin" element={<Panel />} />
         <Route path="/admin/completo" element={

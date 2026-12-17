@@ -100,7 +100,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         traslado: PICKUP[pickup].label, address: pickup === "home" ? address.trim() : "",
         client_name: name.trim(), client_phone: phone.trim(), receipt_path, attribution,
       });
-      track("Schedule", { value: total, content_name: serviceNames, num_items: services.length }, { phone, name });
+      track("Schedule", { value: total, content_name: serviceNames, num_items: services.length, content_ids: services.map((s) => s.id) }, { phone, name });
       setResult(res || {});
       if (payReady) setStep(3);
     } catch (e) {

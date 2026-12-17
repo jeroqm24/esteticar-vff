@@ -4,6 +4,7 @@ import { fmtDate } from "../../lib/agenda";
 import { api, cap } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
 import { DateField } from "./DatePicker";
+import { SERVICES } from "../../lib/constants";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
@@ -35,6 +36,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
           <Cerrados cfg={cfg} today={data?.today} />
         </div>
         <div className="space-y-3">
+          <Paginas />
           <Cuentas pagos={data.pagos || {}} run={run} />
           <Equipo email={email} />
           <Section title="Cuenta">
@@ -220,6 +222,43 @@ function Equipo({ email }) {
         <input className={inputCls} type="email" placeholder="Correo de la persona" value={nu.email} onChange={(e) => setNu((x) => ({ ...x, email: e.target.value }))} />
         <input className={inputCls} type="text" placeholder="Contraseña (mínimo 8)" value={nu.password} onChange={(e) => setNu((x) => ({ ...x, password: e.target.value }))} />
         <Btn v="soft" className="w-full" disabled={busy || !nu.email || nu.password.length < 8} onClick={add}><Icon name="plus" size={16} />Agregar persona</Btn>
+      </div>
+    </Section>
+  );
+}
+
+// Páginas por servicio para los anuncios de Meta. Cada enlace lleva parámetros dinámicos
+// de Meta ({{campaign.name}}, {{ad.name}}): así cada reserva queda marcada con su anuncio.
+const SITE = "https://www.esteticarmanizales.com";
+const URL_TAGS = "utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}";
+function Paginas() {
+  const ui = useUI();
+  const [cat, setCat] = useState("car");
+  const list = SERVICES.filter((x) => x.category === cat)
+    .sort((a, b) => Number(!!b.webPrice) - Number(!!a.webPrice));
+  const copy = async (text, msg) => { await navigator.clipboard?.writeText(text).catch(() => {}); ui.toast(msg); };
+  return (
+    <Section title="Páginas para anuncios" text="Una página por servicio, sin menú, con el servicio ya elegido. Usa este enlace como destino del anuncio.">
+      <Segmented value={cat} onChange={setCat} options={[["car", "Carro"], ["moto", "Moto"]]} />
+      <ul className="mt-3 divide-y divide-[#141210]/[0.06] rounded-2xl bg-[#F7F5F0]">
+        {list.map((x) => {
+          const url = `${SITE}/servicios/${x.id}`;
+          return (
+            <li key={x.id} className="flex items-center gap-2 px-3.5 py-2.5">
+              <a href={`/servicios/${x.id}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold text-[#141210]">{x.name}</span>
+                <span className="block truncate text-[12px] text-[#8a8278]">/servicios/{x.id}</span>
+              </a>
+              <Btn v="soft" s="sm" onClick={() => copy(url, "Enlace copiado")}><Icon name="copy" size={15} />Copiar</Btn>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-4 rounded-2xl bg-[#FBF3DC] p-3.5 text-[13px] leading-relaxed text-[#6b4d00]">
+        <p className="font-semibold">Para saber qué anuncio trajo cada reserva</p>
+        <p className="mt-1">En Meta, en el anuncio → <strong>Parámetros de URL</strong>, pega esto una sola vez:</p>
+        <code className="mt-2 block break-all rounded-xl bg-white/70 p-2.5 text-[12px] text-[#141210]">{URL_TAGS}</code>
+        <Btn v="soft" s="sm" className="mt-2" onClick={() => copy(URL_TAGS, "Parámetros copiados")}><Icon name="copy" size={15} />Copiar parámetros</Btn>
       </div>
     </Section>
   );

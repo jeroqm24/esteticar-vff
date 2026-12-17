@@ -4,6 +4,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -14,13 +15,11 @@ const GOOGLE_REVIEW_COUNT = null;  // ej: 182
 const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Manizales";
 
 // ─── Promoción web del recubrimiento cerámico ──────────────────────
-const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
 
 // Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
 const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Manizales+Carrera+27+%2348-26";
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
-const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
 
 const HERO_PERKS = [
   ["Recogida y entrega gratis", "en Manizales reservando aquí."],
@@ -28,15 +27,8 @@ const HERO_PERKS = [
   ["Sigues tu vehículo", "desde el celular: estado y hora de entrega."],
 ];
 
-// Comparación honesta: lo que cambia al reservar en la web
-const WEB_VS = [
-  ["Recogida y entrega", "Gratis", "$9.000"],
-  ["Recubrimiento cerámico", `Desde ${fmt(CERAMIC_PROMO.now)}`, `Desde ${fmt(CERAMIC_PROMO.before)}`],
-  ["Tarjeta de fidelidad", "Con 10 servicios, lavada gratis", "No aplica"],
-  ["Día y hora", "Los eliges tú, con cupos reales", "Hay que preguntar"],
-];
-
 const ANNOUNCEMENTS = [
+  "Beneficios exclusivos reservando por esta página",
   "Reservando aquí: recogida y entrega gratis en Manizales",
   `Recubrimiento cerámico a mitad de precio: desde ${fmt(CERAMIC_PROMO.now)}`,
   "Separa tu cupo con solo el 10 %",
@@ -48,62 +40,6 @@ const FAQS = [
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
-
-// ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
-const I = {
-  arrow: (p) => <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10h12M11 5l5 5-5 5" /></svg>,
-  check: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10.5l4 4 8-9" /></svg>,
-  plus: (p) => <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" {...p}><path d="M10 4v12M4 10h12" /></svg>,
-  menu: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>,
-  close: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
-  bag: (p) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>,
-  star: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true" {...p}><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg>,
-};
-
-const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
-const btnDark = `inline-flex items-center justify-center gap-2 rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
-const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
-
-// ─── Comparador antes / después ────────────────────────────────────
-function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false }) {
-  const [pos, setPos] = useState(50);
-  const [moved, setMoved] = useState(false);
-  return (
-    <div className={`relative overflow-hidden select-none bg-[#d9d4cc] ${className}`}>
-      <img src={after} alt={`${alt}, después del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
-        loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} draggable={false} />
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <img src={before} alt={`${alt}, antes del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
-          loading={eager ? "eager" : "lazy"} draggable={false} />
-      </div>
-      <span className="absolute left-3 top-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-semibold text-white">Antes</span>
-      <span className="absolute right-3 top-3 rounded-[4px] bg-white/90 px-2 py-1 text-[12px] font-semibold text-[#141210]">Después</span>
-      <div className="pointer-events-none absolute inset-y-0" style={{ left: `${pos}%` }}>
-        <div className="absolute inset-y-0 -ml-px w-0.5 bg-white/90" />
-        <div className="absolute top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(20,18,16,0.35)]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141210" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg>
-        </div>
-      </div>
-      {hint && !moved && (
-        <span className="pointer-events-none absolute bottom-3 left-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-medium text-white">
-          Arrastra para comparar
-        </span>
-      )}
-      <input type="range" min="0" max="100" value={pos}
-        onChange={(e) => { setPos(Number(e.target.value)); setMoved(true); }}
-        aria-label={`Comparar antes y después: ${alt}`}
-        className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
-    </div>
-  );
-}
-
-function H2({ children, className = "", light = false }) {
-  return (
-    <h2 className={`font-heading text-[30px] font-extrabold leading-[1.06] tracking-[-0.025em] [text-wrap:balance] sm:text-[42px] ${light ? "text-white" : "text-[#141210]"} ${className}`}>
-      {children}
-    </h2>
-  );
-}
 
 // ─── Página ───────────────────────────────────────────────────────
 export default function LandingV2() {
@@ -137,7 +73,8 @@ export default function LandingV2() {
   const vehicleWord = vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro";
   const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
   const catalog = useMemo(
-    () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car")),
+    () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car"))
+      .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
   const total = cart.reduce((sum, s) => sum + s.price, 0);
@@ -152,13 +89,13 @@ export default function LandingV2() {
   const add = (service, { open = false } = {}) => {
     // Lo que va con cotización también se reserva aquí: el cerámico al precio de la promo, lo demás con precio por confirmar
     const price = service.cotizacion ? (isCeramic(service) && service.webPrice ? service.webPrice : 0) : priceFor(service);
-    if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price });
+    if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price, content_ids: [service.id] });
     setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) }]));
     setToast(`${service.name} agregado`);
     if (open) {
       const items = inCart(service.id) ? cart.length : cart.length + 1;
       const value = inCart(service.id) ? total : total + price;
-      track("InitiateCheckout", { num_items: items, value });
+      track("InitiateCheckout", { num_items: items, value, content_ids: [...new Set([...cart.map((s) => s.id), service.id])] });
       setBookingOpen(true);
     }
   };
@@ -169,7 +106,7 @@ export default function LandingV2() {
       document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-    track("InitiateCheckout", { num_items: cart.length, value: total });
+    track("InitiateCheckout", { num_items: cart.length, value: total, content_ids: cart.map((s) => s.id) });
     setBookingOpen(true);
   };
 
@@ -203,7 +140,7 @@ export default function LandingV2() {
           </nav>
           <div className="flex items-center gap-2">
             <button onClick={openBooking} className={`relative h-11 px-5 text-[14px] ${btnDark}`}>
-              <I.bag /> Reservar
+              Reservar
               {cart.length > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D4A017] px-1 text-[11px] font-bold tabular-nums text-[#141210]">{cart.length}</span>
               )}
@@ -227,7 +164,11 @@ export default function LandingV2() {
         {/* Hero */}
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-24 lg:pt-14">
           <div className="order-2 lg:order-1">
-            <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
+            <a href="#beneficios" className="inline-flex items-center gap-2 rounded-full bg-[#141210] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white hover:bg-[#2a2622]">
+              <span className="rounded-full bg-[#D4A017] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#141210]">Solo web</span>
+              Beneficios exclusivos al reservar aquí <I.arrow width="14" height="14" />
+            </a>
+            <p className="mt-4 text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
             <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
               Tu carro, como el día que lo <span className="text-[#9A7009]">estrenaste</span>.
             </h1>
@@ -267,37 +208,8 @@ export default function LandingV2() {
           </figure>
         </section>
 
-        {/* Por qué reservar aquí: comparación directa */}
-        <section aria-labelledby="ventajas-web" className="border-y border-[#141210]/[0.08] bg-[#EFEBE3] py-16 lg:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-              <div>
-                <p className="text-[14px] font-semibold text-[#8a650a]">Solo reservando en esta página</p>
-                <h2 id="ventajas-web" className="mt-3 font-heading text-[32px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[44px]">
-                  Reservar aquí sale mejor.
-                </h2>
-                <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[#5a534b]">
-                  Mismo taller, mismo equipo y misma garantía, pero con beneficios que solo tienes si reservas en la web.
-                </p>
-                <a href="#precios" className={`mt-7 h-14 px-7 text-[16px] ${btnDark}`}>Elegir servicio <I.arrow /></a>
-              </div>
-              <div className="overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/10">
-                <div className="grid grid-cols-[1.25fr_1fr_1fr] border-b border-[#141210]/[0.08] bg-[#141210] text-[13px] font-semibold sm:text-[14px]">
-                  <span className="px-4 py-3 text-white/60" />
-                  <span className="px-3 py-3 text-[#D4A017]">En la web</span>
-                  <span className="px-3 py-3 text-white/60">Otros medios</span>
-                </div>
-                {WEB_VS.map(([k, web, other]) => (
-                  <div key={k} className="grid grid-cols-[1.25fr_1fr_1fr] border-b border-[#141210]/[0.06] text-[14px] last:border-b-0 sm:text-[15px]">
-                    <span className="px-4 py-3.5 font-semibold text-[#141210]">{k}</span>
-                    <span className="px-3 py-3.5 font-semibold text-[#14804a]">{web}</span>
-                    <span className="px-3 py-3.5 text-[#6b635a]">{other}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Beneficios exclusivos de la web: grande y visible */}
+        <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />
 
         {/* Promoción cerámico */}
         <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:pt-28">

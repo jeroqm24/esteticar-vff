@@ -7,6 +7,14 @@
 //  - fbc y fbp se envían sin cifrar; teléfono y nombre cifrados con SHA-256.
 //  - event_id estable por pedido: si se envía dos veces en 48 h, Meta conserva solo una.
 import crypto from 'crypto';
+import { SERVICES } from '../../src/lib/constants.js';
+
+/** IDs de servicio a partir del texto "Servicio A + Servicio B" (los mismos que usa la página). */
+export const contentIdsOf = (text) => {
+  const names = String(text || '').split('+').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const ids = names.map((n) => SERVICES.find((s) => s.name.toLowerCase() === n)?.id).filter(Boolean);
+  return [...new Set(ids)];
+};
 
 const PIXEL = process.env.META_PIXEL_ID;
 const TOKEN = process.env.META_CAPI_TOKEN;
@@ -74,6 +82,8 @@ export async function sendPurchase(appt, value, lead = null) {
       value: amount,
       content_name: appt.service,
       content_type: 'product',
+      content_ids: contentIdsOf(appt.service),
+      contents: contentIdsOf(appt.service).map((id) => ({ id, quantity: 1 })),
       order_id: appt.confirmation_code || String(appt.id),
     },
   };

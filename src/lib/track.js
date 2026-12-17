@@ -103,6 +103,10 @@ export function track(eventName, customData = {}, user = null) {
   if (typeof window === "undefined" || !ALLOWED.has(eventName)) return;
   const eventId = `${eventName}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
   const data = { currency: "COP", ...customData };
+  if (Array.isArray(data.content_ids) && data.content_ids.length) {
+    data.content_type = "product";
+    data.contents = data.content_ids.map((id) => ({ id, quantity: 1 }));
+  }
 
   if (typeof window.fbq === "function") {
     window.fbq("track", eventName, data, { eventID: eventId });

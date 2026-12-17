@@ -12,6 +12,7 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from './_lib/adminAuth.js';
+import { contentIdsOf } from './_lib/meta.js';
 
 const META_PIXEL_ID   = process.env.META_PIXEL_ID;
 const META_CAPI_TOKEN = process.env.META_CAPI_TOKEN;
@@ -119,6 +120,13 @@ async function handleWeb(req, res) {
   if (Number.isFinite(Number(cd.value)) && Number(cd.value) > 0) custom_data.value = Math.round(Number(cd.value));
   if (typeof cd.content_name === 'string') custom_data.content_name = cd.content_name.slice(0, 200);
   if (Number.isInteger(cd.num_items)) custom_data.num_items = cd.num_items;
+  // Identificadores del servicio: así Meta sabe qué servicio vende cada anuncio
+  const ids = Array.isArray(cd.content_ids) ? cd.content_ids.filter((x) => typeof x === 'string' && /^[a-z0-9-]{2,60}$/.test(x)).slice(0, 10) : [];
+  if (ids.length) {
+    custom_data.content_ids = ids;
+    custom_data.content_type = 'product';
+    custom_data.contents = ids.map((id) => ({ id, quantity: 1 }));
+  }
 
   const user_data = {
     client_ip_address: ip,       // sin cifrar (lo exige Meta)
@@ -198,7 +206,7 @@ async function handleAdmin(req, res) {
     event_id: `${isPurchase ? 'purchase' : 'schedule'}-${appt.id || appt.confirmationCode}`,
     action_source: isPurchase ? 'physical_store' : 'system_generated',
     user_data,
-    custom_data: { value: amount, currency: 'COP', content_name: appt.service, content_type: 'service' },
+    custom_data: { value: amount, currency: 'COP', content_name: appt.service, content_type: 'product', content_ids: contentIdsOf(appt.service), contents: contentIdsOf(appt.service).map((id) => ({ id, quantity: 1 })) },
   };
 
   // Guardar en la cita el valor cobrado y el origen (para el reporte de ventas por canal)
