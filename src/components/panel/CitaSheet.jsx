@@ -6,6 +6,7 @@ import {
   STAGES, STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
+import { DateField } from "./DatePicker";
 
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
 
@@ -294,6 +295,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
   }, [data.appts]);
   const suggestions = f.client_name.length >= 2 && isNew ? known.filter((c) => norm(c.name).includes(norm(f.client_name)) || last10(c.phone).includes(f.client_name.replace(/\D/g, "") || "~")).slice(0, 4) : [];
 
+  const dayCounts = useMemo(() => { const c = {}; for (const a of data.appts) if (a.iso && !a.cancelled && a.id !== appt?.id) c[a.iso] = (c[a.iso] || 0) + 1; return c; }, [data.appts, appt?.id]);
   const closed = f.date ? closedReason(cfg, f.date) : null;
   const open = closed ? null : cfg.open[weekday(f.date)];
   const hours = open ? Array.from({ length: open[1] - open[0] }, (_, i) => open[0] + i) : [];
@@ -376,7 +378,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Día" error={err.date}><input type="date" className={inputCls} value={f.date} onChange={set("date")} /></Field>
+          <Field label="Día" error={err.date}><DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today} cfg={cfg} counts={dayCounts} invalid={!!err.date} /></Field>
           <Field label="Puesto">
             <select className={inputCls} value={f.bay} onChange={set("bay")}>
               <option value="">Sin asignar</option>

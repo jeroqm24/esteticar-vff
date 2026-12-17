@@ -2,12 +2,14 @@ import React, { useMemo, useState } from "react";
 import { fmtDate, fmtHour, addDays, weekday } from "../../lib/agenda";
 import { cap, dayLabel, hourLabel, longDate, weekStart, stageOf, STAGE, NEXT_STAGE, NEXT_LABEL, PAY, isPickup, norm, last10, prettyPhone, money, priceOf, loadByHour, daySpans, closedReason, isBlocked } from "./lib";
 import { Btn, Icon, Chip, Card, Segmented, Empty } from "./ui";
+import { DatePopover } from "./DatePicker";
 
 const HOUR_PX = 64;
 
 export default function Agenda({ data, cfg, today, day, setDay, view, setView, onOpen, onNew, onAdvance }) {
   const appts = data.appts;
   const active = useMemo(() => appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado"), [appts]);
+  const counts = useMemo(() => { const c = {}; for (const a of active) if (a.iso) c[a.iso] = (c[a.iso] || 0) + 1; return c; }, [active]);
   const step = view === "semana" ? 7 : 1;
   const start = view === "semana" ? weekStart(day) : day;
 
@@ -28,10 +30,7 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
             <Btn v="white" s="iconSm" onClick={() => setDay(addDays(day, -step))} aria-label="Anterior"><Icon name="left" size={18} /></Btn>
             <Btn v={day === today ? "dark" : "white"} s="sm" onClick={() => setDay(today)}>Hoy</Btn>
             <Btn v="white" s="iconSm" onClick={() => setDay(addDays(day, step))} aria-label="Siguiente"><Icon name="right" size={18} /></Btn>
-            <label className="relative ml-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white ring-1 ring-[#141210]/10 hover:ring-[#141210]/25" title="Elegir fecha">
-              <Icon name="calendar" size={17} />
-              <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Elegir fecha" />
-            </label>
+            <div className="ml-1"><DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} /></div>
           </div>
         )}
         <Segmented value={view} onChange={setView} options={[["dia", "Día", "rows"], ["semana", "Semana", "grid"], ["lista", "Lista", "list"]]} />

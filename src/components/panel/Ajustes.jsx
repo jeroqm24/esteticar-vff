@@ -3,6 +3,7 @@ import { supabase } from "../../lib/supabase";
 import { fmtDate } from "../../lib/agenda";
 import { api, cap } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
+import { DateField } from "./DatePicker";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
@@ -31,7 +32,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
         <div className="space-y-3">
           <WhatsApp run={run} />
           <Horario cfg={cfg} run={run} />
-          <Cerrados />
+          <Cerrados cfg={cfg} today={data?.today} />
         </div>
         <div className="space-y-3">
           <Cuentas pagos={data.pagos || {}} run={run} />
@@ -114,7 +115,7 @@ function Horario({ cfg, run }) {
   );
 }
 
-function Cerrados() {
+function Cerrados({ cfg, today }) {
   const ui = useUI();
   const [list, setList] = useState(null);
   const [f, setF] = useState({ date: "", period: "full", reason: "" });
@@ -130,9 +131,9 @@ function Cerrados() {
     catch (e) { ui.toast(e.message, { tone: "error" }); }
   };
   return (
-    <Section title="Días cerrados" text="Festivos, vacaciones o mañanas ocupadas: la página no ofrecerá esas horas.">
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-        <input type="date" className={inputCls} value={f.date} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} aria-label="Fecha" />
+    <Section title="Días cerrados" text="Vacaciones, mantenimiento o una mañana ocupada: la página no ofrecerá esas horas. Domingos y festivos ya están cerrados solos.">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
+        <DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today || new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} cfg={cfg} placeholder="Elegir el día a bloquear" />
         <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="self-center" />
       </div>
       <input className={`${inputCls} mt-2`} placeholder="Motivo (opcional)" value={f.reason} onChange={(e) => setF((x) => ({ ...x, reason: e.target.value }))} />
