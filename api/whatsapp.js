@@ -5,6 +5,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import OpenAI, { toFile } from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
+import { toISODate } from '../src/lib/agenda.js';
 
 const VERIFY_TOKEN  = process.env.WHATSAPP_VERIFY_TOKEN;
 const WA_TOKEN      = process.env.WHATSAPP_TOKEN;
@@ -775,7 +777,7 @@ ${motoText}
 • Póliza de $5.000.000 COP activa mientras el vehículo está con nosotros.
 • Registro fotográfico 360° y código QR único por vehículo.
 • Cámaras HD 24/7 en el taller. Si el cliente quiere ver su vehículo por cámara, puede solicitarlo y el equipo le da acceso (no prometas un enlace automático; dile que lo pida y escálalo al equipo).
-• Tarjeta de fidelidad: cada servicio entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). La tarjeta la ve en su enlace de seguimiento y el equipo aplica el premio en el taller. Cuenta desde el 17 de diciembre de 2026.
+• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
 • Salón VIP: café de especialidad, Smart TV 65" con Netflix, WiFi 300Mbps.
 • Certificado digital de garantía al entregar.
 • Portafolio de trabajos: ${portfolioUrl}
@@ -1542,14 +1544,27 @@ export default async function handler(req, res) {
         if (codeMatch) {
           try {
             const { data: rsv } = await supabaseAdmin.from('appointments')
-              .select('client_name, service, date, traslado, address, payment_status, tracking_token, status')
+              .select('client_name, client_phone, service, date, traslado, address, payment_status, tracking_token, status')
               .eq('confirmation_code', codeMatch[0].toUpperCase()).maybeSingle();
             const name = String(rsv?.client_name || '').trim().split(/\s+/)[0] || '';
             const pickup = /recog/i.test(rsv?.traslado || '') && rsv?.address;
             let reply = null;
+            // Tarjeta de fidelidad (solo reservas por la página): cuántos sellos lleva
+            let cardLine = '';
+            try {
+              const p10 = phoneKey(rsv?.client_phone);
+              if (p10.length >= 7) {
+                const { data: mine } = await supabaseAdmin.from('appointments').select('client_phone, channel, stage, status, date, created_date, attribution').like('client_phone', `%${p10.slice(-7)}%`);
+                const c = loyaltyCard((mine || []).filter((x) => phoneKey(x.client_phone) === p10), (x) => toISODate(x.date, x.created_date));
+                cardLine = c.available > 0
+                  ? '\n\n🎁 Tu tarjeta de fidelidad está completa: tienes una Lavada Esencial gratis.'
+                  : `\n\n⭐ Tarjeta de fidelidad: llevas ${c.progress} de ${c.goal} sellos. Esta reserva suma uno cuando te entreguemos el vehículo. Con ${c.goal}, tu siguiente Lavada Esencial es gratis.`;
+              }
+            } catch (_) {}
             if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
               reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
-                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
+                + (rsv.tracking_token ? `\n\nSigue tu vehículo y mira tu tarjeta aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
+                + cardLine
                 + '\n\nSi necesitas algo más, escríbenos por aquí.';
             } else if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'por_revisar') {
               reply = `Hola ${name}, recibimos tu comprobante de la reserva ${codeMatch[0].toUpperCase()}. Lo estamos verificando y te confirmamos por aquí en unos minutos.`;

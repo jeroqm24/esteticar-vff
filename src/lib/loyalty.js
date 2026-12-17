@@ -1,6 +1,7 @@
 // Tarjeta de fidelidad Esteticar.
 // Reglas (definidas por el dueño):
-//  · Cada servicio ENTREGADO suma un sello (cualquier servicio).
+//  · Solo para reservas hechas en la PÁGINA WEB (channel 'web'): es el incentivo para reservar ahí.
+//  · Cada servicio reservado en la web y ENTREGADO suma un sello (cualquier servicio).
 //  · La tarjeta es por cliente (celular, últimos 10 dígitos).
 //  · Con 10 sellos, la siguiente visita trae una Lavada Esencial gratis
 //    (si pide otro servicio, se descuenta su valor).
@@ -18,6 +19,8 @@ export const LOYALTY = {
 export const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-10);
 
 const cancelled = (a) => /cancel/i.test(a?.status || "");
+/** ¿La cita se reservó en la página web? (solo esas suman sello) */
+export const isWebBooking = (a) => String(a?.channel || "").toLowerCase() === "web";
 /** ¿Esta cita usa el premio de la tarjeta? */
 export const isRedeemed = (a) => a?.attribution?.loyalty?.redeemed === true;
 
@@ -26,12 +29,14 @@ export const isRedeemed = (a) => a?.attribution?.loyalty?.redeemed === true;
  * isoOf(a) debe devolver la fecha AAAA-MM-DD de la cita.
  */
 export function loyaltyCard(appts, isoOf) {
-  let stamps = 0, used = 0;
+  let stamps = 0, used = 0, pending = 0;
   for (const a of appts || []) {
     if (cancelled(a)) continue;
     if (isRedeemed(a)) { used++; continue; } // la visita gratis no suma sello
     const iso = isoOf(a);
-    if (a.stage === "entregado" && iso && iso >= LOYALTY.start) stamps++;
+    if (!isWebBooking(a) || !iso || iso < LOYALTY.start) continue;
+    if (a.stage === "entregado") stamps++;
+    else pending++; // reservada en la web, suma cuando se entregue
   }
   const earned = Math.floor(stamps / LOYALTY.goal);
   const available = Math.max(0, earned - used);
@@ -41,6 +46,7 @@ export function loyaltyCard(appts, isoOf) {
     progress: stamps % LOYALTY.goal, // sellos en la tarjeta actual (0–9)
     available,                    // premios listos para usar
     used,                         // premios ya usados (o apartados en una cita)
+    pending,                      // reservas web aún sin entregar (sellos por llegar)
     reward: LOYALTY.reward,
     rewardValue: LOYALTY.rewardValue,
   };

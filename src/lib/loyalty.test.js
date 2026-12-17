@@ -3,7 +3,7 @@ import { loyaltyCard, loyaltyByPhone, LOYALTY } from "./loyalty";
 
 const iso = (a) => a.iso;
 let n = 0;
-const visit = (o = {}) => ({ id: ++n, client_phone: "3001234567", stage: "entregado", status: "confirmada", iso: "2026-12-20", ...o });
+const visit = (o = {}) => ({ id: ++n, client_phone: "3001234567", channel: "web", stage: "entregado", status: "confirmada", iso: "2026-12-20", ...o });
 const many = (k, o) => Array.from({ length: k }, () => visit(o));
 
 describe("tarjeta de fidelidad", () => {
@@ -14,6 +14,15 @@ describe("tarjeta de fidelidad", () => {
   it("solo suman servicios entregados", () => {
     const c = loyaltyCard([visit(), visit({ stage: "en_proceso" }), visit({ stage: "agendado" }), visit({ stage: "listo" })], iso);
     expect(c).toMatchObject({ stamps: 1, progress: 1 });
+  });
+
+  it("solo suman las reservas hechas en la página web", () => {
+    const c = loyaltyCard([visit(), visit({ channel: "whatsapp" }), visit({ channel: "manual" }), visit({ channel: null })], iso);
+    expect(c.stamps).toBe(1);
+  });
+
+  it("reservas web sin entregar quedan como sellos por llegar", () => {
+    expect(loyaltyCard([visit(), visit({ stage: "agendado" }), visit({ stage: "en_proceso" })], iso)).toMatchObject({ stamps: 1, pending: 2 });
   });
 
   it("las canceladas no suman", () => {

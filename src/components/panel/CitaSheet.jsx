@@ -3,11 +3,11 @@ import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, addDays, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
-  STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
+  inviteWeb, STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
 import { DateField } from "./DatePicker";
-import { LOYALTY, isRedeemed } from "../../lib/loyalty";
+import { LOYALTY, isRedeemed, isWebBooking } from "../../lib/loyalty";
 
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
 
@@ -277,9 +277,17 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
               <Btn v="gold" className="mt-2.5 w-full" disabled={busy} onClick={() => redeem(false)}>Aplicar en esta cita</Btn>
             </div>
           ) : (
-            <p className="mt-3 text-[13px] text-[#6b645b]">{a.loyalty.goal - a.loyalty.progress === 1 ? "Le falta 1 servicio" : `Le faltan ${a.loyalty.goal - a.loyalty.progress} servicios`} para la Lavada Esencial gratis. Cada servicio entregado suma un sello.</p>
+            <p className="mt-3 text-[13px] text-[#6b645b]">{a.loyalty.goal - a.loyalty.progress === 1 ? "Le falta 1 servicio" : `Le faltan ${a.loyalty.goal - a.loyalty.progress} servicios`} para la Lavada Esencial gratis.</p>
           )}
-          {stage === "entregado" && (
+          {isWebBooking(a) ? (
+            <p className="mt-2 text-[12.5px] text-[#8a8278]">{stage === "entregado" || redeemed ? "Reservada por la página." : "Reservada por la página: suma un sello al marcarla como entregada."}</p>
+          ) : (
+            <div className="mt-3 rounded-2xl bg-[#F7F5F0] p-3">
+              <p className="text-[13px] text-[#4a443d]">Esta cita <strong>no suma sello</strong> porque no se reservó por la página.</p>
+              <Btn v="soft" s="sm" className="mt-2" onClick={() => openWA(a.client_phone, inviteWeb(a.client_name, a.loyalty))}><Icon name="chat" size={15} />Invitarlo a reservar por la página</Btn>
+            </div>
+          )}
+          {stage === "entregado" && isWebBooking(a) && (
             <Btn v="soft" className="mt-3 w-full" onClick={sendCard}><Icon name="chat" size={17} />Enviarle su tarjeta por WhatsApp</Btn>
           )}
         </section>

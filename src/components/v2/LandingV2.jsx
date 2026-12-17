@@ -17,8 +17,9 @@ const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Este
 const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
 
 // Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
-const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Carrera+27+%2348-26+Manizales";
+const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Manizales+Carrera+27+%2348-26";
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
+const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
 
 const HERO_PERKS = [
@@ -31,8 +32,8 @@ const HERO_PERKS = [
 const WEB_VS = [
   ["Recogida y entrega", "Gratis", "$9.000"],
   ["Recubrimiento cerámico", `Desde ${fmt(CERAMIC_PROMO.now)}`, `Desde ${fmt(CERAMIC_PROMO.before)}`],
+  ["Tarjeta de fidelidad", "Con 10 servicios, lavada gratis", "No aplica"],
   ["Día y hora", "Los eliges tú, con cupos reales", "Hay que preguntar"],
-  ["Garantía escrita hasta $5.000.000", "Incluida", "Incluida"],
 ];
 
 const ANNOUNCEMENTS = [
@@ -42,12 +43,9 @@ const ANNOUNCEMENTS = [
 ];
 
 const FAQS = [
-  ["¿Dónde quedan?", "Carrera 27 #48-26, Manizales. En Waze o Google Maps aparecemos como “Esteticar Manizales”."],
-  ["¿Cuánto cuesta el recubrimiento cerámico?", `Reservando por esta página tiene 50 % de descuento: desde ${fmt(CERAMIC_PROMO.now)} (precio regular desde ${fmt(CERAMIC_PROMO.before)}). El valor final depende del tipo y tamaño del vehículo y te lo confirmamos en la cotización.`],
+  ["¿Cómo separo mi cupo?", "Eliges el servicio, el día y la hora, y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
+  ["¿Cómo funciona la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello cuando te entregamos el vehículo. Con 10 sellos, tu siguiente Lavada Esencial es gratis. La ves al reservar y en tu enlace de seguimiento, sin registrarte."],
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
-  ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis."],
-  ["¿Cómo pago la reserva por la web?", "Al reservar transfieres solo el 10 % del servicio por Nequi o Bre-B y subes la foto del comprobante. Lo revisamos, te confirmamos el día por WhatsApp y el resto lo pagas al recibir tu vehículo."],
-  ["¿Cómo puedo pagar?", "Con Nequi, Daviplata, Bre-B o tarjeta débito o crédito. Para separar tu cupo pagas solo el 10 % por Nequi o Bre-B desde esta página."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
 ];
 
@@ -177,7 +175,6 @@ export default function LandingV2() {
 
   const changeVehicle = (v) => { setVehicle(v); setCart([]); };
 
-  const svc = (id) => SERVICES.find((s) => s.id === id);
   const navLinks = [["Precios", "#precios"], ["Cerámico −50 %", "#ceramico"], ["Resultados", "#resultados"], ["Garantía", "#garantia"], ["Ubicación", "#ubicacion"]];
 
   return (
@@ -251,10 +248,6 @@ export default function LandingV2() {
                 Reservar ahora <I.arrow />
               </a>
               <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
-            </div>
-            <div className="mt-7">
-              <p className="mb-2.5 text-[14px] font-semibold text-[#6b635a]">Pagas con</p>
-              <PaymentLogos />
             </div>
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
               <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
@@ -341,62 +334,11 @@ export default function LandingV2() {
 
         {/* Lo más pedido: composición asimétrica */}
         <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <H2>Lo que más nos piden</H2>
-            <p className="max-w-sm text-[15px] text-[#5a534b]">Precios para carro. En camioneta, +$10.000 en lavados y tratamientos.</p>
-          </div>
-          <div className="mt-10 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-            {(() => {
-              const s = svc("tratamiento-3en1-maquina");
-              return (
-                <article className="flex flex-col rounded-[22px] bg-[#141210] p-7 text-white sm:p-10">
-                  <p className="text-[14px] font-semibold text-[#D4A017]">El más completo en un día</p>
-                  <h3 className="mt-2 font-heading text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[34px]">Tratamiento 3 en 1 a máquina</h3>
-                  <p className="mt-4 font-heading text-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">$350.000</p>
-                  <p className="mt-2 text-[14px] text-white/60">5 a 6 horas · listo el mismo día</p>
-                  <ul className="mt-7 grid gap-3 text-[15px] sm:grid-cols-2">
-                    {["Descontaminación con arcilla", "Corrección con pulidora orbital", "Quita swirls y micro-rayones", "Sellado protector final"].map((b) => (
-                      <li key={b} className="flex gap-2.5"><I.check className="mt-0.5 shrink-0 text-[#D4A017]" />{b}</li>
-                    ))}
-                  </ul>
-                  <div className="mt-auto pt-9">
-                    <button onClick={() => add(s, { open: true })} className={`h-14 w-full px-7 text-[16px] sm:w-auto ${btnGold}`}>
-                      {inCart(s.id) ? "Agregado · Reservar" : "Reservar"} <I.arrow />
-                    </button>
-                  </div>
-                </article>
-              );
-            })()}
-            <div className="grid gap-4">
-              {[
-                ["lavada-esencial-carro", "Lavada Esencial", "$49.000", "2 a 2,5 horas", "Lavado a dos baldes, secado con microfibra, rines y aspirada completa."],
-                ["mantenimiento-interior-cojineria", "Interior: cojinería", "$290.000", "2 días", "Lavado de sillas y techo, limpieza y aspirada de carteras."],
-              ].map(([id, name, price, time, desc]) => {
-                const s = svc(id);
-                return (
-                  <article key={id} className="flex flex-col rounded-[18px] bg-white p-6 ring-1 ring-[#141210]/[0.07] sm:p-7">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <h3 className="font-heading text-[21px] font-bold tracking-[-0.01em] text-[#141210]">{name}</h3>
-                      <p className="font-heading text-[24px] font-extrabold tabular-nums text-[#141210]">{price}</p>
-                    </div>
-                    <p className="mt-1 text-[14px] text-[#6b635a]">{time}</p>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[#4a443d]">{desc}</p>
-                    <button onClick={() => add(s, { open: true })}
-                      className={`mt-5 h-12 self-start rounded-full px-5 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:bg-[#141210] hover:text-white ${press}`}>
-                      {inCart(id) ? "Agregado · Reservar" : "Reservar"}
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Catálogo completo */}
-          <div className="mt-16">
+          {/* Catálogo completo */}          <div>
             <div className="flex flex-col gap-5 border-b border-[#141210]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210]">Todos los servicios</h3>
-                <p className="mt-1 text-[15px] text-[#5a534b]">Agrega uno o varios y agenda en un solo paso.</p>
+                <H2>Servicios y precios</H2>
+                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios y agenda en un solo paso. En camioneta, +$10.000 en lavados y tratamientos.</p>
               </div>
               <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-[#E6E1D7] p-1">
                 {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
@@ -408,7 +350,7 @@ export default function LandingV2() {
               </div>
             </div>
             <ul className="divide-y divide-[#141210]/[0.08]">
-              {(showAll ? catalog : catalog.slice(0, 6)).map((s) => {
+              {(showAll ? catalog : catalog.slice(0, 5)).map((s) => {
                 const added = inCart(s.id);
                 const ceramic = isCeramic(s);
                 return (
@@ -416,6 +358,7 @@ export default function LandingV2() {
                     <div className="min-w-0 flex-1">
                       <p className="text-[16px] font-semibold leading-snug text-[#141210]">
                         {s.name}
+                        {POPULAR.includes(s.id) && <span className="ml-2 rounded-[4px] bg-[#141210] px-1.5 py-0.5 align-middle text-[11px] font-bold text-[#D4A017]">Más pedido</span>}
                         {ceramic && <span className="ml-2 rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 align-middle text-[12px] font-bold text-[#141210]">−50 % web</span>}
                       </p>
                       <p className="mt-1 line-clamp-2 max-w-2xl text-[14px] leading-relaxed text-[#5a534b]">{s.description}</p>
@@ -442,7 +385,7 @@ export default function LandingV2() {
                 );
               })}
             </ul>
-            {catalog.length > 6 && (
+            {catalog.length > 5 && (
               <button onClick={() => setShowAll((v) => !v)}
                 className={`mt-2 h-12 w-full rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/15 hover:ring-[#141210]/40 ${press}`}>
                 {showAll ? "Ver menos" : `Ver los ${catalog.length} servicios`}
@@ -464,17 +407,17 @@ export default function LandingV2() {
                 Más trabajos en Instagram
               </a>
             </div>
-            <div className="mt-10 grid gap-x-5 gap-y-9 md:grid-cols-2">
+            <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5">
               {[
                 ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1", "Tratamiento 3 en 1 a máquina", true],
                 ["/antes-1.webp", "/despues-1.webp", "BMW X7", "Recubrimiento cerámico"],
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
               ].map(([b, a, car, service, featured]) => (
-                <figure key={car} className={featured ? "md:col-span-2" : ""}>
+                <figure key={car} className={featured ? "col-span-2" : ""}>
                   <BeforeAfter before={b} after={a} alt={car}
-                    className={`rounded-[18px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)] ${featured ? "aspect-[4/3] md:aspect-[21/9]" : "aspect-[4/3]"}`} />
-                  <figcaption className="mt-3 flex flex-col gap-0.5 border-b border-[#141210]/10 pb-3 text-[15px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                    <strong className="font-heading text-[17px] font-bold tracking-[-0.01em] text-[#141210]">{car}</strong>
+                    className={`rounded-[16px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)] ${featured ? "aspect-[4/3] md:aspect-[21/9]" : "aspect-square sm:aspect-[4/3]"}`} />
+                  <figcaption className="mt-2.5 flex flex-col gap-0.5 text-[13px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:text-[15px]">
+                    <strong className="font-heading text-[15px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
                     <span className="text-[#6b635a] sm:text-right">{service}</span>
                   </figcaption>
                 </figure>
@@ -493,7 +436,7 @@ export default function LandingV2() {
               <ol className="mt-10 space-y-6">
                 {[
                   ["Garantía escrita", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
-                  ["Fotos al ingresar", "Registramos el estado de tu vehículo antes de empezar cualquier trabajo."],
+                  ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
                   ["Productos de alta gama", "Químicos profesionales importados de Estados Unidos, seguros para tu pintura."],
                 ].map(([t, d], i) => (
                   <li key={t} className="grid grid-cols-[2.5rem_1fr] gap-3">
@@ -547,24 +490,28 @@ export default function LandingV2() {
         {/* Preguntas frecuentes: todo visible, dos columnas */}
         <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
           <H2>Preguntas frecuentes</H2>
-          <dl className="mt-10 grid gap-x-14 gap-y-9 md:grid-cols-2">
+          <div className="mt-8 max-w-3xl divide-y divide-[#141210]/10 border-y border-[#141210]/10">
             {FAQS.map(([q, a]) => (
-              <div key={q}>
-                <dt className="text-[17px] font-semibold text-[#141210]">{q}</dt>
-                <dd className="mt-2 text-[15px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">{a}</dd>
-              </div>
+              <details key={q} className="group py-1">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[#141210] [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141210]/[0.06] transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
+                </summary>
+                <p className="pb-5 pr-10 text-[15px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">{a}</p>
+              </details>
             ))}
-          </dl>
+          </div>
         </section>
 
         {/* Ubicación */}
         <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-20 lg:py-24">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
             <div>
-              <H2><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
+              <p className="text-[14px] font-semibold text-[#8a650a]">Te esperamos</p>
+              <H2 className="mt-3"><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
+              <p className="mt-3 text-[16px] text-[#5a534b]">Cerca al Hospital Universitario de Caldas. O no vengas: pasamos por tu vehículo gratis.</p>
               <dl className="mt-8 space-y-5 text-[16px]">
                 <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
-                <div><dt className="font-semibold text-[#141210]">Recogida y entrega</dt><dd className="mt-0.5 text-[#5a534b]">Gratis reservando por esta página.</dd></div>
                 <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
                   <dd className="mt-3"><PaymentLogos /></dd>
                 </div>
@@ -577,7 +524,7 @@ export default function LandingV2() {
             </div>
             <div className="overflow-hidden rounded-[18px] ring-1 ring-[#141210]/10">
               <iframe title="Mapa de Esteticar en Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps?q=Carrera+27+%2348-26+Manizales&output=embed"
+                src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
                 className="h-[360px] w-full lg:h-full lg:min-h-[440px]" />
             </div>
           </div>

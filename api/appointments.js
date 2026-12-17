@@ -162,7 +162,7 @@ const handleAvailability = async (req, res) => {
 };
 
 // ─── Tarjeta de fidelidad: se calcula siempre de las citas, nunca se guarda un contador ──
-const LOY_FIELDS = 'id, client_phone, stage, status, date, created_date, attribution';
+const LOY_FIELDS = 'id, client_phone, channel, stage, status, date, created_date, attribution';
 const isoOfAppt = (a) => toISODate(a.date, a.created_date);
 const apptsOfPhone = async (phone) => {
   const p10 = phoneKey(phone);
@@ -377,7 +377,9 @@ const handlePublicBooking = async (req, res) => {
     const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
     await notifyManualBooking({ ...inserted, deposit_amount: deposit, receipt_path: receipt, address: needsAddress ? (str(b.address, 200) || null) : null }, drivers);
   } catch (_) {}
-  return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue });
+  // Tarjeta de fidelidad: el cliente la ve apenas reserva (esta reserva cuenta como sello por llegar)
+  const loyalty = await cardOfPhone(phone).catch(() => null);
+  return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue, loyalty });
 };
 
 const whenText = (a) => {

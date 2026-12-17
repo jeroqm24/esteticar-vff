@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { fmtDate } from "../../lib/agenda";
-import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL } from "./lib";
+import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL, openWA, inviteWeb } from "./lib";
+
 import { Btn, Icon, Card, Avatar, Sheet, Empty, Skeleton, Segmented, useUI } from "./ui";
 import LoyaltyCard from "../v2/LoyaltyCard";
 
@@ -19,6 +20,11 @@ export default function Clientes({ data, onOpen, onNew, reload }) {
     const out = list.filter((c) => !n || norm(`${c.name} ${c.placas.join(" ")}`).includes(n) || (d.length >= 3 && c.phone.includes(d)));
     if (sort === "valor") out.sort((a, b) => b.spent - a.spent);
     if (sort === "visitas") out.sort((a, b) => b.visits - a.visits);
+    if (sort === "tarjeta") {
+      // Solo quienes tienen tarjeta (reservaron por la web): primero los que tienen premio y los más cerca de ganarlo
+      const score = (c) => (c.loyalty?.available || 0) * 100 + (c.loyalty?.progress || 0) * 2 + (c.loyalty?.pending ? 1 : 0);
+      return out.filter((c) => c.loyalty && (c.loyalty.stamps || c.loyalty.pending || c.loyalty.used)).sort((a, b) => score(b) - score(a));
+    }
     return out;
   }, [list, q, sort]);
 
@@ -47,13 +53,13 @@ export default function Clientes({ data, onOpen, onNew, reload }) {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, celular o placa"
             className="h-11 w-full rounded-full border border-[#141210]/10 bg-white pl-10 pr-4 text-[15px] outline-none focus:border-[#D4A017] focus:ring-4 focus:ring-[#D4A017]/15" />
         </label>
-        <Segmented value={sort} onChange={setSort} options={[["recientes", "Recientes"], ["visitas", "Más visitas"], ["valor", "Más compran"]]} />
+        <Segmented className="max-w-full self-start overflow-x-auto [scrollbar-width:none]" value={sort} onChange={setSort} options={[["recientes", "Recientes"], ["tarjeta", "Con tarjeta"], ["visitas", "Más visitas"], ["valor", "Más compran"]]} />
       </div>
 
       {!list ? (
         <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[68px]" />)}</div>
       ) : !shown.length ? (
-        <Empty icon="users" title={q ? "No encontramos a nadie" : "Aún no hay clientes"} text={q ? "Prueba con otra parte del nombre o el celular." : undefined} />
+        <Empty icon="users" title={q ? "No encontramos a nadie" : sort === "tarjeta" ? "Aún nadie tiene tarjeta" : "Aún no hay clientes"} text={q ? "Prueba con otra parte del nombre o el celular." : sort === "tarjeta" ? "La tarjeta empieza con la primera reserva hecha en la página. Invita a tus clientes desde su ficha." : undefined} />
       ) : (
         <Card className="divide-y divide-[#141210]/[0.06] overflow-hidden">
           {shown.slice(0, 300).map((c) => (
@@ -100,7 +106,10 @@ function ClientSheet({ c, data, onClose, onOpen, onNew, onDelete }) {
           <div key={k} className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#141210]/[0.07]"><dt className="text-[12px] text-[#8a8278]">{k}</dt><dd className="mt-0.5 truncate font-heading text-[17px] font-extrabold text-[#141210]">{v}</dd></div>
         ))}
       </dl>
-      {c.loyalty && <LoyaltyCard card={c.loyalty} name={(c.name || "").split(" ")[0]} className="mt-4" />}
+      {c.loyalty && <LoyaltyCard card={c.loyalty} coming={c.loyalty.pending} name={(c.name || "").split(" ")[0]} className="mt-4" />}
+      <Btn v="soft" className="mt-3 w-full" onClick={() => openWA(c.phone, inviteWeb(c.name, c.loyalty))}>
+        <Icon name="chat" size={17} />{c.loyalty?.available > 0 ? "Avisarle que tiene lavada gratis" : c.loyalty?.stamps || c.loyalty?.pending ? "Recordarle su tarjeta" : "Invitarlo a reservar por la página"}
+      </Btn>
       {c.placas.length > 0 && <p className="mt-3 text-[14px] text-[#6b645b]">Placas: <strong className="text-[#141210]">{c.placas.join(", ")}</strong></p>}
       <h3 className="mb-2 mt-5 text-[13px] font-semibold text-[#4a443d]">Historial</h3>
       {visits.length ? (

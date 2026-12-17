@@ -361,7 +361,7 @@ Si es camioneta, en el bloque escribe: VEHICULO: Camioneta
 • Póliza de $5.000.000 COP activa mientras el vehículo está con nosotros.
 • Registro fotográfico 360° y código QR único.
 • Cámaras HD 24/7 en el taller. Si el cliente quiere ver su vehículo por cámara, puede solicitarlo y el equipo le da acceso (no prometas un enlace automático; dile que lo pida y escálalo al equipo).
-• Tarjeta de fidelidad: cada servicio entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). La tarjeta la ve en su enlace de seguimiento y el equipo aplica el premio en el taller. Cuenta desde el 17 de diciembre de 2026.
+• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
 • Salón VIP: café de especialidad, Smart TV 65" Netflix, WiFi 300Mbps.
 • Portafolio: ${portfolioUrl}
 
