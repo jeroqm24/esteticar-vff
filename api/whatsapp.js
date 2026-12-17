@@ -1546,9 +1546,15 @@ export default async function handler(req, res) {
             const name = String(rsv?.client_name || '').trim().split(/\s+/)[0] || '';
             const pickup = /recog/i.test(rsv?.traslado || '') && rsv?.address;
             let reply = null;
+            let hasCams = false;
+            try {
+              const { data: ag } = await supabaseAdmin.from('bot_config').select('value').eq('key', 'agenda').maybeSingle();
+              const v = typeof ag?.value === 'string' ? JSON.parse(ag.value) : ag?.value;
+              hasCams = Object.values(v?.cameras || {}).some(Boolean);
+            } catch (_) {}
             if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
               reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
-                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
+                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí${hasCams ? ' (cuando lo estemos trabajando, ahí lo ves en vivo por cámara)' : ''}: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
                 + '\n\nSi necesitas algo más, escríbenos por aquí.';
             } else if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'por_revisar') {
               reply = `Hola ${name}, recibimos tu comprobante de la reserva ${codeMatch[0].toUpperCase()}. Lo estamos verificando y te confirmamos por aquí en unos minutos.`;

@@ -251,6 +251,9 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   <a href={waReceipt} target="_blank" rel="noopener noreferrer"
                     className="mb-3 block text-center text-[14px] font-semibold text-[#14804a] underline underline-offset-4">¿Prefieres? Envía el comprobante por WhatsApp</a>
                 )}
+                {step === 2 && (
+                  <p className="mb-3 text-center text-[12px] leading-snug text-neutral-500">Al reservar aceptas el tratamiento de tus datos para gestionar tu cita, según nuestra <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">política de privacidad</a>.</p>
+                )}
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                 <div className="flex gap-3">
                   {step === 2 && (

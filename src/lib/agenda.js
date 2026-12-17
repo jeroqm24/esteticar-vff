@@ -26,6 +26,15 @@ export function parseAgenda(raw) {
   return cfg;
 }
 
+/** Enlace de cámara listo para mostrar en la página: YouTube (en vivo o video) → reproductor insertado. */
+export function cameraEmbed(url) {
+  const u = String(url || "").trim();
+  if (!/^https:\/\//i.test(u)) return null;
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&playsinline=1&rel=0`;
+  return u;
+}
+
 // ─── Fechas ────────────────────────────────────────────────────────
 const pad = (n) => String(n).padStart(2, "0");
 export const addDays = (date, n) => {

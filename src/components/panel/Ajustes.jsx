@@ -36,6 +36,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
         </div>
         <div className="space-y-3">
           <Cuentas pagos={data.pagos || {}} run={run} />
+          <Camaras cfg={cfg} run={run} />
           <Equipo email={email} />
           <Section title="Cuenta">
             <div className="space-y-2">
@@ -163,6 +164,31 @@ function Cerrados({ cfg, today }) {
           ))}
         </ul>
       )}
+    </Section>
+  );
+}
+
+function Camaras({ cfg, run }) {
+  const bays = Array.from({ length: cfg.bays }, (_, i) => `Puesto ${i + 1}`);
+  const [cams, setCams] = useState(() => ({ ...(cfg.cameras || {}) }));
+  const bad = (u) => !!u && !/^https:\/\//i.test(u.trim());
+  const anyBad = bays.some((b) => bad(cams[b]));
+  const save = () => {
+    const clean = {};
+    for (const b of bays) if (cams[b]?.trim()) clean[b] = cams[b].trim();
+    return api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, cameras: clean }) });
+  };
+  return (
+    <Section title="Cámaras en vivo" text="El cliente ve la cámara de su puesto en su página “Mi carro”, sin registrarse, solo mientras su vehículo está recibido o en proceso.">
+      <div className="space-y-3">
+        {bays.map((b) => (
+          <Field key={b} label={b} error={bad(cams[b]) ? "El enlace debe empezar por https://" : null}>
+            <input className={inputCls} inputMode="url" placeholder="https://www.youtube.com/live/…" value={cams[b] || ""} onChange={(e) => setCams((c) => ({ ...c, [b]: e.target.value }))} />
+          </Field>
+        ))}
+      </div>
+      <p className="mt-3 text-[12px] leading-relaxed text-[#8a8278]">Sirve un en vivo de YouTube “no listado” o cualquier enlace que se pueda mostrar dentro de una página. Para que el cliente vea su cámara, la cita debe tener asignado el puesto.</p>
+      <Btn v="dark" className="mt-4 w-full" disabled={anyBad} onClick={() => run(save, "Cámaras guardadas")}>Guardar cámaras</Btn>
     </Section>
   );
 }

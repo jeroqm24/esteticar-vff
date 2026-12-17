@@ -609,10 +609,11 @@ export default function LandingV2() {
       <footer className="bg-[#141210] px-4 pb-28 text-[14px] text-white/55 sm:px-6 sm:pb-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Esteticar Manizales · {BRAND.address}</p>
-          <div className="flex gap-5">
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
             <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
             <a href={BRAND.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
             <a href="/portafolio" className="hover:text-white">Portafolio</a>
+            <a href="/privacidad" className="hover:text-white">Privacidad</a>
           </div>
         </div>
       </footer>
