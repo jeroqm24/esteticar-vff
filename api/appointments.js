@@ -326,6 +326,33 @@ const handlePublicBooking = async (req, res) => {
   return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue });
 };
 
+// Comprobante después de reservar (como un pedido "esperando comprobante"): el cliente lo adjunta
+// con el código de su reserva y su celular. Se puede hacer al momento o más tarde.
+const handleAttachReceipt = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const b = req.body || {};
+  const code = String(b.code || '').trim().toUpperCase().slice(0, 20);
+  const digits = String(b.phone || '').replace(/\D/g, '').slice(-10);
+  const path = String(b.receipt_path || '').slice(0, 120);
+  if (!code || digits.length < 7 || !RECEIPT_RE.test(path)) return res.status(400).json({ error: 'Faltan datos del comprobante' });
+  const { data: appt } = await supabaseAdmin.from('appointments').select('*').eq('confirmation_code', code).maybeSingle();
+  if (!appt || String(appt.client_phone || '').replace(/\D/g, '').slice(-10) !== digits) return res.status(404).json({ error: 'No encontramos tu reserva' });
+  const { error } = await supabaseAdmin.from('appointments').update({ receipt_path: path, payment_status: 'por_revisar' }).eq('id', appt.id);
+  if (error) {
+    console.error('[attach-receipt]', error.message);
+    return res.status(500).json({ error: 'No pudimos guardar el comprobante' });
+  }
+  if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
+    try {
+      await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: `🧾 Comprobante recibido · ${appt.client_name || ''} · ${appt.service || ''}\nRevísalo en ${process.env.SITE_URL || 'https://www.esteticarmanizales.com'}/hoy` }),
+      });
+    } catch (_) {}
+  }
+  return res.status(200).json({ ok: true });
+};
+
 // ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
 const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution';
 const handleHoy = async (req, res) => {
@@ -438,6 +465,7 @@ export default async function handler(req, res) {
   if (req.query.action === 'track') return handleTrack(req, res);
   if (req.query.action === 'payment-info' && req.method === 'GET') return handlePaymentInfo(req, res);
   if (req.query.action === 'receipt-url') return handleReceiptUrl(req, res);
+  if (req.query.action === 'attach-receipt') return handleAttachReceipt(req, res);
 
   const admin = await requireAdmin(req, res, supabaseAdmin);
   if (!admin) return;

@@ -96,6 +96,7 @@ function Board({ email }) {
   const { today, appts } = data;
   const pending = appts.filter((a) => a.payment_status === "por_revisar");
   const active = appts.filter((a) => a.payment_status !== "por_revisar");
+  const waiting = active.filter((a) => a.payment_status === "pendiente" && a.deposit_amount && a.iso >= today);
   const stageOf = (a) => a.stage || "agendado";
   const inShop = active.filter((a) => ["recibido", "en_proceso", "listo"].includes(stageOf(a)));
   const todayList = active.filter((a) => a.iso === today && stageOf(a) === "agendado");
@@ -126,6 +127,22 @@ function Board({ email }) {
       {pending.length > 0 && (
         <Section title="Pagos por revisar">
           {pending.map((a) => <PaymentCard key={a.id} a={a} onDone={load} />)}
+        </Section>
+      )}
+
+      {waiting.length > 0 && (
+        <Section title="Esperando comprobante">
+          {waiting.map((a) => (
+            <div key={a.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 pl-4 ring-1 ring-black/[0.06]">
+              <button onClick={() => edit(a)} className="min-w-0 flex-1 text-left">
+                <p className="truncate text-[15px] font-semibold">{a.client_name}</p>
+                <p className="truncate text-[13px] text-neutral-500">{a.service} · {when(a)}</p>
+                <p className="text-[12px] text-neutral-500">Anticipo {money(a.deposit_amount)}</p>
+              </button>
+              <button onClick={() => openWA(a.client_phone, `Hola ${first(a.client_name)}, vimos tu reserva en Esteticar para el ${when(a)}. Para confirmarla nos falta el comprobante del anticipo de ${money(a.deposit_amount)}. ¿Nos lo envías por aquí?`)}
+                className="h-11 shrink-0 rounded-full border border-[#1FAF55] px-4 text-[14px] font-semibold text-[#14804a]">Pedirlo</button>
+            </div>
+          ))}
         </Section>
       )}
 
