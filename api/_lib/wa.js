@@ -43,8 +43,32 @@ async function getWabaId(stored) {
     const scopes = j.data?.granular_scopes || [];
     const pick = (name) => scopes.find((s) => s.scope === name)?.target_ids?.[0];
     wabaCache = pick('whatsapp_business_management') || pick('whatsapp_business_messaging') || null;
-  } catch (_) { /* sin WABA: no se pueden crear plantillas */ }
+  } catch (_) { /* sigue con el otro método */ }
+  if (!wabaCache) wabaCache = await findWabaByBusiness().catch(() => null);
   return wabaCache;
+}
+
+// Docs Meta: GET /{user-id}/businesses y GET /{business-id}/owned_whatsapp_business_accounts
+// (y client_whatsapp_business_accounts). Si hay varias cuentas, se elige la que tiene nuestro número.
+async function findWabaByBusiness() {
+  if (!WA_TOKEN) return null;
+  const get = async (path) => {
+    const r = await fetch(`${GRAPH}/${path}`, { headers: { Authorization: `Bearer ${WA_TOKEN}` } });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j.data || [] : [];
+  };
+  const wabas = [];
+  for (const b of await get('me/businesses?fields=id&limit=50')) {
+    for (const edge of ['owned_whatsapp_business_accounts', 'client_whatsapp_business_accounts']) {
+      for (const w of await get(`${b.id}/${edge}?fields=id&limit=50`)) if (!wabas.includes(w.id)) wabas.push(w.id);
+    }
+  }
+  if (wabas.length <= 1 || !PHONE_ID) return wabas[0] || null;
+  for (const w of wabas) {
+    const phones = await get(`${w}/phone_numbers?fields=id&limit=50`);
+    if (phones.some((p) => String(p.id) === String(PHONE_ID))) return w;
+  }
+  return wabas[0];
 }
 
 /** Comprueba que un ID de cuenta de WhatsApp Business sirve con nuestra llave. */

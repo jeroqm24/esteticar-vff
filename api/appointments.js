@@ -699,8 +699,12 @@ export default async function handler(req, res) {
     }
     const { data: row } = await supabaseAdmin.from('bot_config').select('value').eq('key', WABA_KEY).maybeSingle();
     const stored = row?.value ? String(row.value).replace(/\D/g, '') : null;
-    if (req.method === 'POST') return res.status(200).json(await ensureTemplates(stored));
-    return res.status(200).json(await templateStatus(stored));
+    const out = req.method === 'POST' ? await ensureTemplates(stored) : await templateStatus(stored);
+    // Si la app encontró la cuenta sola, se guarda para no buscarla otra vez
+    if (!stored && out.waba && !process.env.WHATSAPP_WABA_ID) {
+      await supabaseAdmin.from('bot_config').upsert({ key: WABA_KEY, value: String(out.waba) }, { onConflict: 'key' });
+    }
+    return res.status(200).json(out);
   }
 
   // GET: listar citas (con filtro de status opcional)
