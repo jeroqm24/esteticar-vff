@@ -361,7 +361,7 @@ export default function LandingV2() {
 
         {/* Garantía sobre foto real del taller */}
         <section id="garantia" className="relative scroll-mt-20 overflow-hidden text-white">
-          <img src="https://images.unsplash.com/photo-1632823469850-2f77dd9c7f93?w=1600&q=70&auto=format&fit=crop" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover object-[70%_center]" />
+          <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1800&q=70&auto=format&fit=crop" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full -scale-x-100 object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#141210]/90 via-[#141210]/75 to-[#141210]/40" />
           <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
             <div className="max-w-2xl">
