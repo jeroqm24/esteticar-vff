@@ -100,14 +100,19 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
     onClose();
   };
 
-  const remove = () => {
-    // Eliminar se puede deshacer durante unos segundos
+  const remove = async () => {
+    // Se borra de una vez en la base de datos (agenda, pagos, clientes y ventas quedan al día). Si solo quieres liberar la hora, usa Cancelar.
+    const ok = await ui.confirm({ title: "¿Eliminar esta cita?", text: "Se borra para siempre, junto con su comprobante, y deja de contar en Ventas. Si solo quieres liberar la hora, mejor cancélala.", confirm: "Eliminar", cancel: "No", danger: true });
+    if (!ok) return;
     hide(a.id, true);
     onClose();
-    ui.withUndo(`Cita de ${firstName(a.client_name) || "cliente"} eliminada`, async () => {
-      try { await api("/api/appointments", { method: "DELETE", body: JSON.stringify({ id: a.id }) }); onChanged(); }
-      catch (e) { hide(a.id, false); ui.toast("No se pudo eliminar: " + e.message, { tone: "error" }); }
-    }, { onUndo: () => hide(a.id, false) });
+    try {
+      await api("/api/appointments", { method: "DELETE", body: JSON.stringify({ id: a.id }) });
+      ui.toast(`Cita de ${firstName(a.client_name) || "cliente"} eliminada`);
+    } catch (e) {
+      if (!/ya no existe/i.test(e.message)) { hide(a.id, false); ui.toast("No se pudo eliminar: " + e.message, { tone: "error" }); }
+    }
+    onChanged();
   };
 
   const approve = async (ok) => { setBusy(true); try { if (await decidePayment(a, ok, ui)) onChanged(); } catch (e) { ui.toast(e.message, { tone: "error" }); } setBusy(false); };

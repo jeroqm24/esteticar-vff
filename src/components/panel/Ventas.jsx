@@ -1,16 +1,23 @@
 import React, { useState } from "react";
 import { fmtDate } from "../../lib/agenda";
 import { money, shortMoney, cap } from "./lib";
-import { Card, Segmented } from "./ui";
+import { Card, Segmented, Sheet, Empty, Icon } from "./ui";
+import { CitaRow } from "./Agenda";
 
 const GOLD = "#D4A017";
 
-export default function Ventas({ data }) {
+export default function Ventas({ data, today, onOpen }) {
   const [range, setRange] = useState("d30");
+  const [detail, setDetail] = useState(null); // { title, ids }
   const st = data.stats || {};
   const s = st[range] || {};
   const origen = s.origen || [];
   const maxIng = Math.max(1, ...origen.map((o) => o.ingresos));
+  const ids = s.ids || {};
+  const periodo = range === "hoy" ? "hoy" : range === "d7" ? "últimos 7 días" : "últimos 30 días";
+  const show = (title, key) => setDetail({ title, ids: ids[key] || [] });
+  const byId = new Map(data.appts.map((a) => [a.id, a]));
+  const detailList = detail ? detail.ids.map((id) => byId.get(id)).filter(Boolean).sort((x, y) => String(y.created_date).localeCompare(String(x.created_date))) : [];
 
   return (
     <div>
@@ -23,8 +30,8 @@ export default function Ventas({ data }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Ingresos" value={shortMoney(s.ingresos)} sub={`${s.ventas || 0} ventas`} accent />
-        <Kpi label="Citas nuevas" value={s.citas || 0} sub={`${s.reservas || 0} desde la página`} />
+        <Kpi label="Ingresos" value={shortMoney(s.ingresos)} sub={`${s.ventas || 0} ventas · ver cuáles`} accent onClick={() => show("Ventas", "ventas")} />
+        <Kpi label="Citas nuevas" value={s.citas || 0} sub={`${s.reservas || 0} desde la página · ver cuáles`} onClick={() => show("Citas nuevas", "citas")} />
         <Kpi label="Ticket promedio" value={shortMoney(s.ticket)} sub="por venta" />
         <Kpi label="Conversión de la página" value={`${String(s.conversion ?? 0).replace(".", ",")} %`} sub={`${(s.visits || 0).toLocaleString("es-CO")} visitas`} />
       </div>
@@ -32,7 +39,7 @@ export default function Ventas({ data }) {
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card className="p-5">
           <Title hint={range === "hoy" ? "hoy" : range === "d7" ? "7 días" : "30 días"}>Embudo de la página</Title>
-          <Funnel steps={[["Visitas", s.visits || 0], ["Reservaron", s.reservas || 0], ["Enviaron comprobante", s.comprobantes || 0], ["Pago aprobado", s.aprobadas || 0]]} />
+          <Funnel onPick={show} steps={[["Visitas", s.visits || 0], ["Reservaron", s.reservas || 0, "reservas"], ["Enviaron comprobante", s.comprobantes || 0, "comprobantes"], ["Pago aprobado", s.aprobadas || 0, "aprobadas"]]} />
         </Card>
         <Card className="p-5">
           <Title hint="citas · ventas · ingresos">Por origen</Title>
@@ -57,7 +64,12 @@ export default function Ventas({ data }) {
         <Card className="p-5"><Title hint="14 días">Ingresos por día</Title><Bars series={st.series || []} k="ingresos" fmt={money} /></Card>
         <Card className="p-5"><Title hint="14 días">Visitas a la página</Title><Bars series={st.series || []} k="visitas" fmt={(v) => `${v} visitas`} /></Card>
       </div>
-      <p className="mt-4 text-[12px] leading-relaxed text-[#8a8278]">Cada pago aprobado y cada venta entregada se envían a Meta con su valor, para que los anuncios aprendan qué tipo de cliente compra.</p>
+      <Sheet open={!!detail} onClose={() => setDetail(null)} title={detail?.title || ""} subtitle={detail ? `${detailList.length} ${detailList.length === 1 ? "cita" : "citas"} · ${periodo}. Toca una para verla, editarla o eliminarla.` : ""}>
+        {detailList.length ? (
+          <div className="space-y-2">{detailList.map((a) => <CitaRow key={a.id} a={a} today={today} showDay onOpen={(x) => { setDetail(null); onOpen?.(x); }} />)}</div>
+        ) : <Empty icon="list" title="No hay citas aquí" text="Este número está en cero para el periodo elegido." />}
+      </Sheet>
+      <p className="mt-4 text-[12px] leading-relaxed text-[#8a8278]">Cada número se calcula con las citas guardadas: si eliminas o cancelas una, deja de contar. Cada pago aprobado y cada venta entregada se envían a Meta con su valor, para que los anuncios aprendan qué tipo de cliente compra.</p>
     </div>
   );
 }
@@ -65,24 +77,31 @@ export default function Ventas({ data }) {
 const Title = ({ children, hint }) => (
   <div className="mb-4 flex items-baseline justify-between gap-3"><h2 className="text-[15px] font-semibold text-[#141210]">{children}</h2>{hint && <span className="text-[12px] text-[#8a8278]">{hint}</span>}</div>
 );
-const Kpi = ({ label, value, sub, accent }) => (
-  <Card className={`p-4 sm:p-5 ${accent ? "!bg-[#141210] !ring-0" : ""}`}>
-    <p className={`text-[13px] font-medium ${accent ? "text-white/60" : "text-[#6b645b]"}`}>{label}</p>
-    <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
-    <p className={`mt-2 text-[12px] ${accent ? "text-white/45" : "text-[#8a8278]"}`}>{sub}</p>
-  </Card>
-);
+const Kpi = ({ label, value, sub, accent, onClick }) => {
+  const body = (
+    <>
+      <p className={`flex items-center justify-between text-[13px] font-medium ${accent ? "text-white/60" : "text-[#6b645b]"}`}>{label}{onClick && <Icon name="right" size={15} className="opacity-60" />}</p>
+      <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
+      <p className={`mt-2 text-[12px] ${accent ? "text-white/45" : "text-[#8a8278]"}`}>{sub}</p>
+    </>
+  );
+  return (
+    <Card className={`p-0 ${accent ? "!bg-[#141210] !ring-0" : ""}`}>
+      {onClick ? <button type="button" onClick={onClick} className="block w-full rounded-[inherit] p-4 text-left transition hover:bg-[#141210]/[0.03] active:scale-[.99] sm:p-5">{body}</button> : <div className="p-4 sm:p-5">{body}</div>}
+    </Card>
+  );
+};
 
-function Funnel({ steps }) {
+function Funnel({ steps, onPick }) {
   const max = Math.max(1, ...steps.map(([, v]) => v));
   return (
     <ol className="space-y-3">
-      {steps.map(([label, v], i) => {
+      {steps.map(([label, v, key], i) => {
         const prev = i ? steps[i - 1][1] : null;
         return (
           <li key={label}>
             <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-              <span className="text-[#4a443d]">{label}</span>
+              {key && onPick ? <button type="button" onClick={() => onPick(label, key)} className="text-left font-medium text-[#4a443d] underline decoration-[#141210]/20 underline-offset-4 hover:text-[#141210] hover:decoration-[#D4A017]">{label}</button> : <span className="text-[#4a443d]">{label}</span>}
               <span className="tabular-nums"><strong className="text-[15px] font-semibold text-[#141210]">{v.toLocaleString("es-CO")}</strong>{prev !== null && <span className="ml-2 text-[#8a8278]">{prev ? Math.round((v / prev) * 100) : 0} %</span>}</span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-[#141210]/[0.06]"><div className="h-full rounded-full" style={{ width: `${v ? Math.max(2, (v / max) * 100) : 0}%`, background: GOLD }} /></div>

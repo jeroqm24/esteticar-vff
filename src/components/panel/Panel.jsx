@@ -217,7 +217,7 @@ function Shell({ email }) {
         {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} />}
         {tab === "pagos" && <Pagos data={view$} today={today} onOpen={(a) => setOpenId(a.id)} reload={load} />}
         {tab === "clientes" && <Clientes data={view$} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
-        {tab === "ventas" && <Ventas data={view$} />}
+        {tab === "ventas" && <Ventas data={view$} today={today} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} />}
       </main>
 

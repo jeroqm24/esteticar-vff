@@ -486,6 +486,7 @@ const buildStats = async (rows, today) => {
       ticket: vendidas.length ? Math.round(ingresos / vendidas.length) : 0,
       valorReservado: reservas.reduce((n, a) => n + valueOf(a), 0),
       conversion: visits ? Math.round((reservas.length / visits) * 1000) / 10 : 0,
+      ids: { citas: citasTodas.map((a) => a.id), reservas: reservas.map((a) => a.id), comprobantes: comprobantes.map((a) => a.id), aprobadas: aprobadas.map((a) => a.id), ventas: vendidas.map((a) => a.id) },
       origen: Object.entries(porOrigen).map(([k, v]) => ({ canal: k, ...v })).sort((a, b) => b.ingresos - a.ingresos || b.citas - a.citas),
     };
   };
@@ -553,16 +554,24 @@ async function decidePayment(id, approve, extra = {}) {
 
 // Clientes: se arman con todas las citas (por celular) + la tabla clients.
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+// Al borrar citas se borran también sus comprobantes guardados (no quedan archivos sueltos)
+const removeReceipts = async (paths) => {
+  const list = (paths || []).filter(Boolean);
+  if (list.length) await supabaseAdmin.storage.from('comprobantes').remove(list).catch(() => {});
+};
+
 const handleClients = async (req, res) => {
   if (req.method === 'DELETE') {
     // Borra a la persona: su ficha y todas sus citas. No se puede deshacer.
     const p10 = last10(req.body?.phone);
     if (p10.length < 7) return res.status(400).json({ error: 'Celular no válido' });
-    const { data: appts } = await supabaseAdmin.from('appointments').select('id, client_phone').like('client_phone', `%${p10.slice(-7)}%`);
-    const ids = (appts || []).filter((a) => last10(a.client_phone) === p10).map((a) => a.id);
+    const { data: appts } = await supabaseAdmin.from('appointments').select('id, client_phone, receipt_path').like('client_phone', `%${p10.slice(-7)}%`);
+    const mine = (appts || []).filter((a) => last10(a.client_phone) === p10);
+    const ids = mine.map((a) => a.id);
     if (ids.length) {
       const { error } = await supabaseAdmin.from('appointments').delete().in('id', ids);
       if (error) return res.status(500).json({ error: error.message });
+      await removeReceipts(mine.map((a) => a.receipt_path));
     }
     const { data: cl } = await supabaseAdmin.from('clients').select('phone');
     const phones = (cl || []).map((c) => c.phone).filter((ph) => last10(ph) === p10);
@@ -744,12 +753,15 @@ export default async function handler(req, res) {
     try {
       const field = id ? 'id' : 'confirmation_code';
       const value = id || confirmation_code;
-      const { error } = await supabaseAdmin
+      const { data: gone, error } = await supabaseAdmin
         .from('appointments')
         .delete()
-        .eq(field, value);
+        .eq(field, value)
+        .select('id, receipt_path');
       if (error) throw error;
-      return res.status(200).json({ ok: true });
+      if (!gone?.length) return res.status(404).json({ error: 'Esa cita ya no existe' });
+      await removeReceipts(gone.map((a) => a.receipt_path));
+      return res.status(200).json({ ok: true, deleted: gone.length });
     } catch (e) {
       console.error('[DELETE appointment]', e);
       return res.status(500).json({ error: e.message || 'Delete failed' });
