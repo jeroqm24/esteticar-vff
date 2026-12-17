@@ -8,7 +8,7 @@ import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text)}`;
 const STEPS = [
   ["agendado", "Agendado", "Tenemos tu cita."],
-  ["recibido", "Recibido", "Tu vehículo ya está en el taller. Le tomamos fotos al ingresar."],
+  ["recibido", "Recibido", "Tu vehículo ya está en el taller, en manos de nuestro equipo."],
   ["en_proceso", "En proceso", "Lo estamos trabajando."],
   ["listo", "Listo", "Terminamos. Ya puedes pasar por él o te lo llevamos."],
   ["entregado", "Entregado", "Gracias por confiar en Esteticar."],
