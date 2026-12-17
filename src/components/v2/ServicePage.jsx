@@ -5,7 +5,7 @@ import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS, thumbOf } from "./shared";
+import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS, ServiceThumb, processOf } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -67,6 +67,7 @@ function ServiceView({ id }) {
   const photo = PHOTOS[copy.photo || (isMoto ? "moto" : "car")];
   const bullets = copy.bullets || bulletsFrom(service?.description);
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
+  const steps = processOf(service, 900);
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
   // Otros del mismo tipo: primero los destacados, sin repetir el actual
   const related = !service ? [] : SERVICES
@@ -185,6 +186,27 @@ function ServiceView({ id }) {
           </div>
         </section>
 
+        {/* Así lo hacemos: cada etapa con su foto */}
+        {steps && (
+          <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+            <H2>Así lo hacemos, paso a paso</H2>
+            <ol className="mt-7 grid gap-4 sm:grid-cols-3">
+              {steps.map((p, i) => (
+                <li key={p.label} className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#141210]/[0.07]">
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={p.src} alt={p.desc} loading="lazy" className="loaded h-full w-full object-cover" />
+                    <span className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#D4A017] font-heading text-[16px] font-extrabold text-[#141210]">{i + 1}</span>
+                  </div>
+                  <div className="p-5">
+                    <p className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{p.label}</p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-[#5a534b]">{p.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {/* Qué incluye */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
           <H2>Qué incluye</H2>
@@ -251,7 +273,7 @@ function ServiceView({ id }) {
               <li key={r.id}>
                 <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={thumbOf(r, 600)} alt="" loading="lazy" className="loaded h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    <ServiceThumb s={r} w={500} labels className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" />
                     {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
                   </div>
                   <div className="p-3.5 sm:p-4">

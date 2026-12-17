@@ -5,7 +5,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, thumbOf } from "./shared";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -19,7 +19,7 @@ const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Este
 
 // Cada mensaje que sale de la web lleva el código de la visita ("Ref. web XXXXX") para atribuir la venta.
 const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Manizales+Carrera+27+%2348-26";
-const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
+const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
 const HERO_PERKS = [
@@ -282,7 +282,7 @@ export default function LandingV2() {
                 return (
                   <li key={s.id} className="flex items-center gap-3 py-5 sm:gap-4">
                     <Link to={`/servicios/${s.id}`} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
-                      <img src={thumbOf(s, 200)} alt="" loading="lazy" className="loaded h-[72px] w-[72px] shrink-0 rounded-[12px] object-cover sm:h-20 sm:w-20" />
+                      <ServiceThumb s={s} w={200} className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] sm:h-20 sm:w-20" />
                       <div className="min-w-0 flex-1">
                         {(POPULAR.includes(s.id) || ceramic) && (
                           <div className="mb-1 flex flex-wrap gap-1.5">
@@ -361,8 +361,8 @@ export default function LandingV2() {
 
         {/* Garantía sobre foto real del taller */}
         <section id="garantia" className="relative scroll-mt-20 overflow-hidden text-white">
-          <img src="/despues-3.webp" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-[#141210]/80" />
+          <img src="https://images.unsplash.com/photo-1632823469850-2f77dd9c7f93?w=1600&q=70&auto=format&fit=crop" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover object-[70%_center]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#141210]/90 via-[#141210]/75 to-[#141210]/40" />
           <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
             <div className="max-w-2xl">
               <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
@@ -450,15 +450,23 @@ export default function LandingV2() {
                 </div>
               </dl>
               <div className="mt-8 flex flex-wrap gap-3">
-                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>Abrir en Google Maps</a>
-                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer"
-                  className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Abrir en Waze</a>
+                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>Abrir en Waze <I.arrow /></a>
+                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer"
+                  className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Google Maps</a>
               </div>
             </div>
-            <div className="overflow-hidden rounded-[18px] ring-1 ring-[#141210]/10">
+            {/* Mapa sin el recuadro de Google (se recorta) y con tarjeta propia */}
+            <div className="relative h-[380px] overflow-hidden rounded-[22px] ring-1 ring-[#141210]/10 lg:h-auto lg:min-h-[460px]">
               <iframe title="Mapa de Esteticar en Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
-                className="h-[360px] w-full lg:h-full lg:min-h-[440px]" />
+                className="absolute left-0 top-[-160px] h-[calc(100%+320px)] w-full" />
+              <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white/95 p-3 pl-4 shadow-[0_12px_30px_-12px_rgba(60,40,10,0.45)] backdrop-blur sm:inset-x-auto sm:left-4 sm:bottom-4 sm:max-w-[380px]">
+                <div className="min-w-0 flex-1">
+                  <p className="font-heading text-[16px] font-extrabold text-[#141210]">Esteticar</p>
+                  <p className="truncate text-[13px] text-[#5a534b]">Cra. 27 #48-26, Manizales</p>
+                </div>
+                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className={`h-11 shrink-0 px-4 text-[14px] ${btnGold}`}>Abrir en Waze</a>
+              </div>
             </div>
           </div>
         </section>

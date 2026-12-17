@@ -18,7 +18,7 @@ const PHOTO_OF = {
 // Foto de referencia (Unsplash, licencia libre) distinta para cada servicio: miniaturas y tarjetas.
 // Las fotos reales del taller se usan en el antes/después de cada página.
 const UNSPLASH = {
-  "lavada-esencial-carro": "1607860108855-64acf2078ed9",
+  "lavada-esencial-carro": "1694678505383-676d78ea3b96",
   "tratamiento-3en1-manual": "1694678505383-676d78ea3b96",
   "tratamiento-3en1-maquina": "1780558852670-3f49298ecc1f",
   "brillado-maquina": "1658244546876-d82cbf1a1c9e",
@@ -41,10 +41,46 @@ const UNSPLASH = {
   "porcelanizado-moto": "1599409739022-a1919f481cb8",
   "recubrimiento-ceramico-moto": "1570716767971-97931a502269",
 };
+const unsplash = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
 export const thumbOf = (s, w = 400) => {
   const id = UNSPLASH[s?.id];
-  return id ? `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop` : photoOf(s)[1];
+  return id ? unsplash(id, w) : photoOf(s)[1];
 };
+
+// Servicios con varias etapas: una foto por etapa, en un solo collage.
+const PROCESS = {
+  "tratamiento-3en1-maquina": [
+    ["Descontamina", "1520340356584-f9917d1eea6f", "Lavamos y descontaminamos la pintura: sale el hierro, la brea y la suciedad pegada."],
+    ["Corrige", "1780558852670-3f49298ecc1f", "Pulidora orbital de doble acción: quitamos swirls y micro-rayones."],
+    ["Sella", "1761934657948-708146148588", "Sellado protector final para que el brillo dure."],
+  ],
+  "tratamiento-3en1-manual": [
+    ["Descontamina", "1652987086659-2662433aed85", "Descontaminamos la pintura a mano, panel por panel."],
+    ["Corrige", "1527581849771-416a9d62308e", "Corrección de brillo manual con productos profesionales."],
+    ["Sella", "1508974239320-0a029497e820", "Sellado protector: el agua resbala y el brillo se mantiene."],
+  ],
+};
+export const processOf = (s, w = 800) => PROCESS[s?.id]?.map(([label, id, desc]) => ({ label, desc, src: unsplash(id, w) }));
+
+// Miniatura de un servicio: una foto, o el collage de etapas (grande a la izquierda, dos a la derecha).
+export function ServiceThumb({ s, w = 400, className = "", labels = false }) {
+  const steps = processOf(s, w);
+  if (!steps) return <img src={thumbOf(s, w)} alt="" loading="lazy" className={`loaded object-cover ${className}`} />;
+  return (
+    <div className={`grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-[2px] bg-white ${className}`} aria-hidden="true">
+      {steps.map((p, i) => (
+        <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
+          <img src={p.src} alt="" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover" />
+          {labels && (
+            <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+              <span className="text-[#D4A017]">{i + 1}</span> {p.label}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 export const photoOf = (s) => PHOTOS[PHOTO_OF[s?.id] || (s?.category === "moto" ? "moto" : "car")];
 
 // ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
