@@ -3,7 +3,7 @@ import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, addDays, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
-  STAGES, STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
+  STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
 import { DateField } from "./DatePicker";
@@ -160,23 +160,56 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
 
       {/* Estado del carro */}
       {!a.cancelled && (
-        <section className="mb-4 rounded-[20px] bg-white p-4 ring-1 ring-[#141210]/[0.07]">
-          <p className="mb-3 text-[13px] font-semibold text-[#4a443d]">Estado del vehículo</p>
-          <ol className="grid grid-cols-5 gap-1.5">
-            {STAGES.map((s, i) => {
-              const idx = STAGES.findIndex((x) => x.id === stage);
-              const done = i <= idx;
-              return (
-                <li key={s.id}>
-                  <button disabled={busy} onClick={() => setStage(s.id)} aria-pressed={s.id === stage}
-                    className="group flex w-full flex-col items-center gap-1.5 text-center">
-                    <span className={`h-1.5 w-full rounded-full transition ${done ? "bg-[#D4A017]" : "bg-[#141210]/10 group-hover:bg-[#141210]/20"}`} />
-                    <span className={`text-[11px] font-semibold leading-tight ${s.id === stage ? "text-[#141210]" : "text-[#8a8278]"}`}>{s.short}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+        <section className="mb-4 rounded-[22px] bg-white p-4 ring-1 ring-[#141210]/[0.07] sm:p-5">
+          {(() => {
+            const idx = STAGES.findIndex((x) => x.id === stage);
+            const next = NEXT_STAGE[stage];
+            const ICON = { agendado: "calendar", recibido: "car", en_proceso: "sparkle", listo: "flag", entregado: "key" };
+            return (
+              <>
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <p className="text-[13px] font-semibold text-[#4a443d]">Estado del vehículo</p>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${STAGE[stage].chip}`}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE[stage].dot }} />{STAGE[stage].label}
+                  </span>
+                </div>
+
+                <ol className="relative grid grid-cols-5">
+                  {/* Riel y avance */}
+                  <span aria-hidden className="absolute left-[10%] right-[10%] top-[21px] h-[3px] rounded-full bg-[#141210]/[0.08]" />
+                  <span aria-hidden className="absolute left-[10%] top-[21px] h-[3px] rounded-full bg-[#D4A017] transition-[width] duration-500 ease-out" style={{ width: `${(Math.max(0, idx) / (STAGES.length - 1)) * 80}%` }} />
+                  {STAGES.map((s, i) => {
+                    const done = i < idx, cur = i === idx;
+                    return (
+                      <li key={s.id} className="relative flex justify-center">
+                        <button type="button" disabled={busy} onClick={() => s.id !== stage && setStage(s.id)} aria-current={cur ? "step" : undefined}
+                          aria-label={`${s.label}${done ? ", hecho" : cur ? ", estado actual" : ""}`}
+                          className="group flex w-full flex-col items-center gap-2 rounded-2xl px-0.5 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-[#D4A017] disabled:cursor-wait">
+                          <span className={`relative flex h-[45px] w-[45px] items-center justify-center rounded-full transition duration-300 ${
+                            cur ? "scale-[1.06] bg-[#141210] text-[#D4A017] shadow-[0_8px_20px_-8px_rgba(20,18,16,.7)] ring-[5px] ring-[#D4A017]/20"
+                            : done ? "bg-[#D4A017] text-white shadow-[0_4px_12px_-6px_rgba(212,160,23,.9)] group-hover:brightness-95"
+                            : "bg-white text-[#b9b1a6] ring-2 ring-[#141210]/[0.09] group-hover:text-[#6b645b] group-hover:ring-[#141210]/25"}`}>
+                            <Icon name={done ? "check" : ICON[s.id]} size={done ? 20 : 19} strokeWidth={done ? 2.5 : 1.9} />
+                          </span>
+                          <span className={`text-center text-[11.5px] leading-tight sm:text-[12px] ${cur ? "font-bold text-[#141210]" : done ? "font-medium text-[#6b645b]" : "font-medium text-[#a39b90]"}`}>{s.short}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                {next ? (
+                  <Btn v={next === "entregado" ? "gold" : "dark"} className="mt-4 w-full" disabled={busy} onClick={() => setStage(next)}>
+                    <Icon name={next === "entregado" ? "key" : "check"} size={18} />
+                    {next === "recibido" ? "Marcar que llegó" : next === "en_proceso" ? "Empezar el trabajo" : next === "listo" ? "Marcar listo para entregar" : "Entregar al cliente"}
+                  </Btn>
+                ) : (
+                  <p className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#141210]/[0.04] py-3 text-[14px] font-semibold text-[#4a443d]"><Icon name="check" size={17} className="text-[#1a8f47]" />Vehículo entregado</p>
+                )}
+                <p className="mt-2 text-center text-[12px] text-[#a39b90]">Si te equivocaste, toca cualquier paso para corregirlo.</p>
+              </>
+            );
+          })()}
           {askValue && (
             <div className="mt-4 rounded-2xl bg-[#F7F5F0] p-3">
               <Field label="¿Cuánto pagó en total?" hint="Así sabemos qué canal trae las ventas.">
