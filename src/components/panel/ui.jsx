@@ -84,7 +84,7 @@ export const Segmented = ({ value, onChange, options, className = "" }) => (
   <div role="tablist" className={`inline-flex rounded-full bg-[#141210]/[0.06] p-1 ${className}`}>
     {options.map(([k, label, icon]) => (
       <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition ${value === k ? "bg-white text-[#141210] shadow-sm" : "text-[#6b645b] hover:text-[#141210]"}`}>
+        className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition ${value === k ? "bg-white text-[#141210] shadow-sm" : "text-[#6b645b] hover:text-[#141210]"}`}>
         {icon && <Icon name={icon} size={15} />}{label}
       </button>
     ))}
