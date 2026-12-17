@@ -522,10 +522,20 @@ export default function LandingV2() {
                   className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Abrir en Waze</a>
               </div>
             </div>
+            <div className="grid gap-4">
+              <figure>
+                <picture>
+                  <source srcSet="/fachada.webp" type="image/webp" />
+                  <img src="/fachada.jpg" alt="Fachada de Esteticar: portón negro con letrero dorado, Carrera 27 #48-26, Manizales" loading="lazy" width="1400" height="762"
+                    className="loaded aspect-[1400/762] w-full rounded-[18px] object-cover shadow-[0_18px_44px_-24px_rgba(20,18,16,0.6)]" />
+                </picture>
+                <figcaption className="mt-2.5 text-[14px] text-[#6b635a]">Así nos encuentras: portón negro con el letrero dorado.</figcaption>
+              </figure>
             <div className="overflow-hidden rounded-[18px] ring-1 ring-[#141210]/10">
               <iframe title="Mapa de Esteticar en Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
-                className="h-[360px] w-full lg:h-full lg:min-h-[440px]" />
+                className="h-[300px] w-full lg:h-[320px]" />
+            </div>
             </div>
           </div>
         </section>
