@@ -4,7 +4,7 @@ import { fmtDate } from "../../lib/agenda";
 import { api, cap } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
 
-const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
 const hl = (h) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "a.m." : "p.m."}`;
 const PERIOD = { full: "Todo el día", morning: "Mañana", afternoon: "Tarde" };
@@ -107,6 +107,7 @@ function Horario({ cfg, run }) {
             </li>
           );
         })}
+        <li className="flex items-center gap-2 py-2.5 text-[15px]"><span className="w-32">Domingos y festivos</span><span className="text-[14px] text-[#8a8278]">Cerrado siempre (festivos de Colombia ya cargados)</span></li>
       </ul>
       <Btn v="dark" className="mt-4 w-full" onClick={() => run(() => api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, bays, open }) }), "Horario guardado")}>Guardar horario</Btn>
     </Section>

@@ -3,7 +3,7 @@ import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, addDays, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
-  STAGES, STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, loadByHour, norm,
+  STAGES, STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
 
@@ -294,11 +294,13 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
   }, [data.appts]);
   const suggestions = f.client_name.length >= 2 && isNew ? known.filter((c) => norm(c.name).includes(norm(f.client_name)) || last10(c.phone).includes(f.client_name.replace(/\D/g, "") || "~")).slice(0, 4) : [];
 
-  const open = cfg.open[weekday(f.date)];
+  const closed = f.date ? closedReason(cfg, f.date) : null;
+  const open = closed ? null : cfg.open[weekday(f.date)];
   const hours = open ? Array.from({ length: open[1] - open[0] }, (_, i) => open[0] + i) : [];
-  const load = loadByHour(data.appts.filter((x) => x.id !== appt?.id), f.date);
   const hrs = serviceHours(f.service, SERVICES);
-  const full = Array.from({ length: hrs }, (_, i) => f.hour + i).some((h) => (load[h] || 0) >= cfg.bays);
+  // Mismo cálculo que la página: cuenta todas las horas del trabajo (aunque siga al otro día), bloqueos y festivos
+  const freeAt = useMemo(() => (open ? freeByHour(cfg, data.appts, data.blocks, f.date, hrs, appt?.id) : {}), [cfg, data.appts, data.blocks, f.date, hrs, appt?.id, open]);
+  const full = !!open && (freeAt[f.hour] ?? 0) < 1;
   const delivery = estimateDelivery(cfg, f.date, `${pad(f.hour)}:00`, hrs);
 
   const pickService = (name) => {
@@ -388,19 +390,20 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
           {hours.length ? (
             <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5">
               {hours.map((h) => {
-                const used = load[h] || 0;
+                const free = Math.max(0, freeAt[h] ?? 0);
+                const blocked = isBlocked(data.blocks || [], f.date, h);
                 const on = f.hour === h;
                 return (
                   <button key={h} type="button" onClick={() => setF((x) => ({ ...x, hour: h }))}
                     className={`rounded-xl px-2 py-2 text-center transition ${on ? "bg-[#141210] text-white" : "bg-white ring-1 ring-[#141210]/10 hover:ring-[#141210]/30"}`}>
                     <span className="block text-[14px] font-semibold">{fmtHour(h).replace(":00", "")}</span>
-                    <span className={`block text-[11px] ${on ? "text-white/60" : used >= cfg.bays ? "font-semibold text-red-600" : "text-[#8a8278]"}`}>{used >= cfg.bays ? "lleno" : `${cfg.bays - used} libre${cfg.bays - used === 1 ? "" : "s"}`}</span>
+                    <span className={`block text-[11px] ${on ? "text-white/60" : free < 1 ? "font-semibold text-red-600" : "text-[#8a8278]"}`}>{blocked ? "bloqueado" : free < 1 ? "lleno" : `${free} libre${free === 1 ? "" : "s"}`}</span>
                   </button>
                 );
               })}
             </div>
-          ) : <p className="rounded-xl bg-red-50 px-3 py-2.5 text-[14px] text-red-700">Ese día el taller está cerrado.</p>}
-          {full && <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-amber-700"><Icon name="alert" size={16} />A esa hora ya están todos los puestos ocupados. Puedes agendar igual.</p>}
+          ) : <p className="rounded-xl bg-red-50 px-3 py-2.5 text-[14px] text-red-700">{closed === "Domingo" ? "Los domingos no se trabaja." : closed?.startsWith("Festivo") ? `Ese día es festivo (${closed.replace("Festivo · ", "")}). No se trabaja.` : "Ese día el taller está cerrado."}</p>}
+          {full && <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-amber-700"><Icon name="alert" size={16} />No hay puesto libre para las {hrs} h que toma este servicio desde esa hora. Puedes agendar igual.</p>}
           {delivery && <p className="mt-2 text-[13px] text-[#6b645b]">Entrega estimada: {dayLabel(delivery.date, today).toLowerCase()}, {fmtHour(hourOf(delivery.time) ?? 17)}</p>}
         </div>
 

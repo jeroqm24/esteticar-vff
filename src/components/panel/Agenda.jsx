@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { fmtDate, fmtHour, addDays, weekday } from "../../lib/agenda";
-import { cap, dayLabel, hourLabel, longDate, weekStart, stageOf, STAGE, NEXT_STAGE, NEXT_LABEL, PAY, isPickup, duration, norm, last10, prettyPhone, money, priceOf, loadByHour } from "./lib";
+import { cap, dayLabel, hourLabel, longDate, weekStart, stageOf, STAGE, NEXT_STAGE, NEXT_LABEL, PAY, isPickup, norm, last10, prettyPhone, money, priceOf, loadByHour, daySpans, closedReason, isBlocked } from "./lib";
 import { Btn, Icon, Chip, Card, Segmented, Empty } from "./ui";
 
 const HOUR_PX = 64;
@@ -37,7 +37,7 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
         <Segmented value={view} onChange={setView} options={[["dia", "Día", "rows"], ["semana", "Semana", "grid"], ["lista", "Lista", "list"]]} />
       </div>
 
-      {view === "dia" && <DayView appts={active} all={appts} cfg={cfg} day={day} today={today} onOpen={onOpen} onNew={onNew} onAdvance={onAdvance} />}
+      {view === "dia" && <DayView appts={active} all={appts} blocks={data.blocks || []} cfg={cfg} day={day} today={today} onOpen={onOpen} onNew={onNew} onAdvance={onAdvance} />}
       {view === "semana" && <WeekView appts={active} cfg={cfg} start={start} today={today} onOpen={onOpen} onPick={(d) => { setDay(d); setView("dia"); }} />}
       {view === "lista" && <ListView appts={appts} today={today} onOpen={onOpen} />}
     </div>
@@ -47,11 +47,15 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
 const countLabel = (n) => (n ? `· ${n} ${n === 1 ? "cita" : "citas"}` : "· sin citas");
 
 // ─── Día ────────────────────────────────────────────────────────────────────
-function DayView({ appts, cfg, day, today, onOpen, onNew, onAdvance }) {
-  const list = appts.filter((a) => a.iso === day).sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0));
-  const stillIn = day === today ? appts.filter((a) => a.iso < today && ["recibido", "en_proceso", "listo"].includes(stageOf(a))) : [];
-  const open = cfg.open[weekday(day)];
-  const load = loadByHour(appts, day);
+function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
+  const spans = daySpans(cfg, appts, day);
+  const list = spans.map((s) => ({ ...s.a, _from: s.from, _to: s.to, _carried: s.carried, _continues: s.continues }));
+  const inList = new Set(list.map((a) => a.id));
+  const stillIn = day === today ? appts.filter((a) => a.iso < today && !inList.has(a.id) && ["recibido", "en_proceso", "listo"].includes(stageOf(a))) : [];
+  const closed = closedReason(cfg, day);
+  const open = closed ? null : cfg.open[weekday(day)];
+  const load = loadByHour(cfg, appts, blocks, day);
+  const blockedHours = open ? Array.from({ length: open[1] - open[0] }, (_, i) => open[0] + i).filter((h) => isBlocked(blocks, day, h)) : [];
 
   return (
     <div className="space-y-5">
@@ -63,7 +67,7 @@ function DayView({ appts, cfg, day, today, onOpen, onNew, onAdvance }) {
       )}
 
       {!open && !list.length ? (
-        <Empty icon="calendar" title="El taller está cerrado este día" text="Puedes agendar igual si es un caso especial." action={<Btn v="dark" onClick={() => onNew({ date: day, hour: 9 })}><Icon name="plus" size={17} />Agendar</Btn>} />
+        <Empty icon="calendar" title={closed === "Domingo" ? "Domingo: no se trabaja" : closed?.startsWith("Festivo") ? `${closed.replace("Festivo · ", "")}: es festivo` : "El taller está cerrado este día"} text="La página no ofrece citas este día. Puedes agendar a mano solo si es un caso especial." action={<Btn v="dark" onClick={() => onNew({ date: day, hour: 9 })}><Icon name="plus" size={17} />Agendar</Btn>} />
       ) : (
         <>
           {/* Celular: lista por hora */}
@@ -72,16 +76,16 @@ function DayView({ appts, cfg, day, today, onOpen, onNew, onAdvance }) {
               : <Empty icon="calendar" title="Sin citas este día" text="Las reservas de la página aparecen aquí solas." action={<Btn v="dark" onClick={() => onNew({ date: day, hour: open?.[0] ?? 9 })}><Icon name="plus" size={17} />Agendar cita</Btn>} />}
           </div>
           {/* Computador: línea de tiempo por puesto */}
-          <div className="hidden lg:block"><Timeline list={list} cfg={cfg} day={day} today={today} open={open} load={load} onOpen={onOpen} onNew={onNew} /></div>
+          <div className="hidden lg:block"><Timeline list={list} cfg={cfg} day={day} today={today} open={open} load={load} blockedHours={blockedHours} onOpen={onOpen} onNew={onNew} /></div>
         </>
       )}
     </div>
   );
 }
 
-function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
-  const from = Math.min(open?.[0] ?? 8, ...list.map((a) => a.hour ?? 8));
-  const to = Math.max(open?.[1] ?? 17, ...list.map((a) => (a.hour ?? 8) + duration(a)));
+function Timeline({ list, cfg, day, today, open, load, blockedHours = [], onOpen, onNew }) {
+  const from = Math.min(open?.[0] ?? 8, ...list.map((a) => a._from));
+  const to = Math.max(open?.[1] ?? 17, ...list.map((a) => a._to));
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const bays = Array.from({ length: cfg.bays }, (_, i) => `Puesto ${i + 1}`);
   // Citas sin puesto: se reparten en los puestos libres solo para mostrarlas
@@ -92,8 +96,8 @@ function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
     if (i >= 0) cols[i].push(a); else unassigned.push(a);
   }
   for (const a of unassigned) {
-    const s = a.hour ?? 8, e = s + duration(a);
-    const free = cols.findIndex((c) => !c.some((x) => (x.hour ?? 8) < e && (x.hour ?? 8) + duration(x) > s));
+    const s = a._from, e = a._to;
+    const free = cols.findIndex((c) => !c.some((x) => x._from < e && x._to > s));
     if (free >= 0) cols[free].push({ ...a, _auto: true }); else (cols.extra ||= []).push(a);
   }
   const allCols = cols.extra ? [...cols, cols.extra] : cols;
@@ -118,7 +122,9 @@ function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
         </div>
         {allCols.map((col, ci) => (
           <div key={ci} className="relative border-l border-[#141210]/[0.06]">
-            {hours.map((h) => (
+            {hours.map((h) => blockedHours.includes(h) ? (
+              <div key={h} style={{ height: HOUR_PX }} className="border-t border-[#141210]/[0.05] bg-[repeating-linear-gradient(135deg,#141210_0_1px,transparent_1px_9px)] bg-[#f1eee8] opacity-60" title="Bloqueado" />
+            ) : (
               <button key={h} onClick={() => onNew({ date: day, hour: h, bay: ci < bays.length ? bays[ci] : "" })}
                 style={{ height: HOUR_PX }}
                 className="group block w-full border-t border-[#141210]/[0.05] text-left transition hover:bg-[#D4A017]/[0.06]" aria-label={`Agendar a las ${fmtHour(h)}`}>
@@ -127,8 +133,8 @@ function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
             ))}
             {col.map((a) => {
               const st = STAGE[stageOf(a)];
-              const top = ((a.hour ?? 8) - from) * HOUR_PX;
-              const h = Math.max(1, Math.min(duration(a), to - (a.hour ?? 8))) * HOUR_PX;
+              const top = (a._from - from) * HOUR_PX;
+              const h = Math.max(1, a._to - a._from) * HOUR_PX;
               return (
                 <button key={a.id} onClick={() => onOpen(a)} style={{ top: top + 2, height: h - 4 }}
                   className={`absolute inset-x-1.5 flex flex-col justify-start overflow-hidden rounded-xl border-l-[4px] px-2.5 py-1.5 text-left shadow-sm ring-1 ring-[#141210]/[0.06] transition hover:shadow-md ${st.block}`}>
@@ -137,6 +143,8 @@ function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
                     {a.payment_status === "por_revisar" && <span className="h-2 w-2 shrink-0 rounded-full bg-[#D4A017]" title="Pago por revisar" />}
                   </span>
                   <span className="block truncate text-[12px] text-[#4a443d]">{a.service}</span>
+                  {a._carried && <span className="block truncate text-[11px] font-semibold text-[#8a650a]">Viene del {fmtDate(a.iso)}</span>}
+                  {a._continues && h > 64 && <span className="block truncate text-[11px] font-semibold text-[#8a650a]">Sigue el próximo día hábil</span>}
                   {h > 90 && <span className="mt-0.5 block truncate text-[11px] text-[#6b645b]">{hourLabel(a.hour ?? 8)} · {st.short}{a.placa ? ` · ${a.placa}` : ""}{a._auto ? " · sin puesto" : ""}</span>}
                 </button>
               );
@@ -149,8 +157,8 @@ function Timeline({ list, cfg, day, today, open, load, onOpen, onNew }) {
           </div>
         )}
       </div>
-      {Object.values(load).some((n) => n > cfg.bays) && (
-        <p className="flex items-center gap-2 border-t border-[#141210]/[0.07] bg-amber-50 px-4 py-2.5 text-[13px] font-medium text-amber-800"><Icon name="alert" size={16} />Hay horas con más carros que puestos.</p>
+      {Object.values(load).some((n) => n > cfg.bays && n !== Infinity) && (
+        <p className="flex items-center gap-2 border-t border-[#141210]/[0.07] bg-amber-50 px-4 py-2.5 text-[13px] font-medium text-amber-800"><Icon name="alert" size={16} />Hay horas con más carros que puestos (contando trabajos que vienen de días anteriores).</p>
       )}
     </Card>
   );
@@ -166,7 +174,7 @@ export function CitaRow({ a, today, onOpen, onAdvance, showDay }) {
     <Card className="flex items-center gap-3 p-3 transition hover:ring-[#141210]/20">
       <button onClick={() => onOpen(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="w-[54px] shrink-0 text-center">
-          <span className="block whitespace-nowrap font-heading text-[15px] font-extrabold leading-none text-[#141210]">{hourLabel(a.hour ?? 8)}</span>
+          <span className="block whitespace-nowrap font-heading text-[15px] font-extrabold leading-none text-[#141210]">{hourLabel(a._carried ? a._from : a.hour ?? 8)}</span>
           {showDay && <span className="mt-1 block text-[11px] text-[#8a8278]">{fmtDate(a.iso).split(" ").slice(1).join(" ")}</span>}
         </span>
         <span className="h-10 w-[3px] shrink-0 rounded-full" style={{ background: st.dot }} />
@@ -175,6 +183,8 @@ export function CitaRow({ a, today, onOpen, onAdvance, showDay }) {
           <span className="block truncate text-[13px] text-[#6b645b]">{a.service}</span>
           <span className="mt-1 flex flex-wrap gap-1">
             <Chip className={st.chip}>{st.short}</Chip>
+            {a._carried && <Chip className="bg-[#D4A017]/15 text-[#8a650a]">Viene del {fmtDate(a.iso)}</Chip>}
+            {a._continues && <Chip className="bg-[#D4A017]/15 text-[#8a650a]">Sigue mañana</Chip>}
             {a.placa && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">{a.placa}</Chip>}
             {pay && <Chip className={pay.chip}>{pay.label}</Chip>}
             {isPickup(a) && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">Recogida</Chip>}
@@ -195,7 +205,7 @@ function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
     <div className="grid gap-2 md:grid-cols-7">
       {days.map((d) => {
         const list = appts.filter((a) => a.iso === d).sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0));
-        const closed = !cfg.open[weekday(d)];
+        const closed = closedReason(cfg, d);
         return (
           <section key={d} className={`rounded-[18px] p-2 ring-1 ${d === today ? "bg-white ring-[#D4A017]/60" : "bg-white/60 ring-[#141210]/[0.07]"}`}>
             <button onClick={() => onPick(d)} className="mb-2 flex w-full items-baseline justify-between rounded-xl px-1.5 py-1 text-left hover:bg-[#141210]/[0.04]">
@@ -213,7 +223,7 @@ function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
                   </button>
                 );
               })}
-              {!list.length && <p className="px-1.5 py-2 text-[12px] text-[#a39b90]">{closed ? "Cerrado" : "Libre"}</p>}
+              {!list.length && <p className="px-1.5 py-2 text-[12px] text-[#a39b90]">{closed || "Libre"}</p>}
             </div>
           </section>
         );

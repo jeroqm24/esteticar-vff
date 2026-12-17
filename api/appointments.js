@@ -440,7 +440,7 @@ const handleHoy = async (req, res) => {
     list.push({ ...a, iso, hour, delivery, receipt_url, cancelled: isCancelled(a) });
   }
   res.setHeader('Cache-Control', 'no-store');
-  const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), appts: list };
+  const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), blocks: await getBlocks().catch(() => []), appts: list };
   if (req.query.action !== 'panel') return res.status(200).json(base);
   return res.status(200).json({ ...base, stats: await buildStats((data || []).filter((a) => !isCancelled(a)), now.date) });
 };

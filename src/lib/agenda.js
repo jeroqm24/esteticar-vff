@@ -21,6 +21,7 @@ export function parseAgenda(raw) {
   const cfg = { ...DEFAULT_AGENDA, ...(v && typeof v === "object" ? v : {}) };
   cfg.bays = Math.min(20, Math.max(1, parseInt(cfg.bays, 10) || DEFAULT_AGENDA.bays));
   cfg.open = { ...DEFAULT_AGENDA.open, ...(cfg.open || {}) };
+  delete cfg.open[0]; // los domingos no se trabaja
   cfg.cameras = cfg.cameras && typeof cfg.cameras === "object" ? cfg.cameras : {};
   return cfg;
 }
@@ -104,13 +105,47 @@ export function serviceHours(serviceText, services = []) {
   return Math.max(1, total);
 }
 
+// ─── Festivos de Colombia ──────────────────────────────────────────
+// Ley 51 de 1983 (Ley Emiliani): unos festivos se corren al lunes siguiente; los de Semana Santa dependen de la Pascua.
+const isoOf = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return isoOf(y, month, day);
+}
+const toMonday = (date) => addDays(date, (8 - weekday(date)) % 7);
+const holidayCache = new Map();
+/** { "YYYY-MM-DD": "Nombre del festivo" } para un año */
+export function holidaysCO(year) {
+  if (holidayCache.has(year)) return holidayCache.get(year);
+  const e = easterSunday(year), out = {};
+  const fixed = [[1, 1, "Año Nuevo"], [5, 1, "Día del Trabajo"], [7, 20, "Día de la Independencia"], [8, 7, "Batalla de Boyacá"], [12, 8, "Inmaculada Concepción"], [12, 25, "Navidad"]];
+  const moved = [[1, 6, "Día de los Reyes Magos"], [3, 19, "Día de San José"], [6, 29, "San Pedro y San Pablo"], [8, 15, "La Asunción de la Virgen"], [10, 12, "Día de la Diversidad Étnica y Cultural"], [11, 1, "Todos los Santos"], [11, 11, "Independencia de Cartagena"]];
+  for (const [m, d, n] of fixed) out[isoOf(year, m, d)] = n;
+  for (const [m, d, n] of moved) out[toMonday(isoOf(year, m, d))] = n;
+  if (year >= 2027) out[toMonday(isoOf(year, 7, 9))] = "Virgen de Chiquinquirá"; // Ley 2578 de 2026
+  out[addDays(e, -3)] = "Jueves Santo";
+  out[addDays(e, -2)] = "Viernes Santo";
+  out[addDays(e, 43)] = "Ascensión del Señor";
+  out[addDays(e, 64)] = "Corpus Christi";
+  out[addDays(e, 71)] = "Sagrado Corazón";
+  holidayCache.set(year, out);
+  return out;
+}
+/** Nombre del festivo o null */
+export const holidayName = (date) => (date ? holidaysCO(Number(date.slice(0, 4)))[date] || null : null);
+/** ¿Se trabaja ese día? (no domingos, no festivos, y que tenga horario) */
+export const isWorkDay = (cfg, date) => !!cfg.open[weekday(date)] && weekday(date) !== 0 && !holidayName(date);
+
 // ─── Celdas de trabajo (una por hora hábil) ────────────────────────
 export function buildCells(cfg, fromDate, days) {
   const cells = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(fromDate, i);
+    if (!isWorkDay(cfg, date)) continue;
     const o = cfg.open[weekday(date)];
-    if (!o) continue;
     for (let h = o[0]; h < o[1]; h++) cells.push({ date, hour: h, key: `${date}T${pad(h)}` });
   }
   return cells;
@@ -135,22 +170,35 @@ const parseDelivery = (s) => { const m = String(s || "").match(/^(\d{4}-\d{2}-\d
  * Ocupación por celda. appts: [{ date, time, service, duration_hours, delivery_at, stage, status }]
  * blocks: [{ date, period: 'morning'|'afternoon'|'full' }]
  */
+/**
+ * Horas hábiles que ocupa una cita (índices en cells). Un trabajo largo sigue al día hábil siguiente;
+ * si tiene hora de entrega puesta a mano, ocupa hasta esa hora. Es la misma regla para la página y el panel.
+ */
+export function apptCellRange(cells, a, services = []) {
+  const date = toISODate(a.date, a.created_date);
+  if (!date) return null;
+  const start = firstCellAtOrAfter(cells, date, apptHour(a) ?? 8);
+  if (start < 0) return null;
+  const del = parseDelivery(a.delivery_at);
+  let n;
+  if (del) {
+    const end = firstCellAtOrAfter(cells, del.date, del.hour);
+    n = (end < 0 ? cells.length : end) - start;
+  } else {
+    n = Number(a.duration_hours) > 0 ? Math.ceil(a.duration_hours) : serviceHours(a.service, services);
+  }
+  return [start, Math.min(cells.length, start + Math.max(1, n))];
+}
+/** Hora bloqueada por un día cerrado */
+export const isBlocked = (blocks = [], date, hour) => blocks.some((b) => b.date === date && (b.period === "full" || (b.period === "morning" && hour < 12) || (b.period === "afternoon" && hour >= 12)));
+
 export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
   const occ = new Map(cells.map((c) => [c.key, 0]));
   for (const a of appts) {
-    const date = toISODate(a.date, a.created_date);
-    if (/cancel/.test(a.status || "") || a.stage === "entregado" || !date) continue;
-    const start = firstCellAtOrAfter(cells, date, apptHour(a) ?? 8);
-    if (start < 0) continue;
-    const del = parseDelivery(a.delivery_at);
-    let n;
-    if (del) {
-      const end = firstCellAtOrAfter(cells, del.date, del.hour);
-      n = (end < 0 ? cells.length : end) - start;
-    } else {
-      n = Number(a.duration_hours) > 0 ? Math.ceil(a.duration_hours) : serviceHours(a.service, services);
-    }
-    for (let i = start; i < Math.min(cells.length, start + Math.max(1, n)); i++) occ.set(cells[i].key, occ.get(cells[i].key) + 1);
+    if (/cancel/.test(a.status || "") || a.stage === "entregado") continue;
+    const r = apptCellRange(cells, a, services);
+    if (!r) continue;
+    for (let i = r[0]; i < r[1]; i++) occ.set(cells[i].key, occ.get(cells[i].key) + 1);
   }
   for (const b of blocks) {
     for (const c of cells) {
@@ -170,8 +218,8 @@ export function availability(cfg, { appts, blocks, services, fromDate, days = 14
   const out = [];
   for (let d = 0; d < days; d++) {
     const date = addDays(fromDate, d);
+    if (!isWorkDay(cfg, date)) continue;
     const o = cfg.open[weekday(date)];
-    if (!o) continue;
     const slots = [];
     for (let h = o[0]; h < o[1]; h++) {
       if (date === now.date && h <= now.hour + 1) continue; // mínimo una hora de anticipación

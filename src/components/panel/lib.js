@@ -1,6 +1,7 @@
 // Utilidades del panel (sin React).
 import { adminHeaders } from "../../lib/adminFetch";
-import { fmtDate, fmtHour, weekday, addDays } from "../../lib/agenda";
+import { fmtDate, fmtHour, weekday, addDays, buildCells, apptCellRange, occupancy, availability, serviceHours, isBlocked, holidayName, isWorkDay } from "../../lib/agenda";
+import { SERVICES } from "../../lib/constants";
 
 export const SITE = "https://www.esteticarmanizales.com";
 export const ADDRESS = "Carrera 27 #48-26, Manizales";
@@ -44,7 +45,8 @@ export const weekStart = (iso) => addDays(iso, -((weekday(iso) + 6) % 7));
 export const isPickup = (a) => /recog|entreg|domicilio/i.test(a.traslado || "") && !/traigo y recojo/i.test(a.traslado || "");
 export const stageOf = (a) => a.stage || "agendado";
 export const priceOf = (a) => Number(a.sale_value) || Number(a.service_value) || parseInt(String(a.price_display || "").replace(/\D/g, ""), 10) || 0;
-export const duration = (a) => Math.max(1, Number(a.duration_hours) || 2);
+/** Horas de puesto que toma una cita (igual que la página: horas puestas a mano o las del servicio). */
+export const duration = (a) => (Number(a.duration_hours) > 0 ? Math.ceil(a.duration_hours) : serviceHours(a.service, SERVICES));
 
 export const STAGES = [
   { id: "agendado", label: "Por llegar", short: "Agendado", dot: "#9a9288", chip: "bg-[#141210]/[0.06] text-[#4a443d]", block: "bg-white border-[#d8d2c8]" },
@@ -82,13 +84,48 @@ export async function api(path, opts = {}) {
   return j;
 }
 
-/** Puestos ocupados por hora en un día (para avisar si se pasa de cupo). */
-export function loadByHour(appts, iso) {
+// ─── Cupos: el mismo cálculo que usa la página de reservas (src/lib/agenda.js) ───
+const forEngine = (a) => ({ ...a, date: a.iso || a.date, time: a.hour != null ? `${a.hour}:00` : a.time });
+const live = (appts, excludeId) => appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado" && a.id !== excludeId).map(forEngine);
+export { holidayName, isWorkDay, isBlocked };
+
+/** Por qué un día no se trabaja (o null si se trabaja). */
+export const closedReason = (cfg, iso) => {
+  const h = holidayName(iso);
+  if (h) return `Festivo · ${h}`;
+  if (weekday(iso) === 0) return "Domingo";
+  return isWorkDay(cfg, iso) ? null : "Cerrado";
+};
+
+/** Puestos ocupados en cada hora de un día, contando trabajos largos que vienen de días anteriores. Bloqueos = Infinity. */
+export function loadByHour(cfg, appts, blocks, iso) {
+  const cells = buildCells(cfg, addDays(iso, -14), 15);
+  const occ = occupancy(cfg, cells, live(appts), blocks || [], SERVICES);
   const out = {};
-  for (const a of appts) {
-    if (a.cancelled || a.iso !== iso || stageOf(a) === "entregado") continue;
-    const h0 = a.hour ?? 8;
-    for (let h = h0; h < h0 + duration(a); h++) out[h] = (out[h] || 0) + 1;
-  }
+  for (const c of cells) if (c.date === iso) out[c.hour] = occ.get(c.key);
   return out;
+}
+
+/** Cupos libres por hora de entrada para un trabajo de `hrs` horas (igual que en la página). { 8: 2, 9: 0, … } */
+export function freeByHour(cfg, appts, blocks, iso, hrs, excludeId) {
+  const day = availability(cfg, { appts: live(appts, excludeId), blocks: blocks || [], services: SERVICES, fromDate: iso, days: 1, needHours: hrs, now: { date: "", hour: -1 } })[0];
+  const out = {};
+  for (const s of day?.slots || []) out[parseInt(s.time, 10)] = s.free;
+  return out;
+}
+
+/** Tramos de cada cita dentro de un día: { a, from, to, carried, continues }. */
+export function daySpans(cfg, appts, iso) {
+  const cells = buildCells(cfg, addDays(iso, -14), 45);
+  const out = [];
+  for (const a of appts) {
+    if (a.cancelled || a.payment_status === "rechazado") continue;
+    if (stageOf(a) === "entregado" && a.iso !== iso) continue;
+    const r = a.iso ? apptCellRange(cells, forEngine(a), SERVICES) : null;
+    let hrs = r ? cells.slice(r[0], r[1]).filter((c) => c.date === iso).map((c) => c.hour) : [];
+    if (!hrs.length && a.iso === iso) hrs = [a.hour ?? 8]; // cita en día cerrado: igual se muestra
+    if (!hrs.length) continue;
+    out.push({ a, from: Math.min(...hrs), to: Math.max(...hrs) + 1, carried: a.iso < iso, continues: r ? cells[r[1] - 1].date > iso : false });
+  }
+  return out.sort((x, y) => x.from - y.from);
 }
