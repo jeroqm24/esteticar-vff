@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
 import { sendReservaMsg, ensureTemplates, templateStatus } from './_lib/wa.js';
 import { sendPurchase, browserSignals } from './_lib/meta.js';
+import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
@@ -356,40 +357,72 @@ const handleAttachReceipt = async (req, res) => {
   if (!code || digits.length < 7 || !RECEIPT_RE.test(path)) return res.status(400).json({ error: 'Faltan datos del comprobante' });
   const { data: appt } = await supabaseAdmin.from('appointments').select('*').eq('confirmation_code', code).maybeSingle();
   if (!appt || String(appt.client_phone || '').replace(/\D/g, '').slice(-10) !== digits) return res.status(404).json({ error: 'No encontramos tu reserva' });
+  if (appt.payment_status === 'aprobado') return res.status(200).json({ ok: true, verified: true, status: 'aprobado', tracking_token: appt.tracking_token });
   const { error } = await supabaseAdmin.from('appointments').update({ receipt_path: path, payment_status: 'por_revisar' }).eq('id', appt.id);
   if (error) {
     console.error('[attach-receipt]', error.message);
     return res.status(500).json({ error: 'No pudimos guardar el comprobante' });
   }
+
+  // Verificación automática: se lee el comprobante y se compara con la reserva
+  let check = { ok: false, motivos: ['Sin verificar'] }, read = null;
+  try {
+    const { data: blob } = await supabaseAdmin.storage.from('comprobantes').download(path);
+    if (blob) {
+      read = await readReceipt(Buffer.from(await blob.arrayBuffer()), path.split('.').pop());
+      check = checkReceipt(read, { deposit: appt.deposit_amount, pagos: await getPagos(), today: BOGOTA_TODAY() });
+      // El mismo comprobante no puede servir para dos reservas
+      if (check.ok && read?.referencia) {
+        const { data: dup } = await supabaseAdmin.from('appointments').select('id')
+          .eq('attribution->receipt->>referencia', read.referencia).neq('id', appt.id).limit(1);
+        if (dup?.length) check = { ok: false, motivos: ['Ese comprobante ya se usó en otra reserva'] };
+      }
+    }
+  } catch (e) { console.error('[receipt check]', e.message); }
+  const attribution = { ...(appt.attribution || {}), receipt: read ? { ...read, ok: check.ok, motivos: check.motivos, checked_at: new Date().toISOString() } : { ok: false, motivos: check.motivos } };
+
+  if (check.ok) {
+    const row = await decidePayment(appt.id, true, { attribution }).catch((e) => { console.error('[auto approve]', e.message); return null; });
+    if (row) {
+      await notifyTelegram(`✅ Pago verificado solo · ${appt.client_name || ''} · ${appt.service || ''} · ${Number(read.monto).toLocaleString('es-CO')}`);
+      return res.status(200).json({ ok: true, verified: true, status: 'aprobado', tracking_token: row.tracking_token, wa_sent: row.wa_sent });
+    }
+  }
+  await supabaseAdmin.from('appointments').update({ attribution }).eq('id', appt.id);
   const wa = await sendReservaMsg(appt.client_phone, 'reserva_web_recibida', [
     String(appt.client_name || '').split(/\s+/)[0] || 'cliente', appt.service, whenText(appt), appt.confirmation_code,
   ]).catch(() => ({ sent: false }));
-  if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
-    try {
-      await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: `🧾 Comprobante recibido${wa.sent ? '' : ' (no se pudo avisar al cliente por WhatsApp)'} · ${appt.client_name || ''} · ${appt.service || ''}\nRevísalo en ${process.env.SITE_URL || 'https://www.esteticarmanizales.com'}/hoy` }),
-      });
-    } catch (_) {}
-  }
-  return res.status(200).json({ ok: true });
+  await notifyTelegram(`🧾 Comprobante por revisar · ${appt.client_name || ''} · ${appt.service || ''}\nMotivo: ${check.motivos.join('; ')}\nRevísalo en ${SITE_URL}/admin`);
+  return res.status(200).json({ ok: true, verified: false, status: 'por_revisar', wa_sent: Boolean(wa?.sent) });
 };
 
+async function notifyTelegram(text) {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }),
+    });
+  } catch (_) {}
+}
+
 // ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
-const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution, origin, confirmation_code';
+const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution, origin, confirmation_code, notes, client_email';
+const isCancelled = (a) => /cancel/i.test(a.status || '');
 const handleHoy = async (req, res) => {
-  const since = new Date(Date.now() - 240 * 86400000).toISOString();
-  let { data, error } = await supabaseAdmin.from('appointments').select(HOY_FIELDS)
-    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")');
+  // El panel ve un año de historial (incluye canceladas, para poder restaurarlas)
+  const panel = req.query.action === 'panel';
+  const since = new Date(Date.now() - (panel ? 400 : 240) * 86400000).toISOString();
+  let { data, error } = await supabaseAdmin.from('appointments').select(HOY_FIELDS).gte('created_date', since);
   if (error) {
     // Sin el SQL nuevo: traer todo y seguir
-    ({ data, error } = await supabaseAdmin.from('appointments').select('*')
-      .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")'));
+    ({ data, error } = await supabaseAdmin.from('appointments').select('*').gte('created_date', since));
   }
   if (error) return res.status(500).json({ error: error.message });
+  if (!panel) data = (data || []).filter((a) => !isCancelled(a));
   const cfg = await getAgenda();
   const now = nowBogota();
-  const from = addDays(now.date, -21), to = addDays(now.date, 14);
+  const from = addDays(now.date, panel ? -366 : -21), to = addDays(now.date, panel ? 365 : 14);
   const list = [];
   for (const a of data || []) {
     const iso = toISODate(a.date, a.created_date);
@@ -400,16 +433,16 @@ const handleHoy = async (req, res) => {
       ? { date: a.delivery_at.slice(0, 10), time: a.delivery_at.slice(11, 16) }
       : iso ? estimateDelivery(cfg, iso, `${hour ?? 8}:00`, Number(a.duration_hours) || serviceHours(a.service, SERVICES)) : null;
     let receipt_url = null;
-    if (pending && a.receipt_path) {
+    if (a.receipt_path && (pending || panel)) {
       const { data: signed } = await supabaseAdmin.storage.from('comprobantes').createSignedUrl(a.receipt_path, 3600);
       receipt_url = signed?.signedUrl || null;
     }
-    list.push({ ...a, iso, hour, delivery, receipt_url });
+    list.push({ ...a, iso, hour, delivery, receipt_url, cancelled: isCancelled(a) });
   }
   res.setHeader('Cache-Control', 'no-store');
   const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), appts: list };
   if (req.query.action !== 'panel') return res.status(200).json(base);
-  return res.status(200).json({ ...base, stats: await buildStats(data || [], now.date) });
+  return res.status(200).json({ ...base, stats: await buildStats((data || []).filter((a) => !isCancelled(a)), now.date) });
 };
 
 // ─── Métricas del panel: embudo, ventas por origen, serie diaria y actividad ──
@@ -479,16 +512,23 @@ const handlePaymentDecision = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { id, approve } = req.body || {};
   if (!id) return res.status(400).json({ error: 'Falta la cita' });
+  try { return res.status(200).json(await decidePayment(id, approve)); }
+  catch (e) { return res.status(500).json({ error: e.message }); }
+};
+
+// Aprobar o rechazar un pago: WhatsApp al cliente y, al aprobar, la venta a Meta.
+// La usan el botón del panel y la verificación automática del comprobante.
+async function decidePayment(id, approve, extra = {}) {
   const upd = approve
-    ? { payment_status: 'aprobado' }
-    : { payment_status: 'rechazado', status: 'cancelada' };
+    ? { payment_status: 'aprobado', ...extra }
+    : { payment_status: 'rechazado', status: 'cancelada', ...extra };
   if (approve) {
     // Enlace "Mi carro" listo para mandarlo en el mensaje de confirmación
     const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token').eq('id', id).maybeSingle();
     if (!cur?.tracking_token) upd.tracking_token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
   }
   const { data, error } = await supabaseAdmin.from('appointments').update(upd).eq('id', id).select().single();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) throw new Error(error.message);
   const first = String(data.client_name || '').split(/\s+/)[0] || 'cliente';
   const pickup = /recog|entreg/i.test(data.traslado || '') && !/traigo y recojo/i.test(data.traslado || '');
   const wa = approve
@@ -508,7 +548,59 @@ const handlePaymentDecision = async (req, res) => {
     meta = await sendPurchase(data, value, lead);
     if (value) await supabaseAdmin.from('appointments').update({ sale_value: value, paid_at: new Date().toISOString() }).eq('id', id);
   }
-  return res.status(200).json({ ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent) });
+  return { ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent) };
+}
+
+// Clientes: se arman con todas las citas (por celular) + la tabla clients.
+const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+const handleClients = async (req, res) => {
+  if (req.method === 'DELETE') {
+    // Borra a la persona: su ficha y todas sus citas. No se puede deshacer.
+    const p10 = last10(req.body?.phone);
+    if (p10.length < 7) return res.status(400).json({ error: 'Celular no válido' });
+    const { data: appts } = await supabaseAdmin.from('appointments').select('id, client_phone').like('client_phone', `%${p10.slice(-7)}%`);
+    const ids = (appts || []).filter((a) => last10(a.client_phone) === p10).map((a) => a.id);
+    if (ids.length) {
+      const { error } = await supabaseAdmin.from('appointments').delete().in('id', ids);
+      if (error) return res.status(500).json({ error: error.message });
+    }
+    const { data: cl } = await supabaseAdmin.from('clients').select('phone');
+    const phones = (cl || []).map((c) => c.phone).filter((ph) => last10(ph) === p10);
+    if (phones.length) await supabaseAdmin.from('clients').delete().in('phone', phones);
+    return res.status(200).json({ ok: true, deleted_appointments: ids.length });
+  }
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  const [{ data: appts }, { data: cl }] = await Promise.all([
+    supabaseAdmin.from('appointments').select('id, client_name, client_phone, service, date, created_date, status, sale_value, service_value, channel, origin, placa, vehicle_type').order('created_date', { ascending: true }),
+    supabaseAdmin.from('clients').select('*'),
+  ]);
+  const map = new Map();
+  const get = (phone, name) => {
+    const k = last10(phone);
+    if (k.length < 7) return null;
+    if (!map.has(k)) map.set(k, { phone: k, name: name || '', visits: 0, spent: 0, last: null, first: null, placas: [], channel: null, cancelled: 0 });
+    return map.get(k);
+  };
+  for (const a of appts || []) {
+    const c = get(a.client_phone, a.client_name);
+    if (!c) continue;
+    if (a.client_name) c.name = a.client_name;
+    const iso = toISODate(a.date, a.created_date);
+    if (isCancelled(a)) { c.cancelled++; continue; }
+    c.visits++;
+    c.spent += Number(a.sale_value) || 0;
+    if (iso && (!c.last || iso > c.last)) c.last = iso;
+    if (iso && (!c.first || iso < c.first)) c.first = iso;
+    if (a.placa && !c.placas.includes(a.placa)) c.placas.push(a.placa);
+    if (!c.channel) c.channel = a.channel || a.origin || null;
+  }
+  for (const r of cl || []) {
+    const c = get(r.phone, r.name);
+    if (c && !c.name) c.name = r.name || '';
+  }
+  const list = [...map.values()].sort((a, b) => String(b.last || '').localeCompare(String(a.last || '')));
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ clients: list });
 };
 
 // Equipo: correos que pueden entrar a "Hoy" y al panel.
@@ -583,6 +675,7 @@ export default async function handler(req, res) {
   if (req.query.action === 'hoy' || req.query.action === 'panel') return handleHoy(req, res);
   if (req.query.action === 'payment-decision') return handlePaymentDecision(req, res);
   if (req.query.action === 'team') return handleTeam(req, res, admin);
+  if (req.query.action === 'clients') return handleClients(req, res);
   if (req.query.action === 'wa-setup') {
     if (req.method === 'POST') return res.status(200).json(await ensureTemplates());
     return res.status(200).json(await templateStatus());
@@ -606,7 +699,7 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH') {
     const { id, confirmation_code, updates } = req.body || {};
     if ((!id && !confirmation_code) || !updates) return res.status(400).json({ error: 'Missing fields' });
-    const ALLOWED = ['status', 'date', 'time', 'service', 'services', 'notes', 'traslado', 'pickup_option', 'pickup_price', 'total_amount', 'discount', 'client_name', 'client_phone', 'client_email', 'client_birthday', 'vehicle_type', 'vehicle_plate', 'duration_hours', 'origin', 'reminder_sent', 'price_display', 'delivery_at', 'stage', 'bay', 'tracking_token', 'placa', 'payment_status', 'address'];
+    const ALLOWED = ['status', 'date', 'time', 'service', 'services', 'notes', 'traslado', 'pickup_option', 'pickup_price', 'total_amount', 'discount', 'client_name', 'client_phone', 'client_email', 'client_birthday', 'vehicle_type', 'vehicle_plate', 'duration_hours', 'origin', 'reminder_sent', 'price_display', 'delivery_at', 'stage', 'bay', 'tracking_token', 'placa', 'payment_status', 'address', 'service_value', 'sale_value'];
     const safe = Object.fromEntries(Object.entries(updates).filter(([k]) => ALLOWED.includes(k)));
     if (Object.keys(safe).length === 0) return res.status(400).json({ error: 'No valid fields' });
     let query = supabaseAdmin.from('appointments').update(safe);
@@ -620,7 +713,7 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const body = req.body || {};
     if (!body.service) return res.status(400).json({ error: 'Missing service' });
-    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes','delivery_at','stage','bay','tracking_token','attribution'];
+    const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes','delivery_at','stage','bay','tracking_token','attribution','service_value','address'];
     const row = Object.fromEntries(Object.entries(body).filter(([k, v]) => ALLOWED_INSERT.includes(k) && v != null));
     if (row.client_birthday && String(row.client_birthday).trim().length < 3) delete row.client_birthday;
     const { data: inserted, error: insertErr } = await supabaseAdmin

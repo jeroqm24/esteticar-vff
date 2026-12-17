@@ -1,0 +1,209 @@
+import React, { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import { fmtDate } from "../../lib/agenda";
+import { api, cap } from "./lib";
+import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
+
+const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
+const hl = (h) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "a.m." : "p.m."}`;
+const PERIOD = { full: "Todo el día", morning: "Mañana", afternoon: "Tarde" };
+
+const Section = ({ title, text, children, className = "" }) => (
+  <Card className={`p-5 ${className}`}>
+    <h2 className="font-heading text-[18px] font-bold text-[#141210]">{title}</h2>
+    {text && <p className="mt-0.5 text-[14px] text-[#6b645b]">{text}</p>}
+    <div className="mt-4">{children}</div>
+  </Card>
+);
+
+export default function Ajustes({ data, cfg, email, reload }) {
+  const ui = useUI();
+  const run = async (fn, ok) => { try { await fn(); ui.toast(ok); reload(); } catch (e) { ui.toast(e.message, { tone: "error" }); } };
+
+  return (
+    <div>
+      <div className="mb-5">
+        <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ajustes</h1>
+        <p className="text-[14px] text-[#6b645b]">Sesión: {email}</p>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <div className="space-y-3">
+          <WhatsApp run={run} />
+          <Horario cfg={cfg} run={run} />
+          <Cerrados />
+        </div>
+        <div className="space-y-3">
+          <Cuentas pagos={data.pagos || {}} run={run} />
+          <Equipo email={email} />
+          <Section title="Cuenta">
+            <div className="space-y-2">
+              <a href="/admin/completo" className="flex h-12 items-center justify-between rounded-2xl bg-[#F7F5F0] px-4 text-[14px] font-medium text-[#4a443d] hover:bg-[#efebe4]">Panel anterior (archivo)<Icon name="right" size={17} /></a>
+              <button onClick={() => supabase.auth.signOut()} className="flex h-12 w-full items-center justify-between rounded-2xl bg-red-50 px-4 text-[14px] font-semibold text-red-700 hover:bg-red-100">Cerrar sesión<Icon name="logout" size={17} /></button>
+            </div>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WhatsApp({ run }) {
+  const [wa, setWa] = useState(null);
+  const load = () => api("/api/appointments?action=wa-setup").then(setWa).catch(() => setWa({ error: "No se pudo consultar" }));
+  useEffect(() => { load(); }, []);
+  const TPL = { reserva_web_recibida: "Recibimos tu comprobante", reserva_web_confirmada: "Reserva confirmada", reserva_web_pago_rechazado: "Pago no verificado" };
+  const STATUS = { APPROVED: ["Activo", "bg-emerald-50 text-emerald-700"], PENDING: ["Meta lo revisa", "bg-amber-50 text-amber-800"], REJECTED: ["Rechazado", "bg-red-50 text-red-700"] };
+  const missing = wa && (!wa.waba || Object.values(wa.templates || {}).some((v) => !v));
+  return (
+    <Section title="Mensajes automáticos de WhatsApp" text="Se envían solos cuando llega un comprobante y cuando se confirma o rechaza un pago.">
+      {!wa ? <Skeleton className="h-24" /> : (
+        <ul className="space-y-2">
+          {Object.entries(TPL).map(([k, l]) => {
+            const s = wa.templates?.[k];
+            const [txt, cls] = STATUS[s] || [s ? String(s).toLowerCase() : "Sin crear", "bg-[#141210]/[0.05] text-[#6b645b]"];
+            return <li key={k} className="flex items-center justify-between gap-3 text-[15px]"><span>{l}</span><span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${cls}`}>{txt}</span></li>;
+          })}
+        </ul>
+      )}
+      {wa && wa.waba === null && <p className="mt-3 text-[13px] font-medium text-amber-800">Falta conectar la cuenta de WhatsApp Business (WHATSAPP_WABA_ID).</p>}
+      {missing && (
+        <Btn v="dark" className="mt-4 w-full" onClick={() => run(async () => { const r = await api("/api/appointments?action=wa-setup", { method: "POST" }); await load(); if (r.error) throw new Error(r.error); if (r.errors?.length) throw new Error(r.errors.join(" · ")); }, "Mensajes enviados a Meta para aprobación")}>
+          Activar mensajes automáticos
+        </Btn>
+      )}
+      <p className="mt-3 text-[12px] text-[#8a8278]">Meta aprueba cada mensaje (de minutos a 24 h). Mientras tanto, al confirmar se abre WhatsApp con el texto listo.</p>
+    </Section>
+  );
+}
+
+function Horario({ cfg, run }) {
+  const [open, setOpen] = useState(() => ({ ...cfg.open }));
+  const [bays, setBays] = useState(cfg.bays);
+  const set = (d, v) => setOpen((o) => ({ ...o, [d]: v }));
+  return (
+    <Section title="Horario y puestos" text="La página solo ofrece horas dentro de este horario y según los puestos libres.">
+      <div className="mb-4 flex items-center gap-3">
+        <span className="flex-1 text-[15px] font-medium">Carros al mismo tiempo</span>
+        <Btn v="soft" s="iconSm" onClick={() => setBays((b) => Math.max(1, b - 1))} aria-label="Menos">−</Btn>
+        <span className="w-8 text-center font-heading text-[22px] font-extrabold tabular-nums">{bays}</span>
+        <Btn v="soft" s="iconSm" onClick={() => setBays((b) => Math.min(20, b + 1))} aria-label="Más"><Icon name="plus" size={16} /></Btn>
+      </div>
+      <ul className="divide-y divide-[#141210]/[0.06]">
+        {DAYS.map(([d, name]) => {
+          const v = open[d];
+          return (
+            <li key={d} className="flex flex-wrap items-center gap-2 py-2.5">
+              <label className="flex w-32 items-center gap-2 text-[15px]">
+                <input type="checkbox" className="h-5 w-5 accent-[#141210]" checked={!!v} onChange={(e) => set(d, e.target.checked ? [8, 17] : null)} />{name}
+              </label>
+              {v ? (
+                <span className="flex items-center gap-1.5 text-[14px]">
+                  <select className="h-10 rounded-xl border border-[#141210]/12 bg-white px-2" value={v[0]} onChange={(e) => set(d, [Number(e.target.value), v[1]])}>{HOURS.map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
+                  a
+                  <select className="h-10 rounded-xl border border-[#141210]/12 bg-white px-2" value={v[1]} onChange={(e) => set(d, [v[0], Number(e.target.value)])}>{HOURS.filter((h) => h > v[0]).map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
+                </span>
+              ) : <span className="text-[14px] text-[#8a8278]">Cerrado</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <Btn v="dark" className="mt-4 w-full" onClick={() => run(() => api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, bays, open }) }), "Horario guardado")}>Guardar horario</Btn>
+    </Section>
+  );
+}
+
+function Cerrados() {
+  const ui = useUI();
+  const [list, setList] = useState(null);
+  const [f, setF] = useState({ date: "", period: "full", reason: "" });
+  const load = () => api("/api/appointments?action=blocks").then(setList).catch(() => setList([]));
+  useEffect(() => { load(); }, []);
+  const add = async () => {
+    if (!f.date) return;
+    try { await api("/api/appointments?action=blocks", { method: "POST", body: JSON.stringify(f) }); setF({ date: "", period: "full", reason: "" }); ui.toast("Día bloqueado"); load(); }
+    catch (e) { ui.toast(e.message, { tone: "error" }); }
+  };
+  const del = async (b) => {
+    try { await api("/api/appointments?action=blocks", { method: "DELETE", body: JSON.stringify({ id: b.id }) }); ui.toast("Bloqueo quitado"); load(); }
+    catch (e) { ui.toast(e.message, { tone: "error" }); }
+  };
+  return (
+    <Section title="Días cerrados" text="Festivos, vacaciones o mañanas ocupadas: la página no ofrecerá esas horas.">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <input type="date" className={inputCls} value={f.date} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} aria-label="Fecha" />
+        <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="self-center" />
+      </div>
+      <input className={`${inputCls} mt-2`} placeholder="Motivo (opcional)" value={f.reason} onChange={(e) => setF((x) => ({ ...x, reason: e.target.value }))} />
+      <Btn v="soft" className="mt-2 w-full" disabled={!f.date} onClick={add}>Bloquear</Btn>
+      {list?.length > 0 && (
+        <ul className="mt-4 space-y-1.5">
+          {list.map((b) => (
+            <li key={b.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[#F7F5F0] px-3.5 py-2.5 text-[14px]">
+              <span><strong>{cap(fmtDate(b.date))}</strong> · {PERIOD[b.period]}{b.reason ? ` · ${b.reason}` : ""}</span>
+              <button onClick={() => del(b)} className="rounded-full p-1.5 text-[#8a8278] hover:bg-white hover:text-red-600" aria-label="Quitar bloqueo"><Icon name="x" size={16} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function Cuentas({ pagos, run }) {
+  const [p, setP] = useState({ nequi: pagos.nequi || "", breb: pagos.breb || "", bancolombia: pagos.bancolombia || "", holder: pagos.holder || "", deposit_pct: pagos.deposit_pct || 10 });
+  const set = (k) => (e) => setP((x) => ({ ...x, [k]: e.target.value }));
+  return (
+    <Section title="Cuentas para el anticipo" text="Las ve el cliente al pagar. La app también las usa para verificar los comprobantes.">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Nequi"><input className={inputCls} inputMode="numeric" value={p.nequi} onChange={set("nequi")} /></Field>
+        <Field label="Llave Bre-B"><input className={inputCls} value={p.breb} onChange={set("breb")} /></Field>
+        <Field label="Bancolombia · ahorros"><input className={inputCls} inputMode="numeric" value={p.bancolombia} onChange={set("bancolombia")} /></Field>
+        <Field label="A nombre de"><input className={inputCls} value={p.holder} onChange={set("holder")} /></Field>
+        <Field label="Anticipo (%)" hint="Hoy: 10 %"><input className={inputCls} inputMode="numeric" value={p.deposit_pct} onChange={set("deposit_pct")} /></Field>
+      </div>
+      <Btn v="gold" className="mt-4 w-full" onClick={() => run(() => api("/api/appointments?action=payment-info", { method: "PUT", body: JSON.stringify(p) }), "Cuentas guardadas")}>Guardar cuentas</Btn>
+    </Section>
+  );
+}
+
+function Equipo({ email }) {
+  const ui = useUI();
+  const [team, setTeam] = useState(null);
+  const [nu, setNu] = useState({ email: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const load = () => api("/api/appointments?action=team").then(setTeam).catch(() => setTeam({ members: [] }));
+  useEffect(() => { load(); }, []);
+  const add = async () => {
+    setBusy(true);
+    try { await api("/api/appointments?action=team", { method: "POST", body: JSON.stringify(nu) }); ui.toast(`${nu.email} ya puede entrar`); setNu({ email: "", password: "" }); load(); }
+    catch (e) { ui.toast(e.message, { tone: "error" }); }
+    setBusy(false);
+  };
+  const remove = async (m) => {
+    const ok = await ui.confirm({ title: `¿Quitar a ${m.email}?`, text: "Ya no podrá entrar al panel. Puedes volver a agregarlo cuando quieras.", confirm: "Quitar acceso", danger: true });
+    if (!ok) return;
+    try { await api("/api/appointments?action=team", { method: "DELETE", body: JSON.stringify({ email: m.email }) }); ui.toast("Acceso quitado"); load(); }
+    catch (e) { ui.toast(e.message, { tone: "error" }); }
+  };
+  const me = (team?.me || email || "").toLowerCase();
+  return (
+    <Section title="Quién puede entrar" text="Cada persona entra con su propio correo.">
+      {!team ? <Skeleton className="h-20" /> : (
+        <ul className="space-y-1.5">
+          {team.members.map((m) => (
+            <li key={m.email} className="flex items-center justify-between gap-2 rounded-2xl bg-[#F7F5F0] px-3.5 py-2.5">
+              <span className="min-w-0 truncate text-[14px]">{m.email}{m.email.toLowerCase() === me && <span className="ml-2 text-[12px] text-[#8a8278]">(tú)</span>}</span>
+              {m.email.toLowerCase() !== me && <Btn v="dangerSoft" s="sm" onClick={() => remove(m)}><Icon name="trash" size={15} />Quitar</Btn>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 space-y-2 border-t border-[#141210]/[0.06] pt-4">
+        <input className={inputCls} type="email" placeholder="Correo de la persona" value={nu.email} onChange={(e) => setNu((x) => ({ ...x, email: e.target.value }))} />
+        <input className={inputCls} type="text" placeholder="Contraseña (mínimo 8)" value={nu.password} onChange={(e) => setNu((x) => ({ ...x, password: e.target.value }))} />
+        <Btn v="soft" className="w-full" disabled={busy || !nu.email || nu.password.length < 8} onClick={add}><Icon name="plus" size={16} />Agregar persona</Btn>
+      </div>
+    </Section>
+  );
+}

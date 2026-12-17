@@ -31,6 +31,8 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [result, setResult] = useState(null);
   const [paid, setPaid] = useState(false);
   const [skipped, setSkipped] = useState(false);
+  const [checking, setChecking] = useState(false);   // pantalla "verificando tu pago"
+  const [verify, setVerify] = useState(null);        // respuesta de la verificación automática
 
   useEffect(() => {
     if (!isOpen || pagos) return;
@@ -62,12 +64,18 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     setLoading(true); setError("");
     try {
       const receipt_path = await uploadReceipt();
+      setChecking(true);
+      const started = Date.now();
       const r = await fetch("/api/appointments?action=attach-receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: result.confirmation_code, phone, receipt_path }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "attach");
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "attach");
+      // Dejar ver la animación completa aunque la respuesta llegue rápido
+      await new Promise((ok) => setTimeout(ok, Math.max(0, 5200 - (Date.now() - started))));
+      setVerify(j);
       setPaid(true);
     } catch {
       setError("No pudimos subir el comprobante. Intenta otra vez o envíalo por WhatsApp.");
-    } finally { setLoading(false); }
+    } finally { setLoading(false); setChecking(false); }
   };
 
   const submit = async () => {
@@ -99,7 +107,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     } finally { setLoading(false); }
   };
 
-  const reset = () => { setPaid(false); setSkipped(false); setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
+  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setSkipped(false); setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
   const close = () => { if (confirmed) reset(); onClose(); };
   const next = () => {
     if (!canNext) return;
@@ -127,15 +135,15 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             <div className="border-b border-black/[0.08] bg-white px-5 pb-4 pt-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#9A7009]">{confirmed ? "Reserva recibida" : step === 3 ? `Reserva ${result?.confirmation_code || ""} · último paso` : `Paso ${step} de ${lastStep}`}</p>
+                  <p className="text-[13px] font-semibold text-[#9A7009]">{checking ? "Un momento" : confirmed ? "Reserva recibida" : step === 3 ? `Reserva ${result?.confirmation_code || ""} · último paso` : `Paso ${step} de ${lastStep}`}</p>
                   <h3 className="mt-1 font-heading text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
-                    {confirmed ? (paid || !payReady ? "¡Listo! Ya tienes tu cupo." : "Reserva registrada") : titles[step - 1]}
+                    {checking ? "Verificando tu pago" : confirmed ? (verify?.verified ? "¡Dinero recibido!" : paid ? "Estamos revisando tu pago" : !payReady ? "¡Listo! Ya tienes tu cupo." : "Reserva registrada") : titles[step - 1]}
                   </h3>
                 </div>
                 <button onClick={close} aria-label="Cerrar"
                   className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">✕</button>
               </div>
-              {!confirmed && (
+              {!confirmed && !checking && (
                 <div className="mt-4 flex gap-1.5" aria-hidden="true">
                   {Array.from({ length: lastStep }, (_, i) => (
                     <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-[#141210]" : "bg-black/[0.08]"}`} />
@@ -146,7 +154,11 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
             {/* Contenido */}
             <div className="flex-1 overflow-y-auto px-5 py-5">
-              {confirmed ? (
+              {checking ? <Verifying /> : confirmed && paid ? (
+                <PaidScreen verified={!!verify?.verified} token={verify?.tracking_token} code={result?.confirmation_code} name={name}
+                  services={services.map((s) => s.name).join(" + ")} when={`${date ? cap(fmtDate(date)) : ""}, ${fmtHour(hourOf(time) ?? 8)}`}
+                  pickup={pickup === "home"} address={address} onClose={close} />
+              ) : confirmed ? (
                 <div className="space-y-5 py-4">
                   <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15 }}
                     className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#141210] text-[34px] text-[#D4A017]">✓</motion.div>
@@ -226,7 +238,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             </div>
 
             {/* Pie */}
-            {!confirmed && (
+            {!confirmed && !checking && (
               <div className="border-t border-black/[0.08] bg-white px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4">
                 <div className="mb-3 flex items-baseline justify-between">
                   <span className="text-[15px] text-neutral-600">{step === 3 ? `Hoy pagas (${pct} %)` : "Total"}</span>
@@ -336,6 +348,101 @@ function SlotPicker({ services, date, time, onPick }) {
 }
 
 // ─── Paso de pago: datos de la cuenta y comprobante ────────────────
+// ─── Verificando el pago (mientras el servidor lee el comprobante) ───────────
+const CHECK_STEPS = ["Recibimos tu comprobante", "Leyendo el comprobante", "Revisando el monto y la cuenta", "Confirmando tu reserva"];
+function Verifying() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => Math.min(x + 1, CHECK_STEPS.length - 1)), 1300);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="flex flex-col items-center py-6 text-center" role="status" aria-live="polite">
+      <div className="relative h-28 w-28">
+        <motion.span className="absolute inset-0 rounded-full border-[3px] border-[#D4A017]/20" />
+        <motion.span className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-[#D4A017]"
+          animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.1, ease: "linear" }} />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#141210" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6l-8-3Z" /><path d="m8.5 12 2.5 2.5 4.5-5" />
+          </svg>
+        </span>
+      </div>
+      <p className="mt-6 max-w-[290px] font-heading text-[20px] font-bold leading-snug text-[#141210]">
+        Cuidamos tu vehículo y tu dinero como si fueran nuestros
+      </p>
+      <ol className="mt-7 w-full max-w-[300px] space-y-3 text-left">
+        {CHECK_STEPS.map((t, k) => (
+          <motion.li key={t} initial={{ opacity: 0, y: 6 }} animate={{ opacity: k <= i ? 1 : 0.35, y: 0 }} transition={{ delay: k * 0.08 }}
+            className="flex items-center gap-3 text-[15px]">
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold transition-colors ${k < i ? "bg-[#1FAF55] text-white" : k === i ? "bg-[#141210] text-[#D4A017]" : "bg-black/[0.07] text-neutral-400"}`}>
+              {k < i ? "✓" : k + 1}
+            </span>
+            <span className={k <= i ? "font-medium text-[#141210]" : "text-neutral-500"}>{t}</span>
+          </motion.li>
+        ))}
+      </ol>
+      <p className="mt-8 text-[13px] text-neutral-500">No cierres esta ventana. Tarda unos segundos.</p>
+    </div>
+  );
+}
+
+// ─── Resultado del pago ────────────────────────────────────────────────────
+const BUSINESS_WA = "573156071041";
+const SHOP = "Carrera 27 #48-26, Manizales";
+function PaidScreen({ verified, token, code, name, services, when, pickup, address, onClose }) {
+  const first = String(name || "").trim().split(/\s+/)[0];
+  const msg = verified
+    ? `Hola Esteticar, soy ${first}. Acabo de reservar por la página y mi pago quedó verificado.\n\nReserva: ${code}\nServicio: ${services}\nFecha: ${when}\n${pickup ? `Recogida en: ${address}` : "Llevo el vehículo al taller"}`
+    : `Hola Esteticar, soy ${first}. Acabo de reservar por la página y envié el comprobante del anticipo.\n\nReserva: ${code}\nServicio: ${services}\nFecha: ${when}`;
+  const wa = `https://wa.me/${BUSINESS_WA}?text=${encodeURIComponent(msg)}`;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Esteticar " + SHOP)}`;
+  return (
+    <div className="space-y-5 py-2">
+      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}
+        className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full ${verified ? "bg-[#1FAF55]" : "bg-[#141210]"}`}>
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={verified ? "#fff" : "#D4A017"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {verified ? <motion.path d="m5 12.5 4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.25, duration: 0.45 }} /> : <><path d="M12 7v5l3 2" /><circle cx="12" cy="12" r="9" /></>}
+        </svg>
+      </motion.div>
+      <p className="text-center text-[16px] leading-relaxed text-neutral-700">
+        {verified
+          ? <>Tu reserva quedó <strong className="text-[#141210]">confirmada</strong>. Te enviamos la confirmación por WhatsApp.</>
+          : <>Recibimos tu comprobante. Lo confirmamos en pocos minutos y te avisamos por WhatsApp.</>}
+      </p>
+
+      <div className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.08]">
+        <p className="text-[13px] font-semibold text-[#9A7009]">Reserva {code}</p>
+        <p className="mt-1 text-[16px] font-semibold text-[#141210]">{services}</p>
+        <p className="mt-0.5 text-[15px] text-neutral-600">{when}</p>
+        <div className="mt-4 border-t border-black/[0.07] pt-4">
+          {pickup ? (
+            <>
+              <p className="text-[14px] font-semibold text-[#141210]">Pasamos por tu vehículo</p>
+              <p className="mt-0.5 text-[15px] text-neutral-600">{address}</p>
+              <p className="mt-1 text-[13px] text-neutral-500">Recogida y entrega gratis. Te escribimos antes de llegar.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] font-semibold text-[#141210]">Te esperamos en el taller</p>
+              <p className="mt-0.5 text-[15px] text-neutral-600">{SHOP}</p>
+              <a href={maps} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-[#141210]/[0.06] px-4 text-[14px] font-semibold text-[#141210] hover:bg-[#141210]/[0.1]">Cómo llegar</a>
+            </>
+          )}
+        </div>
+      </div>
+
+      <a href={wa} target="_blank" rel="noopener noreferrer"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#1FAF55] text-[16px] font-bold text-white hover:bg-[#1a9c4b]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.5 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z" /></svg>
+        Abrir el chat de mi reserva
+      </a>
+      {token && <a href={`/mi-carro/${token}`} className="block text-center text-[15px] font-semibold text-[#141210] underline underline-offset-4">Seguir mi vehículo</a>}
+      <button onClick={onClose} className="h-12 w-full rounded-full text-[15px] font-semibold text-neutral-600 hover:bg-black/[0.04]">Cerrar</button>
+    </div>
+  );
+}
+
 function PayStep({ pagos, deposit, pct, total, file, setFile }) {
   const [copied, setCopied] = useState("");
   const copy = (k, v) => { navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }); };

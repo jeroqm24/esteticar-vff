@@ -1,0 +1,123 @@
+import React, { useState } from "react";
+import { fmtDate } from "../../lib/agenda";
+import { money, shortMoney, cap } from "./lib";
+import { Card, Segmented } from "./ui";
+
+const GOLD = "#D4A017";
+
+export default function Ventas({ data }) {
+  const [range, setRange] = useState("d30");
+  const st = data.stats || {};
+  const s = st[range] || {};
+  const origen = s.origen || [];
+  const maxIng = Math.max(1, ...origen.map((o) => o.ingresos));
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ventas</h1>
+          <p className="text-[14px] text-[#6b645b]">Cuánto entra y de dónde llegan los clientes.</p>
+        </div>
+        <Segmented value={range} onChange={setRange} options={[["hoy", "Hoy"], ["d7", "7 días"], ["d30", "30 días"]]} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Ingresos" value={shortMoney(s.ingresos)} sub={`${s.ventas || 0} ventas`} accent />
+        <Kpi label="Citas nuevas" value={s.citas || 0} sub={`${s.reservas || 0} desde la página`} />
+        <Kpi label="Ticket promedio" value={shortMoney(s.ticket)} sub="por venta" />
+        <Kpi label="Conversión de la página" value={`${String(s.conversion ?? 0).replace(".", ",")} %`} sub={`${(s.visits || 0).toLocaleString("es-CO")} visitas`} />
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <Card className="p-5">
+          <Title hint={range === "hoy" ? "hoy" : range === "d7" ? "7 días" : "30 días"}>Embudo de la página</Title>
+          <Funnel steps={[["Visitas", s.visits || 0], ["Reservaron", s.reservas || 0], ["Enviaron comprobante", s.comprobantes || 0], ["Pago aprobado", s.aprobadas || 0]]} />
+        </Card>
+        <Card className="p-5">
+          <Title hint="citas · ventas · ingresos">Por origen</Title>
+          {!origen.length && <p className="text-[14px] text-[#8a8278]">Aún no hay datos en este periodo.</p>}
+          <ul className="space-y-3.5">
+            {origen.map((o) => (
+              <li key={o.canal}>
+                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[14px]">
+                  <span className="font-semibold text-[#141210]">{o.canal}</span>
+                  <span className="tabular-nums text-[#6b645b]">{o.citas} · {o.ventas} · <strong className="text-[#141210]">{money(o.ingresos)}</strong></span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[#141210]/[0.06]">
+                  <div className="h-full rounded-full" style={{ width: `${o.ingresos ? Math.max(2, (o.ingresos / maxIng) * 100) : 0}%`, background: GOLD }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <Card className="p-5"><Title hint="14 días">Ingresos por día</Title><Bars series={st.series || []} k="ingresos" fmt={money} /></Card>
+        <Card className="p-5"><Title hint="14 días">Visitas a la página</Title><Bars series={st.series || []} k="visitas" fmt={(v) => `${v} visitas`} /></Card>
+      </div>
+      <p className="mt-4 text-[12px] leading-relaxed text-[#8a8278]">Cada pago aprobado y cada venta entregada se envían a Meta con su valor, para que los anuncios aprendan qué tipo de cliente compra.</p>
+    </div>
+  );
+}
+
+const Title = ({ children, hint }) => (
+  <div className="mb-4 flex items-baseline justify-between gap-3"><h2 className="text-[15px] font-semibold text-[#141210]">{children}</h2>{hint && <span className="text-[12px] text-[#8a8278]">{hint}</span>}</div>
+);
+const Kpi = ({ label, value, sub, accent }) => (
+  <Card className={`p-4 sm:p-5 ${accent ? "!bg-[#141210] !ring-0" : ""}`}>
+    <p className={`text-[13px] font-medium ${accent ? "text-white/60" : "text-[#6b645b]"}`}>{label}</p>
+    <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
+    <p className={`mt-2 text-[12px] ${accent ? "text-white/45" : "text-[#8a8278]"}`}>{sub}</p>
+  </Card>
+);
+
+function Funnel({ steps }) {
+  const max = Math.max(1, ...steps.map(([, v]) => v));
+  return (
+    <ol className="space-y-3">
+      {steps.map(([label, v], i) => {
+        const prev = i ? steps[i - 1][1] : null;
+        return (
+          <li key={label}>
+            <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+              <span className="text-[#4a443d]">{label}</span>
+              <span className="tabular-nums"><strong className="text-[15px] font-semibold text-[#141210]">{v.toLocaleString("es-CO")}</strong>{prev !== null && <span className="ml-2 text-[#8a8278]">{prev ? Math.round((v / prev) * 100) : 0} %</span>}</span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-[#141210]/[0.06]"><div className="h-full rounded-full" style={{ width: `${v ? Math.max(2, (v / max) * 100) : 0}%`, background: GOLD }} /></div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// Barras de un solo color; tocar o pasar el mouse muestra el valor del día
+function Bars({ series, k, fmt }) {
+  const [hover, setHover] = useState(null);
+  if (!series.length) return <p className="text-[14px] text-[#8a8278]">Sin datos.</p>;
+  const max = Math.max(1, ...series.map((d) => d[k]));
+  const total = series.reduce((n, d) => n + d[k], 0);
+  const W = 560, H = 140, bw = W / series.length;
+  const cur = hover !== null ? series[hover] : null;
+  return (
+    <div>
+      <p className="mb-3 text-[13px] text-[#6b645b]">{cur ? <><strong className="text-[15px] text-[#141210]">{fmt(cur[k])}</strong> · {cap(fmtDate(cur.date))}</> : <>Total <strong className="text-[15px] text-[#141210]">{fmt(total)}</strong></>}</p>
+      <svg viewBox={`0 0 ${W} ${H + 20}`} className="w-full" role="img" aria-label={`${k} por día`} onMouseLeave={() => setHover(null)}>
+        <line x1="0" x2={W} y1={H} y2={H} stroke="rgba(20,18,16,0.1)" />
+        {series.map((d, i) => {
+          const h = d[k] ? Math.max(3, (d[k] / max) * (H - 10)) : 0;
+          const x = i * bw + 3, w = bw - 6;
+          return (
+            <g key={d.date} onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} style={{ cursor: "pointer" }}>
+              <rect x={i * bw} y="0" width={bw} height={H} fill="transparent" />
+              {h > 0 && <path d={`M${x},${H} V${H - h + 4} q0,-4 4,-4 h${w - 8} q4,0 4,4 V${H} Z`} fill={GOLD} opacity={hover === null || hover === i ? 1 : 0.35} />}
+              {(i === 0 || i === series.length - 1 || i % 7 === 0) && <text x={i * bw + bw / 2} y={H + 15} textAnchor="middle" fill="#8a8278" fontSize="11">{fmtDate(d.date).split(" ").slice(1).join(" ")}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
