@@ -58,7 +58,7 @@ function WhatsApp({ run }) {
   const STATUS = { APPROVED: ["Activo", "bg-emerald-50 text-emerald-700"], PENDING: ["Meta lo revisa", "bg-amber-50 text-amber-800"], REJECTED: ["Rechazado", "bg-red-50 text-red-700"] };
   const missing = wa && (!wa.waba || Object.values(wa.templates || {}).some((v) => !v));
   return (
-    <Section title="Mensajes automáticos de WhatsApp" text="Se envían solos cuando llega un comprobante y cuando se confirma o rechaza un pago.">
+    <Section title="Mensajes automáticos de WhatsApp" text="Modo gratis: el cliente abre el chat con su código de reserva y el bot le responde al instante si su pago está confirmado o en revisión. Como el cliente escribe primero, Meta no cobra.">
       {!wa ? <Skeleton className="h-24" /> : (
         <ul className="space-y-2">
           {Object.entries(TPL).map(([k, l]) => {
@@ -88,7 +88,7 @@ function WhatsApp({ run }) {
           Activar mensajes automáticos
         </Btn>
       )}
-      <p className="mt-3 text-[12px] text-[#8a8278]">Meta aprueba cada mensaje (de minutos a 24 h). Mientras tanto, al confirmar se abre WhatsApp con el texto listo.</p>
+      <p className="mt-3 text-[12px] text-[#8a8278]">Estas plantillas quedan listas pero apagadas, porque Meta cobra por cada una. Si el cliente no ha escrito, al confirmar se abre WhatsApp con el texto listo para enviarlo desde tu celular, gratis.</p>
     </Section>
   );
 }

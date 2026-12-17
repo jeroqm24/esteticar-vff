@@ -1534,6 +1534,35 @@ export default async function handler(req, res) {
       history.push({ role: 'user', content: text, timestamp: new Date().toISOString() });
       if (history.length > MAX_TURNS) history.splice(0, history.length - MAX_TURNS);
 
+      // Reserva de la página: el cliente escribe con su código (WEB-XXXXXX). Respondemos el estado al instante.
+      // Como el cliente escribió primero, esta respuesta no tiene costo en WhatsApp.
+      if (platform === 'whatsapp' && typeof text === 'string') {
+        const codeMatch = text.match(/\bWEB-[A-Z0-9]{4,8}\b/i);
+        if (codeMatch) {
+          try {
+            const { data: rsv } = await supabaseAdmin.from('appointments')
+              .select('client_name, service, date, traslado, address, payment_status, tracking_token, status')
+              .eq('confirmation_code', codeMatch[0].toUpperCase()).maybeSingle();
+            const name = String(rsv?.client_name || '').trim().split(/\s+/)[0] || '';
+            const pickup = /recog/i.test(rsv?.traslado || '') && rsv?.address;
+            let reply = null;
+            if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
+              reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
+                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
+                + '\n\nSi necesitas algo más, escríbenos por aquí.';
+            } else if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'por_revisar') {
+              reply = `Hola ${name}, recibimos tu comprobante de la reserva ${codeMatch[0].toUpperCase()}. Lo estamos verificando y te confirmamos por aquí en unos minutos.`;
+            }
+            if (reply) {
+              history.push({ role: 'assistant', content: reply, timestamp: new Date().toISOString() });
+              await saveHistory(from, history, {});
+              await sendMessage(from, reply);
+              return res.status(200).send('OK');
+            }
+          } catch (e) { console.error('[reserva web]', e.message); }
+        }
+      }
+
       // Normalizar historial: la API solo acepta "user" y "assistant"
       // Los mensajes del admin se convierten a "assistant" para que el bot tenga contexto
       const hadAdminIntervention = history.some(m => m.role === 'admin');

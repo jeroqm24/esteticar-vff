@@ -122,6 +122,14 @@ export async function sendReservaMsg(phone, name, params) {
     method: 'POST', headers: { Authorization: `Bearer ${WA_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, ...body }),
   });
+  // Gratis primero: mensaje normal. Solo funciona si el cliente escribió en las últimas 24 h
+  // (Meta no cobra). Las plantillas sí tienen costo, así que solo se usan si se activan a propósito
+  // con la variable WA_PAID_TEMPLATES=1 en Vercel.
+  try {
+    const r = await post({ type: 'text', text: { body: fill(TEMPLATES[name].text, params) } });
+    if (r.ok) return { sent: true, via: 'text' };
+  } catch (_) {}
+  if (process.env.WA_PAID_TEMPLATES !== '1') return { sent: false, via: null };
   try {
     const r = await post({
       type: 'template',
@@ -133,9 +141,5 @@ export async function sendReservaMsg(phone, name, params) {
     // La plantilla no existe todavía: se crea para que Meta la revise.
     if (/does not exist|132001/i.test(JSON.stringify(j.error || ''))) ensureTemplates().catch(() => {});
   } catch (e) { console.warn('[wa] plantilla error', e.message); }
-  try {
-    const r = await post({ type: 'text', text: { body: fill(TEMPLATES[name].text, params) } });
-    if (r.ok) return { sent: true, via: 'text' };
-  } catch (_) {}
   return { sent: false, via: null };
 }
