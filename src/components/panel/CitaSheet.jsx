@@ -206,9 +206,6 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
                 ) : (
                   <p className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#141210]/[0.04] py-3 text-[14px] font-semibold text-[#4a443d]"><Icon name="check" size={17} className="text-[#1a8f47]" />Vehículo entregado</p>
                 )}
-                {["recibido", "en_proceso"].includes(stage) && !a.bay && Object.keys(data.cfg?.cameras || {}).length > 0 && (
-                  <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#FBF3DC] px-3 py-2.5 text-[13px] font-medium text-[#7a5800]"><Icon name="alert" size={16} className="mt-0.5" />Asígnale un puesto (Editar) para que el cliente vea su cámara en vivo.</p>
-                )}
                 <p className="mt-2 text-center text-[12px] text-[#a39b90]">Si te equivocaste, toca cualquier paso para corregirlo.</p>
               </>
             );

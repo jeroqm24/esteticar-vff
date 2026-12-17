@@ -6,7 +6,7 @@ import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
 import { sendReservaMsg, ensureTemplates, templateStatus, checkWaba } from './_lib/wa.js';
 import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
-import { cameraEmbed, parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
+import { clientCameras, parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
 const supabaseAdmin = createClient(
@@ -173,12 +173,12 @@ const handleTrack = async (req, res) => {
   const isoDate = toISODate(a.date, a.created_date);
   if (!delivery && isoDate) delivery = estimateDelivery(cfg, isoDate, a.time, Number(a.duration_hours) || serviceHours(a.service, SERVICES));
   const stage = a.stage || 'agendado';
-  const live = (stage === 'recibido' || stage === 'en_proceso') && a.bay && cfg.cameras?.[a.bay] ? cameraEmbed(cfg.cameras[a.bay]) : null;
+  const cameras = stage === 'recibido' || stage === 'en_proceso' ? clientCameras(cfg) : [];
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     name: String(a.client_name || '').split(/\s+/)[0],
     service: a.service, vehicle: a.vehicle_type, plate: a.placa ? String(a.placa).slice(-3).padStart(String(a.placa).length, '•') : null,
-    date: isoDate, time: a.time, delivery, stage, bay: a.bay || null, camera: live,
+    date: isoDate, time: a.time, delivery, stage, bay: a.bay || null, cameras,
   });
 };
 

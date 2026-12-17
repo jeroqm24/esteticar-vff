@@ -5,7 +5,7 @@
 export const DEFAULT_AGENDA = {
   bays: 3,                                   // carros que se pueden trabajar al mismo tiempo
   open: { 1: [8, 17], 2: [8, 17], 3: [8, 17], 4: [8, 17], 5: [8, 17], 6: [8, 14] }, // [abre, cierra) por día (1 = lunes)
-  cameras: {},                               // { "Puesto 1": "https://…" } cuando estén las cámaras
+  cameras: {},                               // { "Interior 1": "https://…" } — solo cámaras que ve el cliente
 };
 
 export const STAGES = [
@@ -24,6 +24,14 @@ export function parseAgenda(raw) {
   delete cfg.open[0]; // los domingos no se trabaja
   cfg.cameras = cfg.cameras && typeof cfg.cameras === "object" ? cfg.cameras : {};
   return cfg;
+}
+
+/** Las únicas cámaras que puede ver el cliente (Tapo exterior e Interna puerta quedan fuera a propósito). */
+export const CLIENT_CAMERAS = ["Interior 1", "Interior 2", "Tapo Interna"];
+
+/** Cámaras configuradas para el cliente, listas para insertar: [{ name, url }]. */
+export function clientCameras(cfg) {
+  return CLIENT_CAMERAS.map((name) => ({ name, url: cameraEmbed(cfg?.cameras?.[name]) })).filter((c) => c.url);
 }
 
 /** Enlace de cámara listo para mostrar en la página: YouTube (en vivo o video) → reproductor insertado. */

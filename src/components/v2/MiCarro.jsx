@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 
 // "Ver mi carro": el cliente abre su enlace privado y ve en qué va su vehículo,
-// a qué hora se lo entregan y, mientras se trabaja, la cámara de su puesto en vivo.
+// a qué hora se lo entregan y, mientras se trabaja, las cámaras del taller en vivo.
 
 const WA = (text) => `https://wa.me/573156071041?text=${encodeURIComponent(text)}`;
 const STEPS = [
@@ -75,15 +75,7 @@ export default function MiCarro() {
         </div>
       )}
 
-      {data.camera && (
-        <section className="mt-6 overflow-hidden rounded-[20px] bg-black">
-          <div className="flex items-center justify-between px-4 py-3 text-white">
-            <span className="flex items-center gap-2 text-[14px] font-semibold"><i className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" /> En vivo{data.bay ? ` · ${data.bay}` : ""}</span>
-            <span className="text-[12px] text-white/50">Solo tú tienes este enlace</span>
-          </div>
-          <iframe title="Cámara en vivo de tu vehículo" src={data.camera} allow="autoplay; fullscreen" className="aspect-video w-full border-0" />
-        </section>
-      )}
+      {data.cameras?.length > 0 && <Camaras cams={data.cameras} />}
 
       <ol className="mt-10">
         {STEPS.map(([k, label, desc], i) => {
@@ -134,5 +126,29 @@ function Shell({ children }) {
       </header>
       <main className="mx-auto max-w-xl px-5 pb-16 pt-10">{children}</main>
     </div>
+  );
+}
+
+function Camaras({ cams }) {
+  const [i, setI] = useState(0);
+  const cam = cams[Math.min(i, cams.length - 1)];
+  return (
+    <section className="mt-6 overflow-hidden rounded-[20px] bg-[#141210]">
+      <div className="flex items-center gap-2 px-4 pt-3.5 text-white">
+        <i className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
+        <span className="text-[14px] font-semibold">En vivo desde el taller</span>
+      </div>
+      {cams.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-4 pt-3" role="tablist">
+          {cams.map((c, k) => (
+            <button key={c.name} role="tab" aria-selected={k === i} onClick={() => setI(k)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${k === i ? "bg-[#D4A017] text-[#141210]" : "bg-white/10 text-white/80 hover:bg-white/15"}`}>
+              Cámara {k + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      <iframe key={cam.url} title={`Cámara en vivo ${i + 1}`} src={cam.url} allow="autoplay; fullscreen" allowFullScreen className="mt-3 aspect-video w-full border-0" />
+    </section>
   );
 }

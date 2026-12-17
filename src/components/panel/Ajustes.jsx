@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { fmtDate } from "../../lib/agenda";
+import { fmtDate, CLIENT_CAMERAS } from "../../lib/agenda";
 import { api, cap } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
 import { DateField } from "./DatePicker";
@@ -169,25 +169,24 @@ function Cerrados({ cfg, today }) {
 }
 
 function Camaras({ cfg, run }) {
-  const bays = Array.from({ length: cfg.bays }, (_, i) => `Puesto ${i + 1}`);
   const [cams, setCams] = useState(() => ({ ...(cfg.cameras || {}) }));
   const bad = (u) => !!u && !/^https:\/\//i.test(u.trim());
-  const anyBad = bays.some((b) => bad(cams[b]));
+  const anyBad = CLIENT_CAMERAS.some((n) => bad(cams[n]));
   const save = () => {
     const clean = {};
-    for (const b of bays) if (cams[b]?.trim()) clean[b] = cams[b].trim();
+    for (const n of CLIENT_CAMERAS) if (cams[n]?.trim()) clean[n] = cams[n].trim();
     return api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, cameras: clean }) });
   };
   return (
-    <Section title="Cámaras en vivo" text="El cliente ve la cámara de su puesto en su página “Mi carro”, sin registrarse, solo mientras su vehículo está recibido o en proceso.">
+    <Section title="Cámaras en vivo" text="El cliente las ve en su página “Mi carro”, sin registrarse, solo mientras su vehículo está recibido o en proceso.">
       <div className="space-y-3">
-        {bays.map((b) => (
-          <Field key={b} label={b} error={bad(cams[b]) ? "El enlace debe empezar por https://" : null}>
-            <input className={inputCls} inputMode="url" placeholder="https://www.youtube.com/live/…" value={cams[b] || ""} onChange={(e) => setCams((c) => ({ ...c, [b]: e.target.value }))} />
+        {CLIENT_CAMERAS.map((n) => (
+          <Field key={n} label={n} error={bad(cams[n]) ? "El enlace debe empezar por https://" : null}>
+            <input className={inputCls} inputMode="url" placeholder="https://www.youtube.com/live/…" value={cams[n] || ""} onChange={(e) => setCams((c) => ({ ...c, [n]: e.target.value }))} />
           </Field>
         ))}
       </div>
-      <p className="mt-3 text-[12px] leading-relaxed text-[#8a8278]">Sirve un en vivo de YouTube “no listado” o cualquier enlace que se pueda mostrar dentro de una página. Para que el cliente vea su cámara, la cita debe tener asignado el puesto.</p>
+      <p className="mt-3 text-[12px] leading-relaxed text-[#8a8278]">“Tapo exterior” e “Interna puerta” nunca se muestran al cliente. Pega aquí el enlace del en vivo “no listado” de YouTube de cada cámara.</p>
       <Btn v="dark" className="mt-4 w-full" disabled={anyBad} onClick={() => run(save, "Cámaras guardadas")}>Guardar cámaras</Btn>
     </Section>
   );

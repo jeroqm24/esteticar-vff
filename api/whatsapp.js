@@ -1550,7 +1550,7 @@ export default async function handler(req, res) {
             try {
               const { data: ag } = await supabaseAdmin.from('bot_config').select('value').eq('key', 'agenda').maybeSingle();
               const v = typeof ag?.value === 'string' ? JSON.parse(ag.value) : ag?.value;
-              hasCams = Object.values(v?.cameras || {}).some(Boolean);
+              hasCams = ['Interior 1', 'Interior 2', 'Tapo Interna'].some((k) => v?.cameras?.[k]);
             } catch (_) {}
             if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
               reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
