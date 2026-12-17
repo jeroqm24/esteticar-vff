@@ -300,23 +300,23 @@ const handlePublicBooking = async (req, res) => {
   };
   if (b.attribution && typeof b.attribution === 'object' && JSON.stringify(b.attribution).length < 3000) row.attribution = b.attribution;
 
-  let { data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single();
-  if (error && /column|schema cache/i.test(error.message || '')) {
-    // Falta correr el SQL: guardar la reserva igual, con el pago en las notas.
-    const extra = ['attribution', 'service_value', 'deposit_amount', 'payment_status', 'receipt_path', 'address', 'duration_hours', 'placa'];
-    const notes = `Anticipo: ${deposit ? '$' + deposit.toLocaleString('es-CO') : '-'} · comprobante: ${receipt || 'no'}${row.address ? ' · dirección: ' + row.address : ''}`;
-    extra.forEach((k) => delete row[k]);
-    row.notes = notes;
+  // Si falta correr el SQL nuevo, quitar las columnas que no existan y guardar igual.
+  let inserted, error;
+  for (let i = 0; i < 20; i++) {
     ({ data: inserted, error } = await supabaseAdmin.from('appointments').insert(row).select().single());
+    const missing = error && /column/i.test(error.message || '') && (error.message.match(/'([a-z_]+)' column/) || [])[1];
+    if (!missing || !(missing in row)) break;
+    console.warn('[book] falta la columna', missing, '(corre el SQL nuevo)');
+    delete row[missing];
   }
   if (error) {
     console.error('WEB BOOKING ERROR:', error.message);
-    return res.status(500).json({ error: 'No pudimos guardar la reserva', code: error.code || null, detail: String(error.message || '').slice(0, 160) });
+    return res.status(500).json({ error: 'No pudimos guardar la reserva' });
   }
   try {
     const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
     const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
-    await notifyManualBooking({ ...inserted, deposit_amount: deposit, receipt_path: receipt, address: row.address }, drivers);
+    await notifyManualBooking({ ...inserted, deposit_amount: deposit, receipt_path: receipt, address: needsAddress ? (str(b.address, 200) || null) : null }, drivers);
   } catch (_) {}
   return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue });
 };
