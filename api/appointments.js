@@ -6,8 +6,9 @@ import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
 import { sendReservaMsg, ensureTemplates, templateStatus, checkWaba } from './_lib/wa.js';
 import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
-import { clientCameras, parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
+import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
+import { loyaltyCard, loyaltyByPhone, phoneKey, isRedeemed, LOYALTY } from '../src/lib/loyalty.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
@@ -160,12 +161,53 @@ const handleAvailability = async (req, res) => {
   return res.status(200).json({ bays: cfg.bays, open: cfg.open, days: out });
 };
 
-// Página "Mi carro": el cliente entra con su enlace privado y ve estado, entrega y cámara.
+// ─── Tarjeta de fidelidad: se calcula siempre de las citas, nunca se guarda un contador ──
+const LOY_FIELDS = 'id, client_phone, stage, status, date, created_date, attribution';
+const isoOfAppt = (a) => toISODate(a.date, a.created_date);
+const apptsOfPhone = async (phone) => {
+  const p10 = phoneKey(phone);
+  if (p10.length < 7) return [];
+  const { data, error } = await supabaseAdmin.from('appointments').select(LOY_FIELDS).like('client_phone', `%${p10.slice(-7)}%`);
+  if (error) throw error;
+  return (data || []).filter((a) => phoneKey(a.client_phone) === p10);
+};
+const cardOfPhone = async (phone) => loyaltyCard(await apptsOfPhone(phone), isoOfAppt);
+const allCards = async () => {
+  const { data, error } = await supabaseAdmin.from('appointments').select(LOY_FIELDS).gte('created_date', '2026-11-01');
+  if (error) throw error;
+  return loyaltyByPhone(data || [], isoOfAppt);
+};
+
+// Usar (o devolver) el premio de la tarjeta en una cita. Se valida aquí, no en el navegador.
+const handleLoyaltyRedeem = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const { id, undo } = req.body || {};
+  const { data: a } = await supabaseAdmin.from('appointments').select(LOY_FIELDS).eq('id', id).maybeSingle();
+  if (!a) return res.status(404).json({ error: 'Esa cita ya no existe' });
+  const attribution = { ...(a.attribution || {}) };
+  if (undo) {
+    if (!isRedeemed(a)) return res.status(200).json({ ok: true });
+    delete attribution.loyalty;
+  } else {
+    if (isRedeemed(a)) return res.status(200).json({ ok: true });
+    if (/cancel/i.test(a.status || '')) return res.status(400).json({ error: 'La cita está cancelada' });
+    // Simula la tarjeta con el premio aplicado: debe alcanzar
+    const mine = (await apptsOfPhone(a.client_phone)).map((x) => (x.id === a.id ? { ...x, attribution: { ...attribution, loyalty: { redeemed: true } } } : x));
+    const card = loyaltyCard(mine, isoOfAppt);
+    if (card.used > Math.floor(card.stamps / LOYALTY.goal)) return res.status(409).json({ error: 'Este cliente todavía no tiene el premio disponible' });
+    attribution.loyalty = { redeemed: true, reward: LOYALTY.reward, value: LOYALTY.rewardValue, at: new Date().toISOString() };
+  }
+  const { error } = await supabaseAdmin.from('appointments').update({ attribution }).eq('id', a.id);
+  if (error) return res.status(500).json({ error: error.message });
+  return res.status(200).json({ ok: true, loyalty: await cardOfPhone(a.client_phone) });
+};
+
+// Página "Mi carro": el cliente entra con su enlace privado y ve estado, entrega y su tarjeta.
 const handleTrack = async (req, res) => {
   const token = String(req.query.token || '');
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return res.status(404).json({ error: 'Enlace no válido' });
   const { data: a, error } = await supabaseAdmin.from('appointments')
-    .select('client_name, service, vehicle_type, placa, date, time, duration_hours, delivery_at, stage, status, bay, created_date')
+    .select('client_name, client_phone, service, vehicle_type, placa, date, time, duration_hours, delivery_at, stage, status, bay, created_date')
     .eq('tracking_token', token).maybeSingle();
   if (error || !a || /cancel/.test(a.status || '')) return res.status(404).json({ error: 'Enlace no válido' });
   const cfg = await getAgenda();
@@ -173,12 +215,12 @@ const handleTrack = async (req, res) => {
   const isoDate = toISODate(a.date, a.created_date);
   if (!delivery && isoDate) delivery = estimateDelivery(cfg, isoDate, a.time, Number(a.duration_hours) || serviceHours(a.service, SERVICES));
   const stage = a.stage || 'agendado';
-  const cameras = stage === 'recibido' || stage === 'en_proceso' ? clientCameras(cfg) : [];
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     name: String(a.client_name || '').split(/\s+/)[0],
     service: a.service, vehicle: a.vehicle_type, plate: a.placa ? String(a.placa).slice(-3).padStart(String(a.placa).length, '•') : null,
-    date: isoDate, time: a.time, delivery, stage, bay: a.bay || null, cameras,
+    date: isoDate, time: a.time, delivery, stage, bay: a.bay || null,
+    loyalty: await cardOfPhone(a.client_phone).catch(() => null),
   });
 };
 
@@ -458,6 +500,8 @@ const handleHoy = async (req, res) => {
     }
     list.push({ ...a, iso, hour, delivery, receipt_url, cancelled: isCancelled(a) });
   }
+  const cards = await allCards().catch((e) => { console.error('[loyalty]', e.message); return null; });
+  if (cards) for (const a of list) a.loyalty = cards.get(phoneKey(a.client_phone)) || null;
   res.setHeader('Cache-Control', 'no-store');
   const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), blocks: await getBlocks().catch(() => []), appts: list };
   if (req.query.action !== 'panel') return res.status(200).json(base);
@@ -626,6 +670,8 @@ const handleClients = async (req, res) => {
     const c = get(r.phone, r.name);
     if (c && !c.name) c.name = r.name || '';
   }
+  const cards = await allCards().catch(() => null);
+  if (cards) for (const c of map.values()) c.loyalty = cards.get(c.phone) || null;
   const list = [...map.values()].sort((a, b) => String(b.last || '').localeCompare(String(a.last || '')));
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ clients: list });
@@ -698,6 +744,7 @@ export default async function handler(req, res) {
 
   // Delegar a sub-handlers cuando action lo requiere
   if (req.query.action === 'blocks') return handleBlocks(req, res);
+  if (req.query.action === 'loyalty-redeem') return handleLoyaltyRedeem(req, res);
   if (req.query.action === 'agenda-config') return handleAgendaConfig(req, res);
   if (req.query.action === 'payment-info') return savePaymentInfo(req, res);
   if (req.query.action === 'hoy' || req.query.action === 'panel') return handleHoy(req, res);

@@ -774,7 +774,8 @@ ${motoText}
 ━━━ DIFERENCIADORES ━━━
 • Póliza de $5.000.000 COP activa mientras el vehículo está con nosotros.
 • Registro fotográfico 360° y código QR único por vehículo.
-• Cámaras HD 24/7 en tiempo real.
+• Vigilancia con cámaras HD 24/7 en el taller (el cliente no tiene acceso a las cámaras; su avance lo ve en el enlace de seguimiento).
+• Tarjeta de fidelidad: cada servicio entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). La tarjeta la ve en su enlace de seguimiento y el equipo aplica el premio en el taller. Cuenta desde el 17 de diciembre de 2026.
 • Salón VIP: café de especialidad, Smart TV 65" con Netflix, WiFi 300Mbps.
 • Certificado digital de garantía al entregar.
 • Portafolio de trabajos: ${portfolioUrl}
@@ -1546,15 +1547,9 @@ export default async function handler(req, res) {
             const name = String(rsv?.client_name || '').trim().split(/\s+/)[0] || '';
             const pickup = /recog/i.test(rsv?.traslado || '') && rsv?.address;
             let reply = null;
-            let hasCams = false;
-            try {
-              const { data: ag } = await supabaseAdmin.from('bot_config').select('value').eq('key', 'agenda').maybeSingle();
-              const v = typeof ag?.value === 'string' ? JSON.parse(ag.value) : ag?.value;
-              hasCams = ['Interior 1', 'Interior 2', 'Tapo Interna'].some((k) => v?.cameras?.[k]);
-            } catch (_) {}
             if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
               reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
-                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí${hasCams ? ' (cuando lo estemos trabajando, ahí lo ves en vivo por cámara)' : ''}: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
+                + (rsv.tracking_token ? `\n\nSigue tu vehículo aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
                 + '\n\nSi necesitas algo más, escríbenos por aquí.';
             } else if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'por_revisar') {
               reply = `Hola ${name}, recibimos tu comprobante de la reserva ${codeMatch[0].toUpperCase()}. Lo estamos verificando y te confirmamos por aquí en unos minutos.`;

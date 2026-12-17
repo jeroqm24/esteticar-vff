@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { fmtDate, CLIENT_CAMERAS } from "../../lib/agenda";
+import { fmtDate } from "../../lib/agenda";
 import { api, cap } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
 import { DateField } from "./DatePicker";
@@ -36,7 +36,6 @@ export default function Ajustes({ data, cfg, email, reload }) {
         </div>
         <div className="space-y-3">
           <Cuentas pagos={data.pagos || {}} run={run} />
-          <Camaras cfg={cfg} run={run} />
           <Equipo email={email} />
           <Section title="Cuenta">
             <div className="space-y-2">
@@ -164,30 +163,6 @@ function Cerrados({ cfg, today }) {
           ))}
         </ul>
       )}
-    </Section>
-  );
-}
-
-function Camaras({ cfg, run }) {
-  const [cams, setCams] = useState(() => ({ ...(cfg.cameras || {}) }));
-  const bad = (u) => !!u && !/^https:\/\//i.test(u.trim());
-  const anyBad = CLIENT_CAMERAS.some((n) => bad(cams[n]));
-  const save = () => {
-    const clean = {};
-    for (const n of CLIENT_CAMERAS) if (cams[n]?.trim()) clean[n] = cams[n].trim();
-    return api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, cameras: clean }) });
-  };
-  return (
-    <Section title="Cámaras en vivo" text="El cliente las ve en su página “Mi carro”, sin registrarse, solo mientras su vehículo está recibido o en proceso.">
-      <div className="space-y-3">
-        {CLIENT_CAMERAS.map((n) => (
-          <Field key={n} label={n} error={bad(cams[n]) ? "El enlace debe empezar por https://" : null}>
-            <input className={inputCls} inputMode="url" placeholder="https://www.youtube.com/live/…" value={cams[n] || ""} onChange={(e) => setCams((c) => ({ ...c, [n]: e.target.value }))} />
-          </Field>
-        ))}
-      </div>
-      <p className="mt-3 text-[12px] leading-relaxed text-[#8a8278]">“Tapo exterior” e “Interna puerta” nunca se muestran al cliente. Pega aquí el enlace del en vivo “no listado” de YouTube de cada cámara.</p>
-      <Btn v="dark" className="mt-4 w-full" disabled={anyBad} onClick={() => run(save, "Cámaras guardadas")}>Guardar cámaras</Btn>
     </Section>
   );
 }

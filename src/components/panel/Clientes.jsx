@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { fmtDate } from "../../lib/agenda";
 import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL } from "./lib";
 import { Btn, Icon, Card, Avatar, Sheet, Empty, Skeleton, Segmented, useUI } from "./ui";
+import LoyaltyCard from "../v2/LoyaltyCard";
 
 export default function Clientes({ data, onOpen, onNew, reload }) {
   const ui = useUI();
@@ -59,7 +60,14 @@ export default function Clientes({ data, onOpen, onNew, reload }) {
             <button key={c.phone} onClick={() => setSel(c)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F7F5F0]">
               <Avatar name={c.name} size={40} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-[#141210]">{c.name || "Sin nombre"}</span>
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-[15px] font-semibold text-[#141210]">{c.name || "Sin nombre"}</span>
+                  {c.loyalty?.available > 0 ? (
+                    <span className="shrink-0 rounded-full bg-[#D4A017] px-2 py-0.5 text-[11px] font-bold text-[#141210]">Lavada gratis</span>
+                  ) : c.loyalty?.progress > 0 ? (
+                    <span className="shrink-0 rounded-full bg-[#141210]/[0.06] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#4a443d]">{c.loyalty.progress}/{c.loyalty.goal} sellos</span>
+                  ) : null}
+                </span>
                 <span className="block truncate text-[13px] text-[#6b645b]">{prettyPhone(c.phone)}{c.placas.length ? ` · ${c.placas.join(", ")}` : ""}</span>
               </span>
               <span className="hidden shrink-0 text-right sm:block">
@@ -92,6 +100,7 @@ function ClientSheet({ c, data, onClose, onOpen, onNew, onDelete }) {
           <div key={k} className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#141210]/[0.07]"><dt className="text-[12px] text-[#8a8278]">{k}</dt><dd className="mt-0.5 truncate font-heading text-[17px] font-extrabold text-[#141210]">{v}</dd></div>
         ))}
       </dl>
+      {c.loyalty && <LoyaltyCard card={c.loyalty} name={(c.name || "").split(" ")[0]} className="mt-4" />}
       {c.placas.length > 0 && <p className="mt-3 text-[14px] text-[#6b645b]">Placas: <strong className="text-[#141210]">{c.placas.join(", ")}</strong></p>}
       <h3 className="mb-2 mt-5 text-[13px] font-semibold text-[#4a443d]">Historial</h3>
       {visits.length ? (

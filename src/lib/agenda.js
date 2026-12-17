@@ -5,7 +5,6 @@
 export const DEFAULT_AGENDA = {
   bays: 3,                                   // carros que se pueden trabajar al mismo tiempo
   open: { 1: [8, 17], 2: [8, 17], 3: [8, 17], 4: [8, 17], 5: [8, 17], 6: [8, 14] }, // [abre, cierra) por día (1 = lunes)
-  cameras: {},                               // { "Interior 1": "https://…" } — solo cámaras que ve el cliente
 };
 
 export const STAGES = [
@@ -22,25 +21,8 @@ export function parseAgenda(raw) {
   cfg.bays = Math.min(20, Math.max(1, parseInt(cfg.bays, 10) || DEFAULT_AGENDA.bays));
   cfg.open = { ...DEFAULT_AGENDA.open, ...(cfg.open || {}) };
   delete cfg.open[0]; // los domingos no se trabaja
-  cfg.cameras = cfg.cameras && typeof cfg.cameras === "object" ? cfg.cameras : {};
+  delete cfg.cameras; // ya no se usan cámaras
   return cfg;
-}
-
-/** Las únicas cámaras que puede ver el cliente (Tapo exterior e Interna puerta quedan fuera a propósito). */
-export const CLIENT_CAMERAS = ["Interior 1", "Interior 2", "Tapo Interna"];
-
-/** Cámaras configuradas para el cliente, listas para insertar: [{ name, url }]. */
-export function clientCameras(cfg) {
-  return CLIENT_CAMERAS.map((name) => ({ name, url: cameraEmbed(cfg?.cameras?.[name]) })).filter((c) => c.url);
-}
-
-/** Enlace de cámara listo para mostrar en la página: YouTube (en vivo o video) → reproductor insertado. */
-export function cameraEmbed(url) {
-  const u = String(url || "").trim();
-  if (!/^https:\/\//i.test(u)) return null;
-  const yt = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&playsinline=1&rel=0`;
-  return u;
 }
 
 // ─── Fechas ────────────────────────────────────────────────────────

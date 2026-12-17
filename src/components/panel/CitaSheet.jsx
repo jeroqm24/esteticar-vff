@@ -7,6 +7,7 @@ import {
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
 import { DateField } from "./DatePicker";
+import { LOYALTY, isRedeemed } from "../../lib/loyalty";
 
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
 
@@ -39,7 +40,8 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState(a.notes || "");
   const [askValue, setAskValue] = useState(false);
-  const [value, setValue] = useState(String(priceOf(a) || ""));
+  const redeemed = isRedeemed(a);
+  const [value, setValue] = useState(String(redeemed ? Math.max(0, (priceOf(a) || 0) - LOYALTY.rewardValue) : priceOf(a) || ""));
   const stage = stageOf(a);
   const pay = PAY[a.payment_status];
   const history = useMemo(() => data.appts
@@ -69,25 +71,53 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
 
   const deliverWithValue = async () => {
     const v = parseInt(String(value).replace(/\D/g, ""), 10);
-    if (!v) return;
+    if (!(v > 0) && !(redeemed && v === 0)) return; // $0 solo si es la lavada gratis de la tarjeta
     setBusy(true);
     try {
       // Venta del taller: queda registrada y se envía a Meta para medir qué anuncios traen clientes
-      await api("/api/capi", { method: "POST", body: JSON.stringify({ appointment: a, kind: "purchase", value: v }) }).catch(() => {});
+      if (v > 0) await api("/api/capi", { method: "POST", body: JSON.stringify({ appointment: a, kind: "purchase", value: v }) }).catch(() => {});
       await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { stage: "entregado", sale_value: v } }) });
-      ui.toast(`Entregado · venta de ${money(v)} registrada`);
+      ui.toast(v > 0 ? `Entregado · venta de ${money(v)} registrada` : "Entregado · lavada gratis de la tarjeta");
       setAskValue(false);
       onChanged();
     } catch (e) { ui.toast(e.message, { tone: "error" }); }
     setBusy(false);
   };
 
-  const trackingLink = async (send) => {
+  const ensureToken = async () => {
     let token = a.tracking_token;
     if (!token) { token = newToken(); await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { tracking_token: token } }) }); onChanged(); }
+    return token;
+  };
+
+  const trackingLink = async (send) => {
+    const token = await ensureToken();
     const url = `${SITE}/mi-carro/${token}`;
     if (send) openWA(a.client_phone, `Hola ${firstName(a.client_name)}, aquí puedes seguir tu vehículo en Esteticar: estado y hora de entrega.\n\n${url}`);
     else { await navigator.clipboard?.writeText(url).catch(() => {}); ui.toast("Enlace copiado"); }
+  };
+
+  // Tarjeta de fidelidad: aplicar o quitar el premio en esta cita (el servidor valida que alcance)
+  const redeem = async (undo) => {
+    if (!undo && !(await ui.confirm({ title: "¿Aplicar la Lavada Esencial gratis?", text: `Se usa el premio de la tarjeta de ${firstName(a.client_name) || "este cliente"} en esta cita. Si pidió otro servicio, se descuentan ${money(LOYALTY.rewardValue)}.`, confirm: "Aplicar premio", cancel: "No" }))) return;
+    setBusy(true);
+    try {
+      await api("/api/appointments?action=loyalty-redeem", { method: "POST", body: JSON.stringify({ id: a.id, undo: !!undo }) });
+      setValue(String(undo ? priceOf(a) || "" : Math.max(0, (priceOf(a) || 0) - LOYALTY.rewardValue)));
+      ui.toast(undo ? "Premio devuelto a la tarjeta" : "Premio aplicado en esta cita");
+      onChanged();
+    } catch (e) { ui.toast(e.message, { tone: "error" }); }
+    setBusy(false);
+  };
+
+  const sendCard = async () => {
+    const c = a.loyalty;
+    if (!c) return;
+    const token = await ensureToken();
+    const msg = c.available > 0
+      ? `Hola ${firstName(a.client_name)}, gracias por venir a Esteticar. ¡Completaste tu tarjeta! Tu próxima Lavada Esencial es gratis.`
+      : `Hola ${firstName(a.client_name)}, gracias por venir a Esteticar. Ya llevas ${c.progress} de ${c.goal} sellos en tu tarjeta: con ${c.goal}, tu siguiente Lavada Esencial es gratis.`;
+    openWA(a.client_phone, `${msg}\n\nMira tu tarjeta aquí: ${SITE}/mi-carro/${token}`);
   };
 
   const cancel = async () => {
@@ -212,7 +242,7 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
           })()}
           {askValue && (
             <div className="mt-4 rounded-2xl bg-[#F7F5F0] p-3">
-              <Field label="¿Cuánto pagó en total?" hint="Así sabemos qué canal trae las ventas.">
+              <Field label="¿Cuánto pagó en total?" hint={redeemed ? "Ya está descontada la Lavada Esencial gratis de la tarjeta." : "Así sabemos qué canal trae las ventas."}>
                 <input autoFocus inputMode="numeric" className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} />
               </Field>
               <div className="mt-2 flex gap-2">
@@ -220,6 +250,37 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
                 <Btn v="soft" onClick={() => setAskValue(false)}>Volver</Btn>
               </div>
             </div>
+          )}
+        </section>
+      )}
+
+      {/* Tarjeta de fidelidad */}
+      {!a.cancelled && a.loyalty && a.client_phone && (
+        <section className="mb-4 rounded-[22px] bg-white p-4 ring-1 ring-[#141210]/[0.07] sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[13px] font-semibold text-[#4a443d]">Tarjeta de fidelidad</p>
+            <span className="font-heading text-[15px] font-extrabold tabular-nums text-[#141210]">{a.loyalty.available > 0 ? a.loyalty.goal : a.loyalty.progress}<span className="text-[#a39b90]">/{a.loyalty.goal}</span></span>
+          </div>
+          <div className="mt-3 grid grid-cols-10 gap-1.5" aria-hidden>
+            {Array.from({ length: a.loyalty.goal }, (_, i) => (
+              <span key={i} className={`h-2.5 rounded-full ${i < (a.loyalty.available > 0 ? a.loyalty.goal : a.loyalty.progress) ? "bg-[#D4A017]" : "bg-[#141210]/[0.08]"}`} />
+            ))}
+          </div>
+          {redeemed ? (
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#e9f6ee] px-3.5 py-3">
+              <p className="text-[14px] font-semibold text-[#137a3a]"><Icon name="check" size={16} className="mr-1 inline" />Lavada Esencial gratis aplicada (−{money(LOYALTY.rewardValue)})</p>
+              <button disabled={busy} onClick={() => redeem(true)} className="shrink-0 text-[13px] font-semibold text-[#6b645b] underline">Quitar</button>
+            </div>
+          ) : a.loyalty.available > 0 ? (
+            <div className="mt-3 rounded-2xl bg-[#FBF3DC] p-3.5">
+              <p className="text-[14px] font-semibold text-[#6b4d00]">{firstName(a.client_name) || "Este cliente"} tiene {a.loyalty.available > 1 ? `${a.loyalty.available} Lavadas Esenciales gratis` : "una Lavada Esencial gratis"}</p>
+              <Btn v="gold" className="mt-2.5 w-full" disabled={busy} onClick={() => redeem(false)}>Aplicar en esta cita</Btn>
+            </div>
+          ) : (
+            <p className="mt-3 text-[13px] text-[#6b645b]">{a.loyalty.goal - a.loyalty.progress === 1 ? "Le falta 1 servicio" : `Le faltan ${a.loyalty.goal - a.loyalty.progress} servicios`} para la Lavada Esencial gratis. Cada servicio entregado suma un sello.</p>
+          )}
+          {stage === "entregado" && (
+            <Btn v="soft" className="mt-3 w-full" onClick={sendCard}><Icon name="chat" size={17} />Enviarle su tarjeta por WhatsApp</Btn>
           )}
         </section>
       )}

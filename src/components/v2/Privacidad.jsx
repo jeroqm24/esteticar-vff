@@ -24,7 +24,7 @@ export default function Privacidad() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Agendar y confirmar tu cita, y verificar el pago del anticipo.</li>
             <li>Escribirte por WhatsApp sobre tu reserva y el estado de tu vehículo.</li>
-            <li>Mostrarte en tu enlace privado el avance del servicio y, si lo tenemos disponible, la cámara del puesto donde está tu vehículo.</li>
+            <li>Mostrarte en tu enlace privado el avance del servicio y tu tarjeta de fidelidad.</li>
             <li>Medir qué anuncios nos traen clientes. Para eso compartimos con Meta (Facebook e Instagram) datos cifrados que no permiten leer tu nombre ni tu número.</li>
           </ul>
         </Sec>
