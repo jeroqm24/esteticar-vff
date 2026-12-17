@@ -5,7 +5,7 @@ import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS, ServiceThumb, processOf } from "./shared";
+import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -64,7 +64,6 @@ function ServiceView({ id }) {
 
   const price = !service ? 0 : service.cotizacion ? service.webPrice || 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};
-  const photo = PHOTOS[copy.photo || (isMoto ? "moto" : "car")];
   const bullets = copy.bullets || bulletsFrom(service?.description);
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
   const steps = processOf(service, 900);
@@ -150,9 +149,7 @@ function ServiceView({ id }) {
         {/* Hero: mismo mensaje del anuncio */}
         <section className="mx-auto grid max-w-6xl gap-8 px-4 pb-14 pt-6 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pb-20 lg:pt-12">
           <figure className="lg:order-2">
-            <BeforeAfter before={photo[0]} after={photo[1]} alt={photo[2]} eager hint
-              className="aspect-[4/3] w-full rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
-            <figcaption className="mt-2.5 flex justify-between gap-3 text-[13px] text-[#6b635a]"><span>{photo[2]}</span><span>Foto real de nuestro taller</span></figcaption>
+            <ServiceThumb s={service} w={1200} labels className="aspect-[4/3] w-full overflow-hidden rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
           </figure>
           <div className="lg:order-1">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#141210] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white">
