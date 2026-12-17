@@ -3,6 +3,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
+import { sendReservaMsg, ensureTemplates, templateStatus } from './_lib/wa.js';
+import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
@@ -309,7 +311,10 @@ const handlePublicBooking = async (req, res) => {
     receipt_path: receipt,
     address: needsAddress ? (str(b.address, 200) || null) : null,
   };
-  if (b.attribution && typeof b.attribution === 'object' && JSON.stringify(b.attribution).length < 3000) row.attribution = b.attribution;
+  if (b.attribution && typeof b.attribution === 'object' && JSON.stringify(b.attribution).length < 3000) row.attribution = { ...b.attribution };
+  // Navegador del cliente (lo pide Meta para atribuir la venta web al anuncio)
+  row.attribution = { ...(row.attribution || {}), meta: browserSignals(req, b.attribution || {}) };
+  delete row.attribution.fbc; delete row.attribution.fbp; delete row.attribution.page_url;
 
   // Si falta correr el SQL nuevo, quitar las columnas que no existan y guardar igual.
   let inserted, error;
@@ -332,6 +337,14 @@ const handlePublicBooking = async (req, res) => {
   return res.status(201).json({ id: inserted.id, confirmation_code: inserted.confirmation_code, deposit, service_value: serviceValue });
 };
 
+const whenText = (a) => {
+  const iso = toISODate(a.date, a.created_date);
+  if (!iso) return String(a.date || '');
+  const t = spanishDate(iso, a.time || '08:00');
+  return t.replace(/ de \d{4}/, '');
+};
+const SITE_URL = process.env.SITE_URL || 'https://www.esteticarmanizales.com';
+
 // Comprobante después de reservar (como un pedido "esperando comprobante"): el cliente lo adjunta
 // con el código de su reserva y su celular. Se puede hacer al momento o más tarde.
 const handleAttachReceipt = async (req, res) => {
@@ -348,11 +361,14 @@ const handleAttachReceipt = async (req, res) => {
     console.error('[attach-receipt]', error.message);
     return res.status(500).json({ error: 'No pudimos guardar el comprobante' });
   }
+  const wa = await sendReservaMsg(appt.client_phone, 'reserva_web_recibida', [
+    String(appt.client_name || '').split(/\s+/)[0] || 'cliente', appt.service, whenText(appt), appt.confirmation_code,
+  ]).catch(() => ({ sent: false }));
   if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
     try {
       await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: `🧾 Comprobante recibido · ${appt.client_name || ''} · ${appt.service || ''}\nRevísalo en ${process.env.SITE_URL || 'https://www.esteticarmanizales.com'}/hoy` }),
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: `🧾 Comprobante recibido${wa.sent ? '' : ' (no se pudo avisar al cliente por WhatsApp)'} · ${appt.client_name || ''} · ${appt.service || ''}\nRevísalo en ${process.env.SITE_URL || 'https://www.esteticarmanizales.com'}/hoy` }),
       });
     } catch (_) {}
   }
@@ -360,7 +376,7 @@ const handleAttachReceipt = async (req, res) => {
 };
 
 // ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
-const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution';
+const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution, origin, confirmation_code';
 const handleHoy = async (req, res) => {
   const since = new Date(Date.now() - 240 * 86400000).toISOString();
   let { data, error } = await supabaseAdmin.from('appointments').select(HOY_FIELDS)
@@ -391,7 +407,72 @@ const handleHoy = async (req, res) => {
     list.push({ ...a, iso, hour, delivery, receipt_url });
   }
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ today: now.date, now: now.hour, cfg, pagos: await getPagos(), appts: list });
+  const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), appts: list };
+  if (req.query.action !== 'panel') return res.status(200).json(base);
+  return res.status(200).json({ ...base, stats: await buildStats(data || [], now.date) });
+};
+
+// ─── Métricas del panel: embudo, ventas por origen, serie diaria y actividad ──
+const channelName = (a) => {
+  const c = String(a.attribution?.channel || a.channel || a.origin || '').toLowerCase();
+  if (/meta|facebook|fb|instagram_ads|paid_social/.test(c)) return 'Anuncios Meta';
+  if (/google|gclid|cpc/.test(c)) return 'Google';
+  if (/instagram|ig/.test(c)) return 'Instagram';
+  if (/whatsapp|bot/.test(c)) return 'WhatsApp';
+  if (/web|organic|direct|directo|referral/.test(c)) return 'Página web';
+  if (/manual|agenda|panel/.test(c)) return 'En el taller';
+  return 'Otro';
+};
+const dayOf = (ts) => new Date(new Date(ts).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+const buildStats = async (rows, today) => {
+  const since30 = addDays(today, -29), since14 = addDays(today, -13);
+  const { data: pv } = await supabaseAdmin.from('page_views').select('session_id, created_at, referrer')
+    .gte('created_at', since30 + 'T05:00:00Z').limit(20000);
+  const visitsBy = {};
+  for (const v of pv || []) { const d = dayOf(v.created_at); (visitsBy[d] ||= new Set()).add(v.session_id || v.created_at); }
+  const inRange = (ts, from) => ts && dayOf(ts) >= from;
+  const valueOf = (a) => Number(a.sale_value) || Number(a.service_value) || parseInt(String(a.price_display || '').replace(/\D/g, ''), 10) || 0;
+  const web = rows.filter((a) => a.channel === 'web');
+  const range = (from) => {
+    const visits = Object.entries(visitsBy).filter(([d]) => d >= from).reduce((n, [, set]) => n + set.size, 0);
+    const reservas = web.filter((a) => inRange(a.created_date, from));
+    const comprobantes = reservas.filter((a) => a.receipt_path);
+    const aprobadas = reservas.filter((a) => a.payment_status === 'aprobado');
+    const vendidas = rows.filter((a) => inRange(a.paid_at, from) && a.sale_value);
+    const ingresos = vendidas.reduce((n, a) => n + Number(a.sale_value), 0);
+    const anticipos = aprobadas.reduce((n, a) => n + (Number(a.deposit_amount) || 0), 0);
+    const porOrigen = {};
+    for (const a of rows.filter((x) => inRange(x.created_date, from))) {
+      const k = channelName(a); porOrigen[k] ||= { citas: 0, ventas: 0, ingresos: 0 }; porOrigen[k].citas++;
+    }
+    for (const a of vendidas) { const k = channelName(a); porOrigen[k] ||= { citas: 0, ventas: 0, ingresos: 0 }; porOrigen[k].ventas++; porOrigen[k].ingresos += Number(a.sale_value); }
+    const citasTodas = rows.filter((a) => inRange(a.created_date, from));
+    return {
+      visits, reservas: reservas.length, comprobantes: comprobantes.length, aprobadas: aprobadas.length,
+      citas: citasTodas.length, ventas: vendidas.length, ingresos, anticipos,
+      ticket: vendidas.length ? Math.round(ingresos / vendidas.length) : 0,
+      valorReservado: reservas.reduce((n, a) => n + valueOf(a), 0),
+      conversion: visits ? Math.round((reservas.length / visits) * 1000) / 10 : 0,
+      origen: Object.entries(porOrigen).map(([k, v]) => ({ canal: k, ...v })).sort((a, b) => b.ingresos - a.ingresos || b.citas - a.citas),
+    };
+  };
+  const series = [];
+  for (let d = since14; d <= today; d = addDays(d, 1)) {
+    series.push({
+      date: d,
+      visitas: visitsBy[d]?.size || 0,
+      citas: rows.filter((a) => a.created_date && dayOf(a.created_date) === d).length,
+      ingresos: rows.filter((a) => a.paid_at && dayOf(a.paid_at) === d).reduce((n, a) => n + (Number(a.sale_value) || 0), 0),
+    });
+  }
+  const feed = [];
+  for (const a of rows) {
+    const who = String(a.client_name || 'Cliente').split(/\s+/)[0];
+    if (a.created_date) feed.push({ at: a.created_date, kind: a.channel === 'web' ? 'reserva_web' : 'cita', text: `${who} reservó ${a.service || ''}`, canal: channelName(a), value: valueOf(a) });
+    if (a.paid_at && a.sale_value) feed.push({ at: a.paid_at, kind: 'venta', text: `Venta a ${who}`, canal: channelName(a), value: Number(a.sale_value) });
+  }
+  feed.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  return { d7: range(addDays(today, -6)), d30: range(since30), hoy: range(today), series, feed: feed.slice(0, 15) };
 };
 
 const handlePaymentDecision = async (req, res) => {
@@ -408,7 +489,26 @@ const handlePaymentDecision = async (req, res) => {
   }
   const { data, error } = await supabaseAdmin.from('appointments').update(upd).eq('id', id).select().single();
   if (error) return res.status(500).json({ error: error.message });
-  return res.status(200).json(data);
+  const first = String(data.client_name || '').split(/\s+/)[0] || 'cliente';
+  const pickup = /recog|entreg/i.test(data.traslado || '') && !/traigo y recojo/i.test(data.traslado || '');
+  const wa = approve
+    ? await sendReservaMsg(data.client_phone, 'reserva_web_confirmada', [
+        first, data.service, whenText(data),
+        pickup && data.address ? `Recogemos en ${data.address}` : 'Te esperamos en Carrera 27 #48-26',
+        data.tracking_token ? `${SITE_URL}/mi-carro/${data.tracking_token}` : SITE_URL,
+      ])
+    : await sendReservaMsg(data.client_phone, 'reserva_web_pago_rechazado', [first, data.confirmation_code || '']);
+
+  // El botón de aprobar es el que le cuenta la venta a Meta: valor completo del servicio.
+  let meta = { sent: false };
+  if (approve) {
+    const value = Number(data.service_value) || parseInt(String(data.price_display || '').replace(/\D/g, ''), 10) || 0;
+    let lead = null;
+    if (data.attribution?.ref) ({ data: lead } = await supabaseAdmin.from('web_leads').select('*').eq('ref', data.attribution.ref).maybeSingle());
+    meta = await sendPurchase(data, value, lead);
+    if (value) await supabaseAdmin.from('appointments').update({ sale_value: value, paid_at: new Date().toISOString() }).eq('id', id);
+  }
+  return res.status(200).json({ ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent) });
 };
 
 // Equipo: correos que pueden entrar a "Hoy" y al panel.
@@ -480,9 +580,13 @@ export default async function handler(req, res) {
   if (req.query.action === 'blocks') return handleBlocks(req, res);
   if (req.query.action === 'agenda-config') return handleAgendaConfig(req, res);
   if (req.query.action === 'payment-info') return savePaymentInfo(req, res);
-  if (req.query.action === 'hoy') return handleHoy(req, res);
+  if (req.query.action === 'hoy' || req.query.action === 'panel') return handleHoy(req, res);
   if (req.query.action === 'payment-decision') return handlePaymentDecision(req, res);
   if (req.query.action === 'team') return handleTeam(req, res, admin);
+  if (req.query.action === 'wa-setup') {
+    if (req.method === 'POST') return res.status(200).json(await ensureTemplates());
+    return res.status(200).json(await templateStatus());
+  }
 
   // GET: listar citas (con filtro de status opcional)
   if (req.method === 'GET') {

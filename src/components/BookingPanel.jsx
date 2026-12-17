@@ -77,6 +77,8 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       ref: a.ref, utm_source: a.utm_source, utm_medium: a.utm_medium, utm_campaign: a.utm_campaign,
       utm_content: a.utm_content, utm_term: a.utm_term, fbclid: a.fbclid, gclid: a.gclid,
       referrer: a.referrer, landing: a.landing, first_seen: a.first_seen, last_touch: a.last_touch,
+      // Cookies de Meta y página: con esto la venta aprobada se atribuye al anuncio
+      fbp: a.fbp, fbc: a.fbc, page_url: window.location.href.slice(0, 500),
     };
     attribution.channel = channelOf(attribution);
     const serviceNames = services.map((s) => s.name).join(" + ");
