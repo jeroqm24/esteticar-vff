@@ -44,6 +44,20 @@ export async function readReceipt(bytes, ext) {
 
 const onlyDigits = (s) => String(s || '').replace(/\D/g, '');
 
+// ¿El destinatario es el titular de las cuentas? Acepta nombres tapados por el banco ("Jer*** Qui***").
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function holderMatches(destinatario, holder) {
+  const want = plain(holder).split(/[^a-zñ]+/).filter((t) => t.length >= 3);
+  const got = plain(destinatario).split(/\s+/).filter(Boolean);
+  if (!want.length || !got.length) return false;
+  const hits = want.filter((h) => got.some((g) => {
+    const letters = g.replace(/[^a-zñ]/g, '');
+    if (g.includes('*')) return letters.length >= 2 && h.startsWith(letters);
+    return letters === h;
+  })).length;
+  return hits >= Math.min(2, want.length);
+}
+
 /**
  * Compara lo leído con la reserva y las cuentas del negocio.
  * Devuelve { ok, motivos[] }. ok = true solo si todo cuadra.
@@ -59,7 +73,8 @@ export function checkReceipt(r, { deposit, pagos, today }) {
   // Destino: debe coincidir con alguna cuenta del negocio (se aceptan números enmascarados: últimos 4 dígitos)
   const dest = onlyDigits(r.destino);
   const cuentas = [pagos?.nequi, pagos?.bancolombia, pagos?.breb].map(onlyDigits).filter((c) => c.length >= 4);
-  const destOk = dest.length >= 4 && cuentas.some((c) => c === dest || c.endsWith(dest.slice(-4)) || dest.endsWith(c.slice(-4)));
+  const destOk = (dest.length >= 4 && cuentas.some((c) => c === dest || c.endsWith(dest.slice(-4)) || dest.endsWith(c.slice(-4))))
+    || holderMatches(r.destinatario, pagos?.holder);
   if (!destOk) motivos.push('No coincide la cuenta de destino');
 
   // Fecha: hoy o ayer
