@@ -2,7 +2,7 @@
 // Admin endpoint: listar, actualizar y eliminar citas (incluyendo cancelaciones)
 
 import { createClient } from '@supabase/supabase-js';
-import { requireAdmin } from './_lib/adminAuth.js';
+import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 
@@ -234,7 +234,12 @@ const handleReceiptUrl = async (req, res) => {
   if (!['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'].includes(ext)) return res.status(400).json({ error: 'Sube una foto o un PDF del comprobante' });
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(20)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
   const path = `web/${BOGOTA_TODAY().slice(0, 7)}/${rand}.${ext}`;
-  const { data, error } = await supabaseAdmin.storage.from('comprobantes').createSignedUploadUrl(path);
+  let { data, error } = await supabaseAdmin.storage.from('comprobantes').createSignedUploadUrl(path);
+  if (error && /not found|bucket/i.test(error.message || '')) {
+    // Primera vez: crear la carpeta privada de comprobantes
+    await supabaseAdmin.storage.createBucket('comprobantes', { public: false, fileSizeLimit: 8 * 1024 * 1024, allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'] });
+    ({ data, error } = await supabaseAdmin.storage.from('comprobantes').createSignedUploadUrl(path));
+  }
   if (error) { console.error('[receipt-url]', error.message); return res.status(500).json({ error: 'No pudimos preparar la subida' }); }
   return res.status(200).json({ path: data.path, token: data.token });
 };
@@ -375,10 +380,21 @@ const handlePaymentDecision = async (req, res) => {
 
 // Equipo: correos que pueden entrar a "Hoy" y al panel.
 const handleTeam = async (req, res, admin) => {
+  // Con la tabla admin_emails (SQL de seguridad) se usa esa; si no existe, la lista en bot_config.
+  const probe = await supabaseAdmin.from('admin_emails').select('email').limit(1);
+  const useTable = !probe.error;
+  const saveList = (list) => supabaseAdmin.from('bot_config').upsert({ key: ADMINS_KEY, value: JSON.stringify([...new Set(list)]) }, { onConflict: 'key' });
+
   if (req.method === 'GET') {
-    const { data, error } = await supabaseAdmin.from('admin_emails').select('email, created_at').order('created_at');
-    if (error) return res.status(200).json({ members: [], needsSql: true });
-    return res.status(200).json({ members: data || [], me: admin.email });
+    if (useTable) {
+      const { data } = await supabaseAdmin.from('admin_emails').select('email, created_at').order('created_at');
+      return res.status(200).json({ members: data || [], me: admin.email });
+    }
+    const listed = await getConfigAdmins(supabaseAdmin);
+    const { data: users } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const legacy = (users?.users || []).filter((u) => u.created_at < '2026-12-17T00:00:00Z').map((u) => (u.email || '').toLowerCase());
+    const members = [...new Set([...legacy, ...listed])].filter(Boolean).map((email) => ({ email }));
+    return res.status(200).json({ members, me: admin.email });
   }
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Correo no válido' });
@@ -387,13 +403,23 @@ const handleTeam = async (req, res, admin) => {
     if (password.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
     const { error: cErr } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
     if (cErr && !/already|registered|exists/i.test(cErr.message || '')) return res.status(400).json({ error: cErr.message });
-    const { error } = await supabaseAdmin.from('admin_emails').upsert({ email }, { onConflict: 'email' });
-    if (error) return res.status(500).json({ error: 'Corre primero el SQL de seguridad en Supabase' });
+    const { error } = useTable
+      ? await supabaseAdmin.from('admin_emails').upsert({ email }, { onConflict: 'email' })
+      : await saveList([...(await getConfigAdmins(supabaseAdmin)), email]);
+    if (error) return res.status(500).json({ error: error.message });
     return res.status(201).json({ ok: true, existed: Boolean(cErr) });
   }
   if (req.method === 'DELETE') {
     if (email === admin.email) return res.status(400).json({ error: 'No te puedes quitar a ti mismo' });
-    const { error } = await supabaseAdmin.from('admin_emails').delete().eq('email', email);
+    const { error } = useTable
+      ? await supabaseAdmin.from('admin_emails').delete().eq('email', email)
+      : await saveList((await getConfigAdmins(supabaseAdmin)).filter((e) => e !== email));
+    if (!useTable) {
+      // Las cuentas antiguas entran por antigüedad: para sacarlas hay que bloquear la cuenta.
+      const { data: users } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const u = (users?.users || []).find((x) => (x.email || '').toLowerCase() === email);
+      if (u) await supabaseAdmin.auth.admin.updateUserById(u.id, { ban_duration: '876000h' });
+    }
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json({ ok: true });
   }

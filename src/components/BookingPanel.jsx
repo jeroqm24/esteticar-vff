@@ -1,26 +1,32 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { PICKUP_OPTIONS } from "../lib/constants";
 import { db } from "../lib/storage";
 import { supabase } from "../lib/supabase";
-import PaymentLogos from "./v2/PaymentLogos";
 import { track, getAttribution, channelOf } from "../lib/track";
 import { hoursFromText, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
 
-export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType, onOpenChat }) {
+// Reserva en 3 pasos: 1) día y hora  2) datos y recogida  3) separar con el anticipo.
+// Por la web la recogida y la entrega son gratis.
+
+const PICKUP = {
+  home: { label: "Recogida y entrega a domicilio", title: "Recógemelo en casa", note: "Lo recogemos y te lo devolvemos" },
+  shop: { label: "Traigo y recojo mi vehículo", title: "Yo lo llevo al taller", note: "Carrera 27 #48-26, Manizales" },
+};
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const money = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
+
+export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType }) {
   const [step, setStep] = useState(1);
-  const [pickup, setPickup] = useState(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pickup, setPickup] = useState("home");
   const [address, setAddress] = useState("");
-  const [placa, setPlaca] = useState("");
   const [pagos, setPagos] = useState(null);
   const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -28,27 +34,18 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     fetch("/api/appointments?action=payment-info").then((r) => (r.ok ? r.json() : null)).then((j) => setPagos(j || {})).catch(() => setPagos({}));
   }, [isOpen, pagos]);
 
-  const totalServices = services.reduce((sum, s) => sum + s.price, 0);
-  // Reservando por la web la recogida y la entrega son gratis
-  const total = totalServices;
-  const needsAddress = pickup && pickup.id !== "traer-recoger";
-  const payReady = !!(pagos && (pagos.nequi || pagos.breb));
+  const total = services.reduce((sum, s) => sum + s.price, 0);
   const pct = pagos?.deposit_pct || 10;
-  const deposit = Math.round((totalServices * pct) / 100);
-  const lastStep = payReady && deposit > 0 ? 5 : 4;
+  const deposit = Math.round((total * pct) / 100);
+  const payReady = !!(pagos && (pagos.nequi || pagos.breb)) && deposit > 0;
+  const lastStep = payReady ? 3 : 2;
+  const confirmed = !!result;
 
-  const canProceed = () => {
-    if (step === 1) return services.length > 0;
-    if (step === 2) return pickup !== null;
-    if (step === 3) return date && time;
-    if (step === 4) return name.trim().length > 1 && phone.replace(/\D/g, "").length >= 7 && (!needsAddress || address.trim().length > 5);
-    if (step === 5) return !!file;
-    return true;
-  };
+  const dataOk = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 10 && (pickup === "shop" || address.trim().length > 5);
+  const canNext = step === 1 ? services.length > 0 && date && time : step === 2 ? dataOk : !!file;
 
-  const handleConfirm = async () => {
-    setLoading(true);
-    setError("");
+  const submit = async () => {
+    setLoading(true); setError("");
     const a = getAttribution();
     const attribution = {
       ref: a.ref, utm_source: a.utm_source, utm_medium: a.utm_medium, utm_campaign: a.utm_campaign,
@@ -59,7 +56,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     const serviceNames = services.map((s) => s.name).join(" + ");
     try {
       let receipt_path = null;
-      if (file && lastStep === 5) {
+      if (file && payReady) {
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
         const r = await fetch("/api/appointments?action=receipt-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ext }) });
         const j = await r.json();
@@ -69,63 +66,53 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         receipt_path = j.path;
       }
       const res = await db.appointments.book({
-        service_ids: services.map((s) => s.id),
-        receipt_path, address: needsAddress ? address.trim() : "", placa: placa.trim(),
-        service: serviceNames,
+        service_ids: services.map((s) => s.id), service: serviceNames,
         vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
-        date, time,
-        price_display: "$" + totalServices.toLocaleString("es-CO"),
-        traslado: pickup?.label || "sin traslado",
-        client_name: name.trim(),
-        client_phone: phone.trim(),
-        attribution,
+        date, time, price_display: money(total),
+        traslado: PICKUP[pickup].label, address: pickup === "home" ? address.trim() : "",
+        client_name: name.trim(), client_phone: phone.trim(), receipt_path, attribution,
       });
-      setResult(res || {});
       track("Schedule", { value: total, content_name: serviceNames, num_items: services.length }, { phone, name });
-      setConfirmed(true);
+      setResult(res || {});
     } catch (e) {
-      setError(/ocupar/.test(e?.message || "") ? e.message : "No pudimos guardar tu reserva. Intenta de nuevo o escríbenos por WhatsApp.");
-    } finally {
-      setLoading(false);
-    }
+      setError(/ocupar|comprobante/.test(e?.message || "") ? e.message : "No pudimos guardar tu reserva. Revisa tu conexión e intenta de nuevo.");
+    } finally { setLoading(false); }
   };
 
-  const reset = () => { setError(""); setStep(1); setPickup(null); setDate(""); setTime(""); setName(""); setPhone(""); setConfirmed(false); setAddress(""); setPlaca(""); setFile(null); setResult(null); };
+  const reset = () => { setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
+  const close = () => { if (confirmed) reset(); onClose(); };
+  const next = () => { if (!canNext) return; if (step < lastStep) setStep(step + 1); else submit(); };
 
-  const STEPS = ["Servicios", "Entrega", "Fecha", "Datos", "Pago"].slice(0, lastStep);
-
-  const inputCls = "w-full h-14 px-4 rounded-xl border border-black/[0.12] bg-white text-[16px] text-neutral-900 outline-none transition-colors focus:border-neutral-900 placeholder:text-neutral-400";
-  const labelCls = "block mb-2 text-[14px] font-semibold text-neutral-800";
+  const input = "h-14 w-full rounded-xl border border-black/[0.12] bg-white px-4 text-[16px] text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900";
+  const label = "mb-2 block text-[14px] font-semibold text-neutral-800";
+  const titles = ["¿Qué día te queda bien?", "¿A nombre de quién?", "Separa tu cupo"];
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={onClose} className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
-
+            onClick={close} className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            role="dialog" aria-modal="true" aria-label="Reservar cita"
-            className="fixed top-0 right-0 bottom-0 z-[70] flex w-full max-w-md flex-col bg-[#F7F5F0] font-body shadow-[-20px_0_60px_rgba(0,0,0,0.12)]"
-          >
+            role="dialog" aria-modal="true" aria-label="Reservar"
+            className="fixed bottom-0 right-0 top-0 z-[70] flex w-full max-w-md flex-col bg-[#F7F5F0] font-body shadow-[-20px_0_60px_rgba(0,0,0,0.12)]">
+
             {/* Encabezado */}
-            <div className="border-b border-black/[0.08] bg-white px-6 pb-5 pt-6">
-              <div className="mb-5 flex items-start justify-between">
-                <div>
-                  <p className="text-[13px] font-semibold text-[#9A7009]">
-                    {confirmed ? "Reserva enviada" : `Paso ${step} de ${lastStep}`}
-                  </p>
-                  <h3 className="mt-1 font-heading text-[26px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
-                    {confirmed ? "Listo. Te esperamos." : ["Tus servicios", "¿Cómo nos entregas el vehículo?", "Elige día y hora", "Tus datos", "Separa tu cupo"][step - 1]}
+            <div className="border-b border-black/[0.08] bg-white px-5 pb-4 pt-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#9A7009]">{confirmed ? "Reserva recibida" : `Paso ${step} de ${lastStep}`}</p>
+                  <h3 className="mt-1 font-heading text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
+                    {confirmed ? "¡Listo! Ya tienes tu cupo." : titles[step - 1]}
                   </h3>
                 </div>
-                <button onClick={() => { reset(); onClose(); }} aria-label="Cerrar"
+                <button onClick={close} aria-label="Cerrar"
                   className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">✕</button>
               </div>
               {!confirmed && (
-                <div className="flex gap-1.5" aria-hidden="true">
-                  {STEPS.map((_, i) => (
+                <div className="mt-4 flex gap-1.5" aria-hidden="true">
+                  {Array.from({ length: lastStep }, (_, i) => (
                     <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-[#141210]" : "bg-black/[0.08]"}`} />
                   ))}
                 </div>
@@ -133,127 +120,105 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             </div>
 
             {/* Contenido */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto px-5 py-5">
               {confirmed ? (
-                <div className="space-y-5 py-6 text-center">
+                <div className="space-y-5 py-4">
                   <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15 }}
                     className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#141210] text-[34px] text-[#D4A017]">✓</motion.div>
-                  <p className="text-[17px] leading-relaxed text-neutral-600">
-                    {file
-                      ? "Recibimos tu reserva y tu comprobante. Lo revisamos y te confirmamos por WhatsApp el día y la hora."
-                      : "Registramos tu cita. Te escribimos por WhatsApp para confirmar los detalles."}
+                  <div className="rounded-2xl bg-white p-5 ring-1 ring-black/[0.08]">
+                    <p className="text-[15px] font-semibold text-[#141210]">{services.map((s) => s.name).join(" + ")}</p>
+                    <p className="mt-1 text-[15px] text-neutral-600">{date && cap(fmtDate(date))}, {fmtHour(hourOf(time) ?? 8)}</p>
+                    <p className="mt-1 text-[15px] text-neutral-600">{pickup === "home" ? `Recogemos en: ${address}` : PICKUP.shop.note}</p>
+                    {result?.confirmation_code && <p className="mt-3 text-[13px] text-neutral-500">Código: <strong className="tabular-nums text-[#141210]">{result.confirmation_code}</strong></p>}
+                  </div>
+                  <p className="text-[15px] leading-relaxed text-neutral-600">
+                    {file ? "Revisamos tu pago y te escribimos por WhatsApp para confirmarte. " : "Te escribimos por WhatsApp para confirmarte. "}
+                    Allí también te llega el enlace para seguir tu vehículo desde el celular.
                   </p>
-                  {result?.confirmation_code && (
-                    <p className="text-[14px] text-neutral-500">Código de reserva: <strong className="font-semibold tabular-nums text-[#141210]">{result.confirmation_code}</strong></p>
-                  )}
-                  <button onClick={() => { reset(); onClose(); }}
-                    className="h-14 w-full rounded-full bg-[#141210] text-[16px] font-semibold text-white hover:bg-[#2a2622]">
-                    Listo
-                  </button>
+                  <button onClick={close} className="h-14 w-full rounded-full bg-[#141210] text-[16px] font-semibold text-white hover:bg-[#2a2622]">Listo</button>
                 </div>
               ) : (
                 <>
                   {step === 1 && (
-                    <div className="space-y-3">
+                    <div className="space-y-6">
                       {services.length === 0 ? (
-                        <p className="rounded-2xl border border-dashed border-black/15 py-12 text-center text-[16px] text-neutral-500">Aún no has agregado servicios.</p>
+                        <p className="rounded-2xl border border-dashed border-black/15 py-10 text-center text-[16px] text-neutral-500">Aún no has elegido un servicio.</p>
                       ) : (
-                        services.map((s) => (
-                          <div key={s.id} className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.08] bg-white p-4">
-                            <div className="min-w-0">
-                              <p className="text-[16px] font-semibold leading-snug text-neutral-900">{s.name}</p>
-                              <p className="mt-1 text-[15px] font-semibold text-neutral-600">{s.priceDisplay}</p>
-                            </div>
-                            <button onClick={() => onRemoveService(s.id)} aria-label={`Quitar ${s.name}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-500">✕</button>
-                          </div>
-                        ))
+                        <ul className="divide-y divide-black/[0.06] rounded-2xl bg-white ring-1 ring-black/[0.08]">
+                          {services.map((s) => (
+                            <li key={s.id} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-[15px] font-semibold text-neutral-900">{s.name}</p>
+                                <p className="text-[14px] text-neutral-600">{s.priceDisplay}</p>
+                              </div>
+                              <button onClick={() => onRemoveService(s.id)} aria-label={`Quitar ${s.name}`}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-500">✕</button>
+                            </li>
+                          ))}
+                        </ul>
                       )}
+                      {services.length > 0 && <SlotPicker services={services} date={date} time={time} onPick={(d, t) => { setDate(d); setTime(t); }} />}
                     </div>
                   )}
 
                   {step === 2 && (
-                    <div className="space-y-3" role="radiogroup" aria-label="Entrega del vehículo">
-                      <p className="rounded-xl bg-[#141210] px-4 py-3 text-[14px] font-medium text-white">
-                        Reservando por la web, <span className="text-[#D4A017]">la recogida y la entrega son gratis</span>.
-                      </p>
-                      {PICKUP_OPTIONS.map((opt) => {
-                        const active = pickup?.id === opt.id;
-                        return (
-                          <button key={opt.id} onClick={() => setPickup(opt)} role="radio" aria-checked={active}
-                            className={`w-full rounded-2xl border-2 p-5 text-left transition-colors ${active ? "border-neutral-950 bg-white" : "border-transparent bg-white ring-1 ring-black/[0.08] hover:ring-black/20"}`}>
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="text-[16px] font-semibold text-neutral-900">{opt.label}</span>
-                              <span className="shrink-0 text-right text-[15px] font-bold text-emerald-700">
-                                Gratis
-                                {opt.price > 0 && <span className="block text-[12px] font-medium text-neutral-400 line-through">{opt.priceDisplay}</span>}
-                              </span>
-                            </div>
-                            <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-600">{opt.description}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {step === 3 && (
-                    <SlotPicker services={services} date={date} time={time}
-                      onPick={(d, t) => { setDate(d); setTime(t); }} />
-                  )}
-
-                  {step === 4 && (
                     <div className="space-y-5">
                       <div>
-                        <label htmlFor="bk-name" className={labelCls}>Nombre</label>
-                        <input id="bk-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" className={inputCls} />
+                        <label htmlFor="bk-name" className={label}>Tu nombre</label>
+                        <input id="bk-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre y apellido" className={input} />
                       </div>
                       <div>
-                        <label htmlFor="bk-phone" className={labelCls}>Celular (WhatsApp)</label>
-                        <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={inputCls} />
+                        <label htmlFor="bk-phone" className={label}>Tu WhatsApp</label>
+                        <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={input} />
                       </div>
-                      {needsAddress && (
+                      <div>
+                        <p className={label}>¿Cómo nos entregas el vehículo?</p>
+                        <div className="grid gap-2" role="radiogroup">
+                          {Object.entries(PICKUP).map(([k, o]) => (
+                            <button key={k} role="radio" aria-checked={pickup === k} onClick={() => setPickup(k)}
+                              className={`flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 text-left transition-shadow ${pickup === k ? "ring-2 ring-[#141210]" : "ring-1 ring-black/[0.1] hover:ring-black/30"}`}>
+                              <span>
+                                <span className="block text-[15px] font-semibold text-neutral-900">{o.title}</span>
+                                <span className="block text-[13px] text-neutral-500">{o.note}</span>
+                              </span>
+                              {k === "home" && <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-[12px] font-bold text-emerald-700">GRATIS</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {pickup === "home" && (
                         <div>
-                          <label htmlFor="bk-address" className={labelCls}>Dirección para {pickup.id === "recoger-entregar" ? "recoger y entregar" : "entregar"}</label>
-                          <input id="bk-address" type="text" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número, barrio" className={inputCls} />
+                          <label htmlFor="bk-address" className={label}>¿Dónde lo recogemos?</label>
+                          <input id="bk-address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección y barrio en Manizales" className={input} />
                         </div>
                       )}
-                      <div>
-                        <label htmlFor="bk-placa" className={labelCls}>Placa <span className="font-normal text-neutral-500">(opcional)</span></label>
-                        <input id="bk-placa" type="text" autoCapitalize="characters" maxLength={7} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="ABC123" className={inputCls} />
-                      </div>
                     </div>
                   )}
 
-                  {step === 5 && (
-                    <PayStep pagos={pagos} deposit={deposit} pct={pct} total={total} file={file} setFile={setFile} />
-                  )}
+                  {step === 3 && <PayStep pagos={pagos} deposit={deposit} pct={pct} total={total} file={file} setFile={setFile} />}
                 </>
               )}
             </div>
 
-            {/* Pie fijo con total y botones */}
+            {/* Pie */}
             {!confirmed && (
-              <div className="border-t border-black/[0.08] bg-white px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
-                <div className="mb-4 flex items-baseline justify-between">
-                  <span className="text-[15px] font-medium text-neutral-600">{step === 5 ? `Anticipo (${pct}%)` : "Total estimado"}</span>
-                  <span className="font-heading text-[28px] font-bold tabular-nums tracking-tight text-[#141210]">${(step === 5 ? deposit : total).toLocaleString("es-CO")}</span>
+              <div className="border-t border-black/[0.08] bg-white px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4">
+                <div className="mb-3 flex items-baseline justify-between">
+                  <span className="text-[15px] text-neutral-600">{step === 3 ? `Hoy pagas (${pct} %)` : "Total"}</span>
+                  <span className="font-heading text-[26px] font-bold tabular-nums tracking-tight text-[#141210]">{money(step === 3 ? deposit : total)}</span>
                 </div>
+                {payReady && step < 3 && total > 0 && (
+                  <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">Separas con {money(deposit)} · recogida y entrega gratis</p>
+                )}
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
-                <p className="mb-3 text-[13px] text-neutral-500">{step === 5 ? `El resto ($${(total - deposit).toLocaleString("es-CO")}) lo pagas al recibir tu vehículo.` : "Recogida y entrega gratis reservando aquí."}</p>
-                {step < 5 && <PaymentLogos size="sm" className="mb-4" />}
                 <div className="flex gap-3">
                   {step > 1 && (
-                    <button onClick={() => setStep(step - 1)}
-                      className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
+                    <button onClick={() => setStep(step - 1)} className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
                   )}
-                  {step < lastStep ? (
-                    <button onClick={() => canProceed() && setStep(step + 1)} disabled={!canProceed()}
-                      className="h-14 flex-1 rounded-full bg-[#141210] text-[16px] font-semibold text-white transition-opacity hover:bg-[#2a2622] disabled:opacity-30">Continuar</button>
-                  ) : (
-                    <button onClick={handleConfirm} disabled={!canProceed() || loading}
-                      className="h-14 flex-1 rounded-full bg-[#D4A017] text-[16px] font-bold text-black transition-opacity hover:bg-[#E3B12A] disabled:opacity-30">
-                      {loading ? "Enviando…" : lastStep === 5 ? "Enviar comprobante" : "Confirmar reserva"}</button>
-                  )}
+                  <button onClick={next} disabled={!canNext || loading}
+                    className={`h-14 flex-1 rounded-full text-[16px] font-bold transition-opacity disabled:opacity-30 ${step === lastStep ? "bg-[#D4A017] text-black hover:bg-[#E3B12A]" : "bg-[#141210] text-white hover:bg-[#2a2622]"}`}>
+                    {loading ? "Enviando…" : step < lastStep ? "Continuar" : payReady ? "Enviar comprobante y reservar" : "Reservar"}
+                  </button>
                 </div>
               </div>
             )}

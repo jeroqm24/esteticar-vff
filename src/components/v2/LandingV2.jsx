@@ -21,10 +21,24 @@ const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Carrera+27+%23
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales";
 const fmt = (n) => `$${n.toLocaleString("es-CO")}`;
 
+const HERO_PERKS = [
+  ["Recogida y entrega gratis", "en Manizales reservando aquí."],
+  ["Garantía escrita", "de hasta $5.000.000 mientras está con nosotros."],
+  ["Sigues tu vehículo", "desde el celular: estado y hora de entrega."],
+];
+
+// Comparación honesta: lo que cambia al reservar en la web
+const WEB_VS = [
+  ["Recogida y entrega", "Gratis", "$9.000"],
+  ["Recubrimiento cerámico", `Desde ${fmt(CERAMIC_PROMO.now)}`, `Desde ${fmt(CERAMIC_PROMO.before)}`],
+  ["Día y hora", "Los eliges tú, con cupos reales", "Hay que preguntar"],
+  ["Garantía escrita hasta $5.000.000", "Incluida", "Incluida"],
+];
+
 const ANNOUNCEMENTS = [
-  `Recubrimiento cerámico a mitad de precio reservando por la web: desde ${fmt(CERAMIC_PROMO.now)}`,
-  "Garantía escrita de hasta $5.000.000 mientras tu vehículo está con nosotros",
-  "Reserva por la web: recogida y entrega a domicilio gratis en Manizales",
+  "Reservando aquí: recogida y entrega gratis en Manizales",
+  `Recubrimiento cerámico a mitad de precio: desde ${fmt(CERAMIC_PROMO.now)}`,
+  "Separa tu cupo con solo el 10 %",
 ];
 
 const FAQS = [
@@ -227,16 +241,25 @@ export default function LandingV2() {
               Tu carro, como el día que lo <span className="text-[#9A7009]">estrenaste</span>.
             </h1>
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
-              Lavado, corrección de pintura, cerámico e interiores con precios publicados
-              y garantía escrita de hasta $5.000.000. Reservando aquí, lo recogemos y te lo devolvemos gratis.
+              Lavado, corrección de pintura, cerámico e interiores con precios publicados.
+              Reservas en 1 minuto y nosotros vamos por tu vehículo.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <ul className="mt-6 grid max-w-[34rem] gap-2.5">
+              {HERO_PERKS.map(([b, t]) => (
+                <li key={b} className="flex items-start gap-3 text-[16px] leading-snug text-[#3d3731]">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141210] text-[#D4A017]"><I.check width="13" height="13" /></span>
+                  <span><strong className="font-semibold text-[#141210]">{b}</strong> {t}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
-                Ver precios y reservar <I.arrow />
+                Reservar ahora <I.arrow />
               </a>
+              <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
             </div>
             <div className="mt-7">
-              <p className="mb-3 text-[15px] font-semibold text-[#141210]">Paga como prefieras</p>
+              <p className="mb-2.5 text-[14px] font-semibold text-[#6b635a]">Pagas con</p>
               <PaymentLogos />
             </div>
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
@@ -257,21 +280,36 @@ export default function LandingV2() {
           </figure>
         </section>
 
-        {/* Datos clave (sin íconos de relleno) */}
-        <section aria-label="Por qué Esteticar" className="border-y border-[#141210]/[0.08] bg-[#EFEBE3]">
-          <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-[#141210]/[0.08] px-4 sm:px-6 lg:grid-cols-4 lg:divide-x">
-            {[
-              ["$5.000.000", "de garantía escrita mientras tu vehículo está con nosotros"],
-              ["Gratis", "recogida y entrega a domicilio reservando por la web"],
-              ["Mismo día", "en lavados y tratamientos 3 en 1"],
-              ["Paga fácil", "Nequi, Daviplata, Bre-B, Visa y Mastercard"],
-            ].map(([k, v]) => (
-              <div key={k} className="py-7 pr-4 lg:px-7 lg:first:pl-0">
-                <dt className="font-heading text-[20px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[26px]">{k}</dt>
-                <dd className="mt-1 text-[14px] leading-snug text-[#5a534b]">{v}</dd>
+        {/* Por qué reservar aquí: comparación directa */}
+        <section aria-labelledby="ventajas-web" className="border-y border-[#141210]/[0.08] bg-[#EFEBE3] py-16 lg:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+              <div>
+                <p className="text-[14px] font-semibold text-[#8a650a]">Solo reservando en esta página</p>
+                <h2 id="ventajas-web" className="mt-3 font-heading text-[32px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[44px]">
+                  Reservar aquí sale mejor.
+                </h2>
+                <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[#5a534b]">
+                  Mismo taller, mismo equipo y misma garantía, pero con beneficios que solo tienes si reservas en la web.
+                </p>
+                <a href="#precios" className={`mt-7 h-14 px-7 text-[16px] ${btnDark}`}>Elegir servicio <I.arrow /></a>
               </div>
-            ))}
-          </dl>
+              <div className="overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/10">
+                <div className="grid grid-cols-[1.25fr_1fr_1fr] border-b border-[#141210]/[0.08] bg-[#141210] text-[13px] font-semibold sm:text-[14px]">
+                  <span className="px-4 py-3 text-white/60" />
+                  <span className="px-3 py-3 text-[#D4A017]">En la web</span>
+                  <span className="px-3 py-3 text-white/60">Otros medios</span>
+                </div>
+                {WEB_VS.map(([k, web, other]) => (
+                  <div key={k} className="grid grid-cols-[1.25fr_1fr_1fr] border-b border-[#141210]/[0.06] text-[14px] last:border-b-0 sm:text-[15px]">
+                    <span className="px-4 py-3.5 font-semibold text-[#141210]">{k}</span>
+                    <span className="px-3 py-3.5 font-semibold text-[#14804a]">{web}</span>
+                    <span className="px-3 py-3.5 text-[#6b635a]">{other}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Promoción cerámico */}
@@ -558,8 +596,11 @@ export default function LandingV2() {
             <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[54px]">
               Agenda hoy y recíbelo <span className="text-[#D4A017]">impecable</span>.
             </h2>
+            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/70">
+              Recogida y entrega gratis, separas con el 10 % y sigues tu vehículo desde el celular. Solo reservando aquí.
+            </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Ver precios y reservar <I.arrow /></a>
+              <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Reservar ahora <I.arrow /></a>
             </div>
           </div>
         </section>
@@ -582,7 +623,7 @@ export default function LandingV2() {
           <button onClick={openBooking} className={`h-[52px] flex-1 text-[16px] ${btnDark}`}>
             {cart.length > 0
               ? <span className="tabular-nums">Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</span>
-              : <>Ver precios y reservar <I.arrow /></>}
+              : <>Reservar · recogida gratis <I.arrow /></>}
           </button>
         </div>
       </div>
