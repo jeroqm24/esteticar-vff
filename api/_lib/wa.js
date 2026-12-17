@@ -31,11 +31,14 @@ export const waTo = (phone) => {
 
 const fill = (text, params) => text.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? '');
 
+// Cuenta de WhatsApp Business de Esteticar (Meta → app Esteticar Bot → Paso 2, "Messaging Account ID"). No es una clave.
+const KNOWN_WABA = '1021022813580961';
 let wabaCache = null;
 // Orden: variable de Vercel → el ID guardado desde el panel → averiguarlo con la llave de WhatsApp
 async function getWabaId(stored) {
   if (process.env.WHATSAPP_WABA_ID) return process.env.WHATSAPP_WABA_ID;
   if (stored) return stored;
+  if (KNOWN_WABA) return KNOWN_WABA;
   if (wabaCache) return wabaCache;
   try {
     const r = await fetch(`${GRAPH}/debug_token?input_token=${WA_TOKEN}&access_token=${WA_TOKEN}`);
