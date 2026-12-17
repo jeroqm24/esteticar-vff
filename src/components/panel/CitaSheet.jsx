@@ -437,7 +437,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
                   <button key={h} type="button" onClick={() => setF((x) => ({ ...x, hour: h }))}
                     className={`rounded-xl px-2 py-2 text-center transition ${on ? "bg-[#141210] text-white" : "bg-white ring-1 ring-[#141210]/10 hover:ring-[#141210]/30"}`}>
                     <span className="block text-[14px] font-semibold">{fmtHour(h).replace(":00", "")}</span>
-                    <span className={`block text-[11px] ${on ? "text-white/60" : free < 1 ? "font-semibold text-red-600" : "text-[#8a8278]"}`}>{blocked ? "bloqueado" : free < 1 ? "lleno" : `${free} libre${free === 1 ? "" : "s"}`}</span>
+                    <span className={`block text-[11px] ${on ? "text-white/80" : free < 1 ? "font-semibold text-red-600" : "text-[#8a8278]"}`}>{blocked ? "bloqueado" : free < 1 ? "lleno" : `${free} libre${free === 1 ? "" : "s"}`}</span>
                   </button>
                 );
               })}

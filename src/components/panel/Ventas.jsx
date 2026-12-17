@@ -80,9 +80,9 @@ const Title = ({ children, hint }) => (
 const Kpi = ({ label, value, sub, accent, onClick }) => {
   const body = (
     <>
-      <p className={`flex items-center justify-between text-[13px] font-medium ${accent ? "text-white/60" : "text-[#6b645b]"}`}>{label}{onClick && <Icon name="right" size={15} className="opacity-60" />}</p>
+      <p className={`flex items-center justify-between text-[13px] font-medium ${accent ? "font-semibold text-white" : "text-[#6b645b]"}`}>{label}{onClick && <Icon name="right" size={15} className="opacity-60" />}</p>
       <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
-      <p className={`mt-2 text-[12px] ${accent ? "text-white/45" : "text-[#8a8278]"}`}>{sub}</p>
+      <p className={`mt-2 text-[12px] ${accent ? "text-white/75" : "text-[#8a8278]"}`}>{sub}</p>
     </>
   );
   return (

@@ -209,7 +209,7 @@ function Shell({ email }) {
         {pending > 0 && tab !== "pagos" && (
           <button onClick={() => setTab("pagos")} className="mb-5 flex w-full items-center gap-3 rounded-[20px] bg-[#141210] p-3.5 pl-4 text-left text-white shadow-[0_14px_30px_-16px_rgba(20,18,16,0.6)]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D4A017] font-heading text-[18px] font-extrabold text-[#141210]">{pending}</span>
-            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{pending === 1 ? "Un comprobante necesita tu revisión" : `${pending} comprobantes necesitan tu revisión`}</span><span className="block text-[13px] text-white/60">La app no pudo verificarlos sola</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{pending === 1 ? "Un comprobante necesita tu revisión" : `${pending} comprobantes necesitan tu revisión`}</span><span className="block text-[13px] text-white/80">La app no pudo verificarlos sola</span></span>
             <Icon name="right" size={20} className="text-[#D4A017]" />
           </button>
         )}

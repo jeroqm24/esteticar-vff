@@ -107,9 +107,9 @@ function Stat({ label, value, sub, dark, warn, onClick }) {
   return (
     <Tag onClick={onClick} className={`rounded-[20px] p-4 text-left ring-1 transition sm:p-5 ${onClick ? "active:scale-[.99]" : ""} ${
       dark ? "bg-[#141210] ring-[#141210] hover:bg-black" : warn ? "bg-[#FBF3DC] ring-[#D4A017]/40" : "bg-white ring-[#141210]/[0.07] hover:ring-[#141210]/15"}`}>
-      <p className={`flex items-center gap-1.5 text-[13px] font-medium ${dark ? "text-white/60" : "text-[#6b645b]"}`}>{dark && <Icon name="sparkle" size={14} className="text-[#D4A017]" />}{label}</p>
+      <p className={`flex items-center gap-1.5 text-[13px] font-medium ${dark ? "font-semibold text-white" : "text-[#6b645b]"}`}>{dark && <Icon name="sparkle" size={14} className="text-[#D4A017]" />}{label}</p>
       <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${dark ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
-      <p className={`mt-2 text-[12px] ${dark ? "text-white/45" : "text-[#8a8278]"}`}>{sub}</p>
+      <p className={`mt-2 text-[12px] ${dark ? "text-white/75" : "text-[#8a8278]"}`}>{sub}</p>
     </Tag>
   );
 }
