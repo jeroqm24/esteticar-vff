@@ -5,7 +5,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, photoOf } from "./shared";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, thumbOf } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -282,7 +282,7 @@ export default function LandingV2() {
                 return (
                   <li key={s.id} className="flex items-center gap-3 py-5 sm:gap-4">
                     <Link to={`/servicios/${s.id}`} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
-                      <img src={photoOf(s)[1]} alt="" loading="lazy" className="loaded h-[72px] w-[72px] shrink-0 rounded-[12px] object-cover sm:h-20 sm:w-20" />
+                      <img src={thumbOf(s, 200)} alt="" loading="lazy" className="loaded h-[72px] w-[72px] shrink-0 rounded-[12px] object-cover sm:h-20 sm:w-20" />
                       <div className="min-w-0 flex-1">
                         {(POPULAR.includes(s.id) || ceramic) && (
                           <div className="mb-1 flex flex-wrap gap-1.5">

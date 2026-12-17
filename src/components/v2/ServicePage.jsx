@@ -5,7 +5,7 @@ import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS } from "./shared";
+import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS, thumbOf } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -67,7 +67,6 @@ function ServiceView({ id }) {
   const photo = PHOTOS[copy.photo || (isMoto ? "moto" : "car")];
   const bullets = copy.bullets || bulletsFrom(service?.description);
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
-  const photoOfRel = (r) => PHOTOS[(COPY[r.id] || {}).photo || (r.category === "moto" ? "moto" : "car")];
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
   // Otros del mismo tipo: primero los destacados, sin repetir el actual
   const related = !service ? [] : SERVICES
@@ -252,7 +251,7 @@ function ServiceView({ id }) {
               <li key={r.id}>
                 <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={photoOfRel(r)[1]} alt="" loading="lazy" className="loaded h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    <img src={thumbOf(r, 600)} alt="" loading="lazy" className="loaded h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                     {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
                   </div>
                   <div className="p-3.5 sm:p-4">

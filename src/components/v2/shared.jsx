@@ -15,6 +15,36 @@ const PHOTO_OF = {
   "recubrimiento-ceramico": "ceramic", "tratamiento-3en1-maquina": "paint", "tratamiento-3en1-manual": "paint",
   "brillado-maquina": "paint", "porcelanizado": "paint",
 };
+// Foto de referencia (Unsplash, licencia libre) distinta para cada servicio: miniaturas y tarjetas.
+// Las fotos reales del taller se usan en el antes/después de cada página.
+const UNSPLASH = {
+  "lavada-esencial-carro": "1607860108855-64acf2078ed9",
+  "tratamiento-3en1-manual": "1694678505383-676d78ea3b96",
+  "tratamiento-3en1-maquina": "1780558852670-3f49298ecc1f",
+  "brillado-maquina": "1658244546876-d82cbf1a1c9e",
+  "mantenimiento-interior-cojineria": "1771491237225-01931a752f58",
+  "mantenimiento-interior-alfombrado": "1771491237218-cbd4a707497e",
+  "lavado-chasis": "1764869427587-fe1fa24e8663",
+  "lavado-techo": "1732357624591-f2137085659b",
+  "lavado-cojineria": "1610647752706-3bb12232b3ab",
+  "descontaminacion-vidrios": "1773118071774-2efdc23daf65",
+  "restauracion-farolas": "1763313299304-606adcbcc965",
+  "limpieza-motor": "1771340742493-52fbd5476ccb",
+  "porcelanizado": "1761934658038-d0e6792378b1",
+  "recubrimiento-ceramico": "1652987086612-d948b775d358",
+  "lavada-esencial-moto": "1775799802568-049d6b4e5244",
+  "tratamiento-3en1-manual-moto": "1578066992363-475c6758174d",
+  "tratamiento-3en1-maquina-moto": "1636761358756-ef34b4ef036a",
+  "brillado-tanque-moto": "1775899367747-968ac8ce82a7",
+  "brillado-farolas-moto": "1776344534811-e4ae3931158d",
+  "descontaminacion-tuberia": "1786011625634-872c2772b79b",
+  "porcelanizado-moto": "1599409739022-a1919f481cb8",
+  "recubrimiento-ceramico-moto": "1570716767971-97931a502269",
+};
+export const thumbOf = (s, w = 400) => {
+  const id = UNSPLASH[s?.id];
+  return id ? `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop` : photoOf(s)[1];
+};
 export const photoOf = (s) => PHOTOS[PHOTO_OF[s?.id] || (s?.category === "moto" ? "moto" : "car")];
 
 // ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
