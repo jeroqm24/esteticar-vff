@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { createClient } from "@supabase/supabase-js";
 import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks } from "./shared";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, photoOf } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -69,8 +70,15 @@ export default function LandingV2() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Al llegar con #precios (desde la página de un servicio), bajar a esa sección
+  useEffect(() => {
+    const h = window.location.hash;
+    if (!h) return;
+    const t = setTimeout(() => document.querySelector(h)?.scrollIntoView(), 80);
+    return () => clearTimeout(t);
+  }, []);
+
   const isTruck = vehicle === "truck";
-  const vehicleWord = vehicle === "moto" ? "moto" : isTruck ? "camioneta" : "carro";
   const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
   const catalog = useMemo(
     () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car"))
@@ -237,9 +245,15 @@ export default function LandingV2() {
                   El valor final depende del tipo y tamaño del vehículo; te lo confirmamos al revisar tu vehículo. Descuento válido solo para reservas hechas desde la página web.
                 </p>
               </div>
-              <button onClick={quoteCeramic} className={`mt-8 h-14 w-full px-7 text-[16px] sm:w-auto sm:self-start ${btnGold}`}>
-                Reservar con descuento <I.arrow />
-              </button>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:self-start">
+                <button onClick={quoteCeramic} className={`h-14 w-full px-7 text-[16px] sm:w-auto ${btnGold}`}>
+                  Reservar con descuento <I.arrow />
+                </button>
+                <Link to={vehicle === "moto" ? "/servicios/recubrimiento-ceramico-moto" : "/servicios/recubrimiento-ceramico"}
+                  className={`inline-flex h-14 items-center justify-center gap-1.5 rounded-full px-6 text-[16px] font-semibold text-white ring-1 ring-white/25 hover:ring-white/60 ${press}`}>
+                  Ver detalles <I.chevron />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -266,16 +280,23 @@ export default function LandingV2() {
                 const added = inCart(s.id);
                 const ceramic = isCeramic(s);
                 return (
-                  <li key={s.id} className="flex items-center gap-4 py-5">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[16px] font-semibold leading-snug text-[#141210]">
-                        {s.name}
-                        {POPULAR.includes(s.id) && <span className="ml-2 rounded-[4px] bg-[#141210] px-1.5 py-0.5 align-middle text-[11px] font-bold text-[#D4A017]">Más pedido</span>}
-                        {ceramic && <span className="ml-2 rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 align-middle text-[12px] font-bold text-[#141210]">−50 % web</span>}
-                      </p>
-                      <p className="mt-1 line-clamp-2 max-w-2xl text-[14px] leading-relaxed text-[#5a534b]">{s.description}</p>
-                      <p className="mt-1 text-[13px] text-[#857d73]">{s.time}</p>
-                    </div>
+                  <li key={s.id} className="flex items-center gap-3 py-5 sm:gap-4">
+                    <Link to={`/servicios/${s.id}`} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
+                      <img src={photoOf(s)[1]} alt="" loading="lazy" className="loaded h-[72px] w-[72px] shrink-0 rounded-[12px] object-cover sm:h-20 sm:w-20" />
+                      <div className="min-w-0 flex-1">
+                        {(POPULAR.includes(s.id) || ceramic) && (
+                          <div className="mb-1 flex flex-wrap gap-1.5">
+                            {ceramic && <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold leading-tight text-[#141210]">−50 % web</span>}
+                            {POPULAR.includes(s.id) && <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#141210] px-1.5 py-0.5 text-[11px] font-bold leading-tight text-[#D4A017]">Más pedido</span>}
+                          </div>
+                        )}
+                        <p className="text-[16px] font-semibold leading-snug text-[#141210] group-hover:underline group-hover:decoration-[#D4A017] group-hover:underline-offset-4">{s.name}</p>
+                        <p className="mt-1 line-clamp-2 max-w-2xl text-[14px] leading-relaxed text-[#5a534b]">{s.description}</p>
+                        <p className="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-[#8a650a]">
+                          <span className="font-normal text-[#857d73]">{s.time} ·</span> Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" />
+                        </p>
+                      </div>
+                    </Link>
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       {ceramic ? (
                         <p className="text-right leading-tight">

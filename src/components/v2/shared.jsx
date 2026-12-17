@@ -4,8 +4,22 @@ import React, { useState } from "react";
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
 export const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
 
+// Fotos reales del taller por tipo de servicio: [antes, después, pie de foto]
+export const PHOTOS = {
+  ceramic: ["/antes-1.webp", "/despues-1.webp", "BMW X7 · recubrimiento cerámico"],
+  paint: ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1 · tratamiento 3 en 1 a máquina"],
+  car: ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado"],
+  moto: ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta · porcelanizado"],
+};
+const PHOTO_OF = {
+  "recubrimiento-ceramico": "ceramic", "tratamiento-3en1-maquina": "paint", "tratamiento-3en1-manual": "paint",
+  "brillado-maquina": "paint", "porcelanizado": "paint",
+};
+export const photoOf = (s) => PHOTOS[PHOTO_OF[s?.id] || (s?.category === "moto" ? "moto" : "car")];
+
 // ─── Íconos propios (trazo uniforme 2) ──────────────────────────────
 export const I = {
+  chevron: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M8 5l5 5-5 5" /></svg>,
   arrow: (p) => <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10h12M11 5l5 5-5 5" /></svg>,
   check: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M4 10.5l4 4 8-9" /></svg>,
   plus: (p) => <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" {...p}><path d="M10 4v12M4 10h12" /></svg>,

@@ -1,27 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks } from "./shared";
+import { I, btnDark, btnGold, press, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, PHOTOS } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
 //  · El mismo mensaje del anuncio arriba (servicio + promesa + precio).
-//  · Un solo objetivo: reservar. Sin menú ni enlaces que saquen de la página.
+//  · Un objetivo claro: reservar. Sin menú; solo el logo y "otros servicios" al final para explorar.
 //  · Prueba real (antes/después del taller), garantía y cupo real disponible.
 //  · Botón fijo abajo en el celular y reserva en el mismo lugar, con el servicio ya elegido.
 //  · Medición completa: ViewContent → AddToCart → InitiateCheckout → Schedule → Purchase,
 //    siempre con el id del servicio (content_ids) y deduplicada navegador + servidor.
-
-const PHOTOS = {
-  ceramic: ["/antes-1.webp", "/despues-1.webp", "BMW X7 · recubrimiento cerámico"],
-  paint: ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1 · tratamiento 3 en 1 a máquina"],
-  car: ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado"],
-  moto: ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta · porcelanizado"],
-};
 
 // Titulares con promesa concreta (el anuncio debe decir lo mismo). Lo demás sale del catálogo.
 const COPY = {
@@ -52,21 +45,35 @@ const FAQS = (s) => [
   ["¿Qué es la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello. Con 10, tu siguiente Lavada Esencial es gratis."],
 ];
 
+// Se monta de nuevo por cada servicio: precio, cupo y medición arrancan limpios.
 export default function ServicePage() {
   const { id } = useParams();
+  return <ServiceView key={id} id={id} />;
+}
+
+function ServiceView({ id }) {
   const service = SERVICES.find((s) => s.id === id && (s.category === "car" || s.category === "moto"));
   const isMoto = service?.category === "moto";
   const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
   const [truck, setTruck] = useState(false);
   const [open, setOpen] = useState(false);
   const [slot, setSlot] = useState(null);
-  const seen = useRef(false);
+  const seen = useRef(null);
+
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const price = !service ? 0 : service.cotizacion ? service.webPrice || 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};
   const photo = PHOTOS[copy.photo || (isMoto ? "moto" : "car")];
   const bullets = copy.bullets || bulletsFrom(service?.description);
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
+  const photoOfRel = (r) => PHOTOS[(COPY[r.id] || {}).photo || (r.category === "moto" ? "moto" : "car")];
+  const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
+  // Otros del mismo tipo: primero los destacados, sin repetir el actual
+  const related = !service ? [] : SERVICES
+    .filter((r) => r.category === service.category && r.id !== service.id && !r.hidden)
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, 4);
   const cartItem = service && { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) };
 
   // Título y descripción de la pestaña (también ayuda a la vista previa del enlace)
@@ -79,8 +86,8 @@ export default function ServicePage() {
 
   // ViewContent una sola vez por página, con el id del servicio
   useEffect(() => {
-    if (!service || seen.current) return;
-    seen.current = true;
+    if (!service || seen.current === service.id) return;
+    seen.current = service.id;
     track("ViewContent", { content_name: service.name, content_ids: [service.id], value: price || undefined });
   }, [service]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -132,7 +139,9 @@ export default function ServicePage() {
       {/* Encabezado mínimo: sin menú, un solo objetivo */}
       <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
+          <Link to="/" aria-label="Ir al inicio de Esteticar" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009]">
+            <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
+          </Link>
           <button onClick={reserve} className={`h-11 px-5 text-[15px] ${btnDark}`}>Reservar</button>
         </div>
       </header>
@@ -230,6 +239,36 @@ export default function ServicePage() {
               ))}
             </div>
           </div>
+        </section>
+
+        {/* Otros servicios: como una tienda, para pasar de uno a otro */}
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+          <div className="flex items-end justify-between gap-4">
+            <H2>También te puede interesar</H2>
+            <Link to="/#precios" className="hidden shrink-0 items-center gap-1 text-[15px] font-semibold text-[#8a650a] hover:text-[#141210] sm:inline-flex">Ver todos <I.chevron /></Link>
+          </div>
+          <ul className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {related.map((r) => (
+              <li key={r.id}>
+                <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={photoOfRel(r)[1]} alt="" loading="lazy" className="loaded h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
+                  </div>
+                  <div className="p-3.5 sm:p-4">
+                    <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#141210]">{r.name}</p>
+                    <p className="mt-1 text-[14px] font-bold tabular-nums text-[#141210]">
+                      {r.webPrice ? `Desde ${fmt(r.webPrice)}` : r.cotizacion ? "A cotizar" : fmt(r.price)}
+                    </p>
+                    <p className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#8a650a]">Ver detalles <I.chevron width="14" height="14" /></p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link to="/#precios" className={`mt-6 flex h-12 w-full items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/15 hover:ring-[#141210]/40 sm:hidden ${press}`}>
+            Ver todos los servicios <I.chevron />
+          </Link>
         </section>
 
         {/* Cierre */}
