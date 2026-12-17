@@ -3,7 +3,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
-import { sendReservaMsg, ensureTemplates, templateStatus } from './_lib/wa.js';
+import { sendReservaMsg, ensureTemplates, templateStatus, checkWaba } from './_lib/wa.js';
 import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
@@ -686,8 +686,21 @@ export default async function handler(req, res) {
   if (req.query.action === 'team') return handleTeam(req, res, admin);
   if (req.query.action === 'clients') return handleClients(req, res);
   if (req.query.action === 'wa-setup') {
-    if (req.method === 'POST') return res.status(200).json(await ensureTemplates());
-    return res.status(200).json(await templateStatus());
+    const WABA_KEY = 'whatsapp_waba_id';
+    if (req.method === 'PUT') {
+      // Guardar el ID de la cuenta de WhatsApp Business pegado en Ajustes (se prueba antes con Meta)
+      const id = String(req.body?.waba_id || '').replace(/\D/g, '');
+      if (id.length < 8 || id.length > 25) return res.status(400).json({ error: 'Ese ID no parece válido: son solo números (unos 15 dígitos).' });
+      const chk = await checkWaba(id);
+      if (!chk.ok) return res.status(400).json({ error: `Meta no aceptó ese ID: ${chk.error}` });
+      const { error } = await supabaseAdmin.from('bot_config').upsert({ key: WABA_KEY, value: id }, { onConflict: 'key' });
+      if (error) return res.status(500).json({ error: error.message });
+      return res.status(200).json(await ensureTemplates(id));
+    }
+    const { data: row } = await supabaseAdmin.from('bot_config').select('value').eq('key', WABA_KEY).maybeSingle();
+    const stored = row?.value ? String(row.value).replace(/\D/g, '') : null;
+    if (req.method === 'POST') return res.status(200).json(await ensureTemplates(stored));
+    return res.status(200).json(await templateStatus(stored));
   }
 
   // GET: listar citas (con filtro de status opcional)

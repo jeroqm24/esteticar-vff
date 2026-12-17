@@ -32,21 +32,32 @@ export const waTo = (phone) => {
 const fill = (text, params) => text.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? '');
 
 let wabaCache = null;
-async function getWabaId() {
+// Orden: variable de Vercel → el ID guardado desde el panel → averiguarlo con la llave de WhatsApp
+async function getWabaId(stored) {
   if (process.env.WHATSAPP_WABA_ID) return process.env.WHATSAPP_WABA_ID;
+  if (stored) return stored;
   if (wabaCache) return wabaCache;
   try {
     const r = await fetch(`${GRAPH}/debug_token?input_token=${WA_TOKEN}&access_token=${WA_TOKEN}`);
     const j = await r.json();
-    const scope = (j.data?.granular_scopes || []).find((s) => s.scope === 'whatsapp_business_management');
-    wabaCache = scope?.target_ids?.[0] || null;
+    const scopes = j.data?.granular_scopes || [];
+    const pick = (name) => scopes.find((s) => s.scope === name)?.target_ids?.[0];
+    wabaCache = pick('whatsapp_business_management') || pick('whatsapp_business_messaging') || null;
   } catch (_) { /* sin WABA: no se pueden crear plantillas */ }
   return wabaCache;
 }
 
+/** Comprueba que un ID de cuenta de WhatsApp Business sirve con nuestra llave. */
+export async function checkWaba(id) {
+  if (!WA_TOKEN) return { ok: false, error: 'Falta la llave de WhatsApp (WHATSAPP_TOKEN)' };
+  const r = await fetch(`${GRAPH}/${id}/message_templates?fields=name&limit=1`, { headers: { Authorization: `Bearer ${WA_TOKEN}` } });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? { ok: true } : { ok: false, error: j.error?.error_user_msg || j.error?.message || `Error ${r.status}` };
+}
+
 /** Estado de nuestras plantillas en Meta: { nombre: 'APPROVED' | 'PENDING' | ... | null } */
-export async function templateStatus() {
-  const waba = await getWabaId();
+export async function templateStatus(stored) {
+  const waba = await getWabaId(stored);
   if (!waba || !WA_TOKEN) return { waba: null, templates: {} };
   const r = await fetch(`${GRAPH}/${waba}/message_templates?fields=name,status,language&limit=200`, { headers: { Authorization: `Bearer ${WA_TOKEN}` } });
   const j = await r.json().catch(() => ({}));
@@ -56,9 +67,9 @@ export async function templateStatus() {
 }
 
 /** Crea en Meta las plantillas que falten (categoría UTILITY, español). */
-export async function ensureTemplates() {
-  const { waba, templates } = await templateStatus();
-  if (!waba) return { waba: null, created: [], error: 'No se encontró la cuenta de WhatsApp Business (agrega WHATSAPP_WABA_ID en Vercel)' };
+export async function ensureTemplates(stored) {
+  const { waba, templates } = await templateStatus(stored);
+  if (!waba) return { waba: null, created: [], error: 'Falta el ID de la cuenta de WhatsApp Business: pégalo en Ajustes' };
   const created = [], errors = [];
   for (const [name, t] of Object.entries(TEMPLATES)) {
     if (templates[name]) continue;

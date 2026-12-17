@@ -51,6 +51,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
 
 function WhatsApp({ run }) {
   const [wa, setWa] = useState(null);
+  const [wabaId, setWabaId] = useState("");
   const load = () => api("/api/appointments?action=wa-setup").then(setWa).catch(() => setWa({ error: "No se pudo consultar" }));
   useEffect(() => { load(); }, []);
   const TPL = { reserva_web_recibida: "Recibimos tu comprobante", reserva_web_confirmada: "Reserva confirmada", reserva_web_pago_rechazado: "Pago no verificado" };
@@ -67,8 +68,22 @@ function WhatsApp({ run }) {
           })}
         </ul>
       )}
-      {wa && wa.waba === null && <p className="mt-3 text-[13px] font-medium text-amber-800">Falta conectar la cuenta de WhatsApp Business (WHATSAPP_WABA_ID).</p>}
-      {missing && (
+      {wa && wa.waba === null && (
+        <div className="mt-4 rounded-2xl bg-[#FBF3DC] p-4 ring-1 ring-[#D4A017]/35">
+          <p className="text-[14px] font-semibold text-[#141210]">Falta un dato para activarlos: el ID de tu cuenta de WhatsApp Business</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-[#4a443d]">
+            <li>Entra a <a className="font-semibold underline" href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">developers.facebook.com/apps</a> y abre la app de WhatsApp de Esteticar.</li>
+            <li>Ve a <strong>WhatsApp → Configuración de la API</strong> (API Setup).</li>
+            <li>Copia el número que dice <strong>"Identificador de la cuenta de WhatsApp Business"</strong> y pégalo aquí.</li>
+          </ol>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input inputMode="numeric" className={`${inputCls} min-w-0 sm:flex-1`} placeholder="Ej.: 102938475610293" value={wabaId} onChange={(e) => setWabaId(e.target.value.replace(/\D/g, ""))} aria-label="ID de la cuenta de WhatsApp Business" />
+            <Btn v="dark" disabled={wabaId.length < 8} onClick={() => run(async () => { const r = await api("/api/appointments?action=wa-setup", { method: "PUT", body: JSON.stringify({ waba_id: wabaId }) }); await load(); if (r.errors?.length) throw new Error(r.errors.join(" · ")); }, "Cuenta conectada y mensajes enviados a Meta")}>Conectar</Btn>
+          </div>
+          <p className="mt-2 text-[12px] text-[#6b645b]">También aparece en business.facebook.com → Configuración → Cuentas de WhatsApp.</p>
+        </div>
+      )}
+      {missing && wa?.waba && (
         <Btn v="dark" className="mt-4 w-full" onClick={() => run(async () => { const r = await api("/api/appointments?action=wa-setup", { method: "POST" }); await load(); if (r.error) throw new Error(r.error); if (r.errors?.length) throw new Error(r.errors.join(" · ")); }, "Mensajes enviados a Meta para aprobación")}>
           Activar mensajes automáticos
         </Btn>
@@ -132,9 +147,9 @@ function Cerrados({ cfg, today }) {
   };
   return (
     <Section title="Días cerrados" text="Vacaciones, mantenimiento o una mañana ocupada: la página no ofrecerá esas horas. Domingos y festivos ya están cerrados solos.">
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
+      <div className="grid gap-2">
         <DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today || new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} cfg={cfg} placeholder="Elegir el día a bloquear" />
-        <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="self-center" />
+        <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="flex w-full [&>button]:flex-1 [&>button]:justify-center" />
       </div>
       <input className={`${inputCls} mt-2`} placeholder="Motivo (opcional)" value={f.reason} onChange={(e) => setF((x) => ({ ...x, reason: e.target.value }))} />
       <Btn v="soft" className="mt-2 w-full" disabled={!f.date} onClick={add}>Bloquear</Btn>
