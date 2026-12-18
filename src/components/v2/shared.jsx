@@ -127,8 +127,8 @@ export const I = {
 };
 
 export const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
-export const btnDark = `inline-flex items-center justify-center gap-2 rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
-export const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
+export const btnDark = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
+export const btnGold = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
 
 // ─── Comparador antes / después ────────────────────────────────────
 export function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false, sizes = "(min-width: 1024px) 50vw, 100vw" }) {

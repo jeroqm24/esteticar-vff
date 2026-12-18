@@ -234,14 +234,14 @@ export default function LandingV2() {
 
         {/* Promoción cerámico */}
         <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:pt-28">
-          <div className="grid overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
+          <div className="grid grid-cols-1 overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
             <div className="relative min-h-[280px] lg:min-h-[460px]">
               <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
                 className="loaded absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#141210]/30 lg:to-[#141210]" />
               <span className="absolute left-4 top-4 rounded-[4px] bg-[#D4A017] px-2.5 py-1.5 text-[13px] font-bold text-[#141210]">−50 % solo en la web</span>
             </div>
-            <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:py-14 lg:pl-4 lg:pr-14">
+            <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:py-14 lg:pl-4 lg:pr-14">
               <H2 light>Recubrimiento cerámico a mitad de precio</H2>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75 [text-wrap:pretty]">
                 Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.
@@ -251,7 +251,7 @@ export default function LandingV2() {
                 <p className="text-[15px] text-white/60">
                   Antes desde <span className="tabular-nums line-through decoration-[#D4A017]/80">{fmt(CERAMIC_PROMO.before)}</span>
                 </p>
-                <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
+                <p className="mt-1 font-heading text-[38px] font-extrabold leading-none tracking-[-0.03em] tabular-nums min-[380px]:text-[44px] sm:text-[52px]">
                   <span className="mr-2 align-middle text-[17px] font-semibold tracking-normal text-white/70">Desde</span>{fmt(CERAMIC_PROMO.now)}
                 </p>
                 <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/55">
@@ -259,7 +259,7 @@ export default function LandingV2() {
                 </p>
               </div>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:self-start">
-                <button onClick={quoteCeramic} className={`h-14 w-full px-7 text-[16px] sm:w-auto ${btnGold}`}>
+                <button onClick={quoteCeramic} className={`h-14 w-full px-5 text-[15px] sm:w-auto sm:px-7 sm:text-[16px] ${btnGold}`}>
                   Reservar con descuento <I.arrow />
                 </button>
                 <Link to={vehicle === "moto" ? "/servicios/recubrimiento-ceramico-moto" : "/servicios/recubrimiento-ceramico"}
@@ -353,18 +353,17 @@ export default function LandingV2() {
                 Más trabajos en Instagram
               </a>
             </div>
-            <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5">
+            <div className="mt-10 grid gap-y-8 md:grid-cols-2 md:gap-x-5">
               {[
-                ["/antes-3.webp", "/despues-3.webp", "Chevrolet Camaro ZL1", "Tratamiento 3 en 1 a máquina", true],
-                ["/antes-1.webp", "/despues-1.webp", "BMW X7", "Recubrimiento cerámico"],
+                ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", ""],
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
-              ].map(([b, a, car, service, featured]) => (
-                <figure key={car} className={featured ? "col-span-2" : ""}>
-                  <BeforeAfter before={b} after={a} alt={car} sizes={featured ? "100vw" : "50vw"}
-                    className={`rounded-[16px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)] ${featured ? "aspect-[4/3] md:aspect-[21/9]" : "aspect-square sm:aspect-[4/3]"}`} />
-                  <figcaption className="mt-2.5 flex flex-col gap-0.5 text-[13px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:text-[15px]">
-                    <strong className="font-heading text-[15px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
-                    <span className="text-[#6b635a] sm:text-right">{service}</span>
+              ].map(([b, a, car, service]) => (
+                <figure key={car}>
+                  <BeforeAfter before={b} after={a} alt={car} sizes="(min-width: 768px) 50vw, 100vw"
+                    className="aspect-[4/3] rounded-[16px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)]" />
+                  <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-[14px] sm:text-[15px]">
+                    <strong className="font-heading text-[16px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
+                    {service && <span className="text-right text-[#6b635a]">{service}</span>}
                   </figcaption>
                 </figure>
               ))}
@@ -532,9 +531,9 @@ export default function LandingV2() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {nextSlot && cart.length === 0 && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>}
         <div className="flex gap-2">
-          <button onClick={openBooking} className={`h-[58px] flex-1 flex-col !gap-0 leading-tight ${btnDark}`}>
+          <button onClick={openBooking} className={`h-[58px] flex-1 flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
             <span className="text-[16px] font-bold tabular-nums">Separa tu cupo con {fmt(Math.round((cart.length > 0 ? total : fromPrice) * 0.1))}</span>
-            <span className="text-[12px] font-medium tabular-nums text-white/65">
+            <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">
               {cart.length > 0
                 ? `${cart.length} ${cart.length === 1 ? "servicio" : "servicios"} · valor total ${fmt(total)}`
                 : `Servicios desde ${fmt(fromPrice)} · el resto al recibirlo`}

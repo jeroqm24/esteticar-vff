@@ -39,6 +39,9 @@
 }
 
 @layer base {
+  /* Los botones redondos nunca se parten en dos renglones */
+  a.rounded-full, button.rounded-full { white-space: nowrap; }
+
   * {
     margin: 0;
     padding: 0;

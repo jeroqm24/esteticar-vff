@@ -307,11 +307,11 @@ function ServiceView({ id }) {
       {/* Botón fijo en celular */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {slotText && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {slotText}</p>}
-        <button onClick={reserve} className={`h-[58px] w-full flex-col !gap-0 leading-tight ${btnDark}`}>
+        <button onClick={reserve} className={`h-[58px] w-full flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
           {price > 0 ? (
             <>
               <span className="text-[16px] font-bold tabular-nums">Separa tu cupo con {fmt(Math.round(price * 0.1))}</span>
-              <span className="text-[12px] font-medium tabular-nums text-white/65">{ceramic || service.cotizacion ? "Desde" : "Valor total"} {fmt(price)} · el resto al recibirlo</span>
+              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? "Desde" : "Valor total"} {fmt(price)} · el resto al recibirlo</span>
             </>
           ) : <span className="text-[16px] font-bold">Reservar · a cotizar</span>}
         </button>
