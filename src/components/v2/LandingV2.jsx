@@ -199,7 +199,7 @@ export default function LandingV2() {
 
       <main id="contenido">
         {/* Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-24 lg:pt-14">
+        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-16 lg:pt-14">
           <div className="order-2 lg:order-1">
             <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales</p>
             <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
@@ -247,7 +247,7 @@ export default function LandingV2() {
         <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />
 
         {/* Promoción cerámico */}
-        <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:pt-28">
+        <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:pt-20">
           <div className="grid grid-cols-1 overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
             <div className="relative min-h-[280px] lg:min-h-[460px]">
               <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
@@ -285,7 +285,7 @@ export default function LandingV2() {
         </section>
 
         {/* Lo más pedido: composición asimétrica */}
-        <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+        <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
           {/* Catálogo completo */}          <div>
             <div className="flex flex-col gap-5 border-b border-[#141210]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -354,7 +354,7 @@ export default function LandingV2() {
         </section>
 
         {/* Resultados: una grande y dos apiladas */}
-        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-20 lg:py-28">
+        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -388,7 +388,7 @@ export default function LandingV2() {
         <section id="garantia" className="relative scroll-mt-20 overflow-hidden text-white">
           <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1800&q=70&auto=format&fit=crop" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full -scale-x-100 object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#141210]/90 via-[#141210]/75 to-[#141210]/40" />
-          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
             <div className="max-w-2xl">
               <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
               <dl className="mt-10 divide-y divide-white/15 border-y border-white/15">
@@ -408,12 +408,12 @@ export default function LandingV2() {
         </section>
 
         {/* Cómo funciona: línea de tiempo */}
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+          <div>
             <H2>Así reservas</H2>
-            <p className="text-[15px] text-[#6b635a]">Toma un minuto.</p>
+            <p className="mt-3 text-[17px] text-[#5a534b]">Toma un minuto.</p>
           </div>
-          <ol className="mt-12 grid gap-0 md:grid-cols-3 md:gap-8">
+          <ol className="mt-10 grid gap-0 md:grid-cols-3 md:gap-8">
             {[
               ["Eliges", "Agrega lo que tu vehículo necesita."],
               ["Agendas", "Día y hora. Separas con el 10 %."],
@@ -431,7 +431,7 @@ export default function LandingV2() {
               </li>
             ))}
           </ol>
-          <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
             <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
           </div>
         </section>
@@ -461,7 +461,7 @@ export default function LandingV2() {
         </section>
 
         {/* Preguntas frecuentes: todo visible, dos columnas */}
-        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
           <H2>Preguntas frecuentes</H2>
           <div className="mt-8 max-w-3xl divide-y divide-[#141210]/10 border-y border-[#141210]/10">
             {FAQS.map(([q, a]) => (
@@ -477,7 +477,7 @@ export default function LandingV2() {
         </section>
 
         {/* Ubicación */}
-        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-20 lg:py-24">
+        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-20">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
             <div>
               <p className="text-[14px] font-semibold text-[#8a650a]">Te esperamos</p>

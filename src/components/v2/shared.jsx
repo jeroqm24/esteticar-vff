@@ -182,21 +182,21 @@ export const WEB_PERKS = [
 
 export function WebPerks({ cta, onCta, id = "beneficios" }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-16 text-white lg:py-24">
+    <section id={id} aria-labelledby={`${id}-t`} className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-12 text-white lg:py-16">
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-x-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+        <div>
           <div>
             <p className="text-[14px] font-semibold text-[#D4A017]">Solo reservando en esta página</p>
             <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.035em] [text-wrap:balance] sm:text-[50px]">
               Reservar aquí te sale mejor.
             </h2>
           </div>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70 lg:mt-0 lg:pb-2">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
+          <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-white/70">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
         </div>
         {/* Lista con valores, como una ficha de precios: sin tarjetas iguales */}
-        <dl className="mt-10 grid border-t border-white/12 sm:grid-cols-2">
+        <dl className="mt-8 grid border-t border-white/12 sm:grid-cols-2">
           {WEB_PERKS.map(([big, t, d]) => (
-            <div key={t} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-4 border-b border-white/12 py-6 sm:grid-cols-[7.5rem_1fr] sm:odd:pr-10 sm:even:border-l sm:even:pl-10">
+            <div key={t} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-4 border-b border-white/12 py-5 sm:grid-cols-[7.5rem_1fr] sm:odd:pr-10 sm:even:border-l sm:even:pl-10">
               <dt className="font-heading text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#D4A017] tabular-nums sm:text-[36px]">{big}</dt>
               <dd>
                 <p className="text-[17px] font-semibold leading-snug">{t}</p>
@@ -206,7 +206,7 @@ export function WebPerks({ cta, onCta, id = "beneficios" }) {
           ))}
         </dl>
         {cta && (
-          <button onClick={onCta} className={`mt-9 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
+          <button onClick={onCta} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
         )}
       </div>
     </section>

@@ -193,7 +193,7 @@ function ServiceView({ id }) {
 
         {/* Explicado fácil: qué es, para quién y qué vas a notar */}
         {ex && (
-          <section aria-labelledby="explicado" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <section aria-labelledby="explicado" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
             <div className="rounded-[26px] bg-white p-6 ring-1 ring-[#141210]/[0.07] sm:p-10">
               <h2 id="explicado" className="text-[14px] font-semibold text-[#8a650a]">Explicado fácil</h2>
               <p className="mt-3 max-w-3xl font-heading text-[23px] font-bold leading-[1.28] tracking-[-0.02em] text-[#141210] [text-wrap:pretty] sm:text-[30px]">{ex.simple}</p>
@@ -238,7 +238,7 @@ function ServiceView({ id }) {
 
         {/* Así lo hacemos: cada etapa con su foto */}
         {steps && (
-          <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
             <H2>Así lo hacemos, paso a paso</H2>
             <ol className="mt-7 grid gap-4 sm:grid-cols-3">
               {steps.map((p, i) => (
@@ -258,7 +258,7 @@ function ServiceView({ id }) {
         )}
 
         {/* Qué incluye */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
           <H2>Qué incluye</H2>
           <ul className="mt-7 grid border-t border-[#141210]/10 sm:grid-cols-2 sm:gap-x-12">
             {bullets.map((b) => (
@@ -273,7 +273,7 @@ function ServiceView({ id }) {
         <WebPerks id="beneficios" cta="Reservar con estos beneficios" onCta={reserve} />
 
         {/* Confianza */}
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <H2>Lo que te respaldamos</H2>
           <ol className="mt-8 grid gap-6 sm:grid-cols-3">
             {[
@@ -294,7 +294,7 @@ function ServiceView({ id }) {
         </section>
 
         {/* Preguntas */}
-        <section className="border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-16 lg:py-20">
+        <section className="border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-18">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <H2>Preguntas frecuentes</H2>
             <div className="mt-7 divide-y divide-[#141210]/10 border-y border-[#141210]/10">
@@ -312,7 +312,7 @@ function ServiceView({ id }) {
         </section>
 
         {/* Otros servicios: como una tienda, para pasar de uno a otro */}
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <div className="flex items-end justify-between gap-4">
             <H2>También te puede interesar</H2>
             <Link to="/#precios" className="hidden shrink-0 items-center gap-1 text-[15px] font-semibold text-[#8a650a] hover:text-[#141210] sm:inline-flex">Ver todos <I.chevron /></Link>
