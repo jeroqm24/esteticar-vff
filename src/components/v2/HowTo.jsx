@@ -154,7 +154,7 @@ export const Delivery = ({ p = "h3" }) => {
 const STEPS = [
   [Phone, "Elige tu servicio", "Toca lo que tu vehículo necesita y ves el precio al instante."],
   [Calendar, "Escoge día y hora", "Separas tu cupo con solo el 10 %."],
-  [Delivery, "Nosotros hacemos el resto", "Vamos por tu vehículo, lo sigues en vivo y pagas al final."],
+  [Delivery, "Nosotros hacemos el resto", "Vamos por tu vehículo, lo sigues en vivo y pagas el restante al final."],
 ];
 
 export default function HowTo() {
