@@ -103,7 +103,7 @@ export default function MiCarro() {
         </p>
       )}
 
-      {!done && data.loyalty && <LoyaltyCard card={data.loyalty} coming={data.loyalty.pending} className="mt-10" />}
+      {!done && data.loyalty && <LoyaltyCard card={data.loyalty} coming={Math.min(1, data.loyalty.pending)} className="mt-10" />}
 
       <div className="mt-10 grid gap-3 sm:grid-cols-2">
         <a href={WA(`Hola Esteticar, te escribo por mi ${data.vehicle ? data.vehicle.toLowerCase() : "vehículo"} (${data.service}).`)}

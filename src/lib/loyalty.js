@@ -39,7 +39,7 @@ export function loyaltyCard(appts, isoOf) {
     const iso = isoOf(a);
     if (!isWebBooking(a) || !iso || iso < LOYALTY.start) continue;
     if (a.stage === "entregado") stamps++;
-    else pending++; // reservada en la web, suma cuando se entregue
+    else if (a.payment_status !== "rechazado") pending++; // reservada en la web, suma cuando se entregue (si el pago se rechazó, no)
   }
   const total = stamps + LOYALTY.welcome; // el regalo cuenta de verdad, no solo se dibuja
   const earned = Math.floor(total / LOYALTY.goal);

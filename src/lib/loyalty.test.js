@@ -25,6 +25,10 @@ describe("tarjeta de fidelidad", () => {
     expect(loyaltyCard([visit(), visit({ stage: "agendado" }), visit({ stage: "en_proceso" })], iso)).toMatchObject({ stamps: 1, pending: 2 });
   });
 
+  it("una reserva con el pago rechazado no queda como sello por llegar", () => {
+    expect(loyaltyCard([visit({ stage: "agendado", payment_status: "rechazado" }), visit({ stage: "agendado", payment_status: "por_revisar" })], iso)).toMatchObject({ stamps: 0, pending: 1 });
+  });
+
   it("las canceladas no suman", () => {
     expect(loyaltyCard([visit(), visit({ status: "cancelada" })], iso).stamps).toBe(1);
   });

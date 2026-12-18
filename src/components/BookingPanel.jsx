@@ -182,7 +182,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                     {paid ? "Recibimos tu comprobante. Lo revisamos y te escribimos por WhatsApp para confirmarte. " : "Te escribimos por WhatsApp para confirmarte. "}
                     Allí también te llega el enlace para seguir tu vehículo desde el celular.
                   </p>
-                  {result?.loyalty && <LoyaltyCard card={result.loyalty} coming={result.loyalty.pending} />}
+                  {result?.loyalty && <LoyaltyCard card={result.loyalty} coming={Math.min(1, result.loyalty.pending)} />}
                   <button onClick={close} className="h-14 w-full rounded-full bg-[#141210] text-[16px] font-semibold text-white hover:bg-[#2a2622]">Listo</button>
                 </div>
               ) : (
@@ -473,7 +473,7 @@ function PaidScreen({ verified, token, code, name, services, when, pickup, addre
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.5 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z" /></svg>
         Recibir mi confirmación por WhatsApp
       </a>
-      {loyalty && <LoyaltyCard card={loyalty} name={first} coming={loyalty.pending} />}
+      {loyalty && <LoyaltyCard card={loyalty} name={first} coming={Math.min(1, loyalty.pending)} />}
       {token && <a href={`/mi-carro/${token}`} className="block text-center text-[15px] font-semibold text-[#141210] underline underline-offset-4">Seguir mi vehículo</a>}
       <button onClick={onClose} className="h-12 w-full rounded-full text-[15px] font-semibold text-neutral-600 hover:bg-black/[0.04]">Cerrar</button>
     </div>
