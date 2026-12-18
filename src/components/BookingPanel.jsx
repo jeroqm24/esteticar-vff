@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db } from "../lib/storage";
 import LoyaltyCard from "./v2/LoyaltyCard";
@@ -279,6 +279,14 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 function SlotPicker({ services, date, time, onPick }) {
   const hours = Math.max(1, services.reduce((sum, s) => sum + (hoursFromText(s.time) || 3), 0));
   const [state, setState] = useState({ loading: true, days: [], cfg: null, error: false });
+  const strip = useRef(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const readEdges = () => {
+    const el = strip.current;
+    if (!el) return;
+    setEdges({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  };
+  const slide = (dir) => strip.current?.scrollBy({ left: dir * (strip.current.clientWidth - 72), behavior: "smooth" });
 
   useEffect(() => {
     let alive = true;
@@ -307,8 +315,19 @@ function SlotPicker({ services, date, time, onPick }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="mb-2 text-[14px] font-semibold text-neutral-800">Día</p>
-        <div className="-mx-6 flex snap-x gap-2 overflow-x-auto px-6 pb-1">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-[14px] font-semibold text-neutral-800">Día</p>
+          <div className="hidden gap-1.5 [@media(pointer:fine)]:flex">
+            {[[-1, "Días anteriores", "M15 18l-6-6 6-6"], [1, "Más días", "M9 18l6-6-6-6"]].map(([dir, lbl, d]) => (
+              <button key={dir} type="button" onClick={() => slide(dir)} aria-label={lbl} disabled={dir < 0 ? edges.start : edges.end}
+                className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#141210] ring-1 ring-black/[0.12] transition-opacity hover:ring-black/40 disabled:opacity-30">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div ref={strip} onScroll={readEdges}
+          className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {days.map((d) => {
             const sel = d.date === date;
             const [wd, num, mon] = fmtDate(d.date).split(" ");
