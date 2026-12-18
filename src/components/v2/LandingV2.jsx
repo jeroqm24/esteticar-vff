@@ -485,17 +485,17 @@ export default function LandingV2() {
                   className={`inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>Google Maps</a>
               </div>
             </div>
-            {/* Mapa de Google a tamaño normal (recortarlo fallaba en algunos celulares) y con tarjeta propia */}
-            <div className="relative h-[380px] overflow-hidden rounded-[24px] ring-1 ring-[#141210]/10 shadow-[0_24px_50px_-30px_rgba(20,14,6,0.5)] lg:h-auto lg:min-h-[460px]">
-              <iframe title="Mapa de Esteticar en Manizales" width="100%" height="100%" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
-                className="absolute inset-0 h-full w-full border-0" />
-              <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white/95 p-3 pl-4 shadow-[0_12px_30px_-12px_rgba(60,40,10,0.45)] backdrop-blur sm:inset-x-auto sm:left-4 sm:bottom-4 sm:max-w-[380px]">
-                <div className="min-w-0 flex-1">
+            {/* Mapa: alto fijo (Google lo dibuja mal si arranca con tamaño variable) y la dirección debajo, sin taparlo */}
+            <div className="flex flex-col overflow-hidden rounded-[24px] bg-white ring-1 ring-[#234b78]/10 shadow-[0_24px_50px_-30px_rgba(20,40,80,0.45)]">
+              <iframe title="Mapa de Esteticar en Manizales" width="100%" height="320" referrerPolicy="no-referrer-when-downgrade"
+                src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=16&output=embed"
+                className="block h-[320px] w-full border-0 sm:h-[380px] lg:h-[400px]" />
+              <div className="flex items-center gap-3 p-4">
+                <AppIcon name="pin" size="sm" />
+                <div className="min-w-0">
                   <p className="font-heading text-[16px] font-extrabold text-[#141210]">Esteticar</p>
-                  <p className="truncate text-[13px] text-[#5a534b]">Cra. 27 #48-26, Manizales</p>
+                  <p className="text-[14px] text-[#5a534b]">Cra. 27 #48-26, Manizales</p>
                 </div>
-                <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className={`h-11 shrink-0 px-4 text-[14px] ${btnGold}`}>Abrir en Waze</a>
               </div>
             </div>
           </div>
