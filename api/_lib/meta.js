@@ -28,6 +28,9 @@ const normPhone = (raw) => {
   if (d.length === 10 && d.startsWith('3')) d = '57' + d;
   return d.length >= 11 ? d : '';
 };
+const normEmail = (s) => { const e = String(s || '').trim().toLowerCase(); return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) ? e : ''; };
+// Con recogida el servicio se "entrega" en la casa del cliente; si no, en el taller.
+const deliveryOf = (a) => (/recog|entreg/i.test(a.traslado || '') && !/traigo y recojo/i.test(a.traslado || '') ? 'home_delivery' : 'in_store');
 const normName = (s) => String(s || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\s]/gu, '').trim();
 
 /** Señales del navegador que se guardan al reservar, para que la venta se atribuya al anuncio. */
@@ -57,6 +60,7 @@ export async function sendPurchase(appt, value, lead = null) {
   const phone = normPhone(appt.client_phone) || normPhone(lead?.phone);
   const [first, ...rest] = normName(appt.client_name).split(/\s+/).filter(Boolean);
   const ref = appt.attribution?.ref;
+  const email = normEmail(appt.client_email);
 
   const event = {
     event_name: 'Purchase',
@@ -73,7 +77,9 @@ export async function sendPurchase(appt, value, lead = null) {
       ph: phone ? sha(phone) : undefined,
       fn: first ? sha(first) : undefined,
       ln: rest.length ? sha(rest.join(' ')) : undefined,
+      em: email ? sha(email) : undefined,
       ct: sha('manizales'),
+      st: sha('caldas'),
       country: sha('co'),
       external_id: ref ? sha(ref) : undefined,
     },
@@ -85,6 +91,7 @@ export async function sendPurchase(appt, value, lead = null) {
       content_ids: contentIdsOf(appt.service),
       contents: contentIdsOf(appt.service).map((id) => ({ id, quantity: 1 })),
       order_id: appt.confirmation_code || String(appt.id),
+      delivery_category: deliveryOf(appt),
     },
   };
 
@@ -99,6 +106,75 @@ export async function sendPurchase(appt, value, lead = null) {
     return { sent: true, source: event.action_source, events_received: j.events_received };
   } catch (e) {
     console.error('[Meta Purchase]', e.message);
+    return { sent: false, reason: e.message };
+  }
+}
+
+// ─── Ventas que nacen en WhatsApp (anuncios "Enviar mensaje") ─────────────
+// Conversions API for Business Messaging (docs oficiales de Meta):
+//  - action_source "business_messaging" + messaging_channel "whatsapp".
+//  - user_data lleva whatsapp_business_account_id y ctwa_clid (llega en messages[].referral.ctwa_clid).
+//  - Se envía al dataset ligado a la cuenta de WhatsApp: POST /{WABA_ID}/dataset lo crea o devuelve el existente.
+//  - Meta NO deduplica estos eventos: por eso cada cita guarda qué evento ya se envió.
+const WA_TOKEN = process.env.WHATSAPP_TOKEN;
+const WABA_ID = process.env.WHATSAPP_WABA_ID || '1021022813580961';
+let waDataset = process.env.META_WA_DATASET_ID || null;
+
+async function getWaDataset() {
+  if (waDataset) return waDataset;
+  if (!WA_TOKEN) return null;
+  try {
+    const r = await fetch(`https://graph.facebook.com/${GRAPH}/${WABA_ID}/dataset?access_token=${WA_TOKEN}`, { method: 'POST' });
+    const j = await r.json();
+    waDataset = j.id || j.dataset_id || null;
+    if (!waDataset) console.error('[Meta WA dataset]', j.error?.message || JSON.stringify(j).slice(0, 200));
+  } catch (e) { console.error('[Meta WA dataset]', e.message); }
+  return waDataset;
+}
+
+/** Evento de una conversación de WhatsApp que vino de un anuncio (Purchase, LeadSubmitted, QualifiedLead…). */
+export async function sendWhatsAppEvent(eventName, appt, value = 0) {
+  const clid = appt.attribution?.ctwa_clid;
+  if (!clid) return { sent: false, reason: 'Sin ctwa_clid' };
+  const dataset = await getWaDataset();
+  if (!dataset) return { sent: false, reason: 'Sin dataset de WhatsApp' };
+  const phone = normPhone(appt.client_phone);
+  const [first, ...rest] = normName(appt.client_name).split(/\s+/).filter(Boolean);
+  const amount = Math.round(Number(value) || 0);
+  const event = {
+    event_name: eventName,
+    event_time: Math.floor(Date.now() / 1000),
+    action_source: 'business_messaging',
+    messaging_channel: 'whatsapp',
+    user_data: {
+      whatsapp_business_account_id: WABA_ID,
+      ctwa_clid: clid,
+      ph: phone ? sha(phone) : undefined,
+      fn: first ? sha(first) : undefined,
+      ln: rest.length ? sha(rest.join(' ')) : undefined,
+      ct: sha('manizales'),
+      st: sha('caldas'),
+      country: sha('co'),
+    },
+    custom_data: amount ? {
+      currency: 'COP', value: amount,
+      content_name: appt.service,
+      content_ids: contentIdsOf(appt.service),
+      order_id: appt.confirmation_code || String(appt.id),
+      delivery_category: deliveryOf(appt),
+    } : undefined,
+  };
+  const payload = { data: [event] };
+  if (TEST_CODE) payload.test_event_code = TEST_CODE;
+  try {
+    const r = await fetch(`https://graph.facebook.com/${GRAPH}/${dataset}/events?access_token=${WA_TOKEN}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message);
+    return { sent: true, source: 'business_messaging', events_received: j.events_received };
+  } catch (e) {
+    console.error('[Meta WA ' + eventName + ']', e.message);
     return { sent: false, reason: e.message };
   }
 }

@@ -12,7 +12,7 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from './_lib/adminAuth.js';
-import { contentIdsOf } from './_lib/meta.js';
+import { contentIdsOf, sendWhatsAppEvent } from './_lib/meta.js';
 
 const META_PIXEL_ID   = process.env.META_PIXEL_ID;
 const META_CAPI_TOKEN = process.env.META_CAPI_TOKEN;
@@ -209,12 +209,38 @@ async function handleAdmin(req, res) {
     custom_data: { value: amount, currency: 'COP', content_name: appt.service, content_type: 'product', content_ids: contentIdsOf(appt.service), contents: contentIdsOf(appt.service).map((id) => ({ id, quantity: 1 })) },
   };
 
-  // Guardar en la cita el valor cobrado y el origen (para el reporte de ventas por canal)
+  // La cita tal como está guardada: dice si la venta ya se le contó a Meta (al aprobar el comprobante).
+  let saved = null;
+  if (supabaseAdmin && appt.id) {
+    ({ data: saved } = await supabaseAdmin.from('appointments')
+      .select('id, client_name, client_phone, service, traslado, confirmation_code, attribution, paid_at, sale_value').eq('id', appt.id).maybeSingle());
+  }
+  const savedAttr = saved?.attribution || null;
+  const alreadySent = isPurchase && Boolean(savedAttr?.meta?.purchase_sent_at);
+
+  // Guardar en la cita el valor cobrado y el origen (para el reporte de ventas por canal).
+  // La fecha de la venta es la primera vez que se cobró: no se mueve al entregar.
   if (supabaseAdmin && isPurchase && appt.id) {
-    const upd = { sale_value: amount, paid_at: new Date().toISOString() };
-    if (attribution) upd.attribution = attribution;
+    const upd = { sale_value: amount };
+    if (!saved?.paid_at) upd.paid_at = new Date().toISOString();
+    if (!savedAttr && attribution) upd.attribution = attribution;
     const { error } = await supabaseAdmin.from('appointments').update(upd).eq('id', appt.id);
     if (error) console.error('[appointments sale]', error.message);
+  }
+
+  // Una sola venta por cita en Meta: si ya se envió, no se cuenta dos veces.
+  if (alreadySent) return res.status(200).json({ ok: true, meta: 'ya enviada', channel: attribution?.channel || null });
+
+  const markSent = async (source) => {
+    if (!supabaseAdmin || !appt.id || !isPurchase) return;
+    const base = savedAttr || attribution || {};
+    await supabaseAdmin.from('appointments').update({ attribution: { ...base, meta: { ...(base.meta || {}), purchase_sent_at: new Date().toISOString(), purchase_source: source } } }).eq('id', appt.id);
+  };
+
+  // Vino de un anuncio de WhatsApp: la venta va por el canal de mensajes, ligada al clic del anuncio.
+  if (isPurchase && savedAttr?.ctwa_clid) {
+    const wa = await sendWhatsAppEvent('Purchase', { ...saved, attribution: savedAttr }, amount);
+    if (wa.sent) { await markSent('business_messaging'); return res.status(200).json({ ok: true, events_received: wa.events_received, channel: 'Anuncios WhatsApp' }); }
   }
 
   if (!META_PIXEL_ID || !META_CAPI_TOKEN) {
@@ -222,6 +248,7 @@ async function handleAdmin(req, res) {
   }
   try {
     const r = await sendToMeta([event]);
+    await markSent('physical_store');
     return res.status(200).json({ ok: true, events_received: r.events_received, channel: attribution?.channel || null, matched_web: Boolean(lead) });
   } catch (e) {
     console.error('CAPI ADMIN ERROR:', e.message);

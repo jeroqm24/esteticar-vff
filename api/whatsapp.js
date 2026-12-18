@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
 import { toISODate } from '../src/lib/agenda.js';
+import { sendWhatsAppEvent } from './_lib/meta.js';
 
 const VERIFY_TOKEN  = process.env.WHATSAPP_VERIFY_TOKEN;
 const WA_TOKEN      = process.env.WHATSAPP_TOKEN;
@@ -1169,15 +1170,9 @@ const sendMetaCAPI = async (booking, phone) => {
   if (nameParts[1]) userData.ln = [sha256(nameParts.slice(1).join(' '))];
 
   const eventTime = Math.floor(Date.now() / 1000);
+  // Al agendar por chat NO hay venta todavía: solo la cita. La venta (Purchase) se envía
+  // cuando se cobra de verdad (panel → entregado con valor, o comprobante aprobado).
   const events = [
-    {
-      event_name: 'Purchase',
-      event_time: eventTime,
-      action_source: 'system_generated',
-      event_id: booking.confirmationCode,
-      user_data: userData,
-      custom_data: { value: priceValue, currency: 'COP', content_name: booking.service, content_type: 'service' },
-    },
     {
       event_name: 'Schedule',
       event_time: eventTime,
@@ -1317,11 +1312,13 @@ export default async function handler(req, res) {
 
       // ── Detectar plataforma y extraer mensaje ─────────────────
       let from, msgId, platform, sendFn, rawSenderId;
+      let waReferral = null; // anuncio de origen (Click-to-WhatsApp)
       let text = '';
 
       if (body.object === 'whatsapp_business_account') {
         const message = body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
         if (!message) return res.status(200).send('OK');
+        waReferral = message.referral || null;
         // Tipos no soportados (imagen, sticker, video, doc, ubicación, reacción…)
         // Isabella responde pidiendo que escriban para que la conversación aparezca en el panel
         if (message.type !== 'text' && message.type !== 'audio') {
@@ -1520,13 +1517,14 @@ export default async function handler(req, res) {
       const history = conv.history || [];
 
       // Rastrear anuncio de origen — solo WhatsApp Click-to-WhatsApp ads
-      if (platform === 'whatsapp' && message?.referral && !history.some(m => m.type === 'ad_source')) {
-        const ref = message.referral;
+      if (platform === 'whatsapp' && waReferral && !history.some(m => m.type === 'ad_source')) {
+        const ref = waReferral;
         history.unshift({
           role: 'system',
           type: 'ad_source',
           source_type: ref.source_type || 'ad',
           source_id: ref.source_id || null,
+          ctwa_clid: ref.ctwa_clid || null, // clic del anuncio: liga la venta a ese anuncio en Meta
           headline: ref.headline || null,
           body: ref.body || null,
           media_type: ref.media_type || null,
@@ -1807,10 +1805,17 @@ export default async function handler(req, res) {
           lead_type: meta.lead_type || conv.lead_type || null,
           created_date: new Date().toISOString(),
         };
+        // Si la conversación empezó en un anuncio de WhatsApp, la cita guarda el clic (ctwa_clid)
+        const adSrc = history.find(m => m.type === 'ad_source');
+        if (adSrc) insertPayload.attribution = { channel: 'Anuncios Meta', source: 'ctwa', ctwa_clid: adSrc.ctwa_clid || null, ad_id: adSrc.source_id || null, headline: adSrc.headline || null };
 
         const { error: insertError } = await supabaseAdmin.from('appointments').insert(insertPayload);
         if (insertError) console.error('APPT INSERT ERROR:', JSON.stringify(insertError), 'PAYLOAD:', JSON.stringify(insertPayload));
-        else sendMetaCAPI({ ...booking, clientPhone: from }, from).catch(() => {});
+        else {
+          sendMetaCAPI({ ...booking, clientPhone: from }, from).catch(() => {});
+          // Cita agendada desde un anuncio de WhatsApp → "LeadSubmitted" en el canal de mensajes
+          if (adSrc?.ctwa_clid) sendWhatsAppEvent('LeadSubmitted', { ...insertPayload, client_phone: from }, parsePrice(booking.priceDisplay)).catch(() => {});
+        }
 
         // Sincronizar cliente en tabla clients — siempre usar 'from' (número WhatsApp real)
         const { error: clientUpsertError } = await supabaseAdmin.from('clients').upsert({

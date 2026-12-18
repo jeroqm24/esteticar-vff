@@ -611,8 +611,14 @@ async function decidePayment(id, approve, extra = {}) {
     const value = Number(data.service_value) || parseInt(String(data.price_display || '').replace(/\D/g, ''), 10) || 0;
     let lead = null;
     if (data.attribution?.ref) ({ data: lead } = await supabaseAdmin.from('web_leads').select('*').eq('ref', data.attribution.ref).maybeSingle());
-    meta = await sendPurchase(data, value, lead);
-    if (value) await supabaseAdmin.from('appointments').update({ sale_value: value, paid_at: new Date().toISOString() }).eq('id', id);
+    // Una sola venta por cita: si ya se le contó a Meta, no se repite (Meta solo deduplica 48 h).
+    const prev = data.attribution?.meta?.purchase_sent_at;
+    if (!prev) meta = await sendPurchase(data, value, lead);
+    const now = new Date().toISOString();
+    const upd2 = {};
+    if (value && !data.paid_at) Object.assign(upd2, { sale_value: value, paid_at: now });
+    if (meta.sent) upd2.attribution = { ...(data.attribution || {}), meta: { ...(data.attribution?.meta || {}), purchase_sent_at: now, purchase_source: meta.source } };
+    if (Object.keys(upd2).length) await supabaseAdmin.from('appointments').update(upd2).eq('id', id);
   }
   return { ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent) };
 }
