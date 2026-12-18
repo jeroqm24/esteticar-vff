@@ -86,12 +86,6 @@ export default function LandingV2() {
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
-  const [heroShot, setHeroShot] = useState("car");
-  const HERO_SHOTS = {
-    car: { before: "/antes-2.webp", after: "/despues-2.webp", alt: "Toyota Land Cruiser Prado", note: "Toyota Land Cruiser Prado" },
-    moto: { before: "/motos/sucia.webp", after: "/motos/limpia.webp", alt: "Motocicleta", note: "Motocicleta · Porcelanizado" },
-  };
-  const shot = HERO_SHOTS[heroShot];
   const fromPrice = Math.min(...catalog.filter((s) => !s.cotizacion && s.price > 0).map(priceFor));
   const total = cart.reduce((sum, s) => sum + s.price, 0);
   const inCart = (id) => cart.some((s) => s.id === id);
@@ -218,19 +212,21 @@ export default function LandingV2() {
             )}
           </div>
           <figure className="order-1 lg:order-2">
-            <BeforeAfter key={heroShot} before={shot.before} after={shot.after} alt={shot.alt} eager hint
-              className="aspect-[4/3] w-full rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)] lg:aspect-[6/5]" />
-            <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px] text-[#6b635a]">
-              <div role="group" aria-label="Ver trabajo en" className="inline-flex rounded-full bg-[#141210]/[0.06] p-1">
-                {[["car", "Carro"], ["moto", "Moto"]].map(([k, lbl]) => (
-                  <button key={k} type="button" onClick={() => { setHeroShot(k); if (cart.length === 0 && (k === "moto") !== (vehicle === "moto")) changeVehicle(k); }} aria-pressed={heroShot === k}
-                    className={`h-9 min-w-[4.5rem] rounded-full px-4 text-[14px] font-semibold transition-colors ${heroShot === k ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(20,18,16,0.18)]" : "text-[#6b635a] hover:text-[#141210]"}`}>
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-              <span className="text-right leading-snug"><strong className="block font-semibold text-[#141210]">{shot.note}</strong>Foto real de nuestro taller</span>
-            </figcaption>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              {[
+                ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", "Carro", "Toyota Land Cruiser Prado"],
+                ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Moto", "Porcelanizado"],
+              ].map(([before, after, alt, kind, note]) => (
+                <div key={kind}>
+                  <BeforeAfter before={before} after={after} alt={alt} eager sizes="(min-width: 1024px) 26vw, 50vw"
+                    className="aspect-[4/5] w-full rounded-[18px] shadow-[0_20px_44px_-22px_rgba(60,40,10,0.5)] lg:aspect-[4/5]" />
+                  <p className="mt-2.5 text-[13px] leading-snug text-[#6b635a] sm:text-[14px]">
+                    <strong className="block font-semibold text-[#141210]">{kind}</strong>{note}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <figcaption className="mt-2 text-[13px] text-[#6b635a]">Fotos reales de nuestro taller. Arrastra para comparar.</figcaption>
           </figure>
         </section>
 

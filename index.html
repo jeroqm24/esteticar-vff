@@ -265,12 +265,12 @@
     ═══════════════════════════════════════════════════════════ -->
     <!-- Fotos del inicio: solo en la página principal y en el tamaño justo (las páginas de servicio no las descargan) -->
     <script>
-      if (location.pathname === "/") ["despues-2", "antes-2"].forEach(function (n, i) {
+      if (location.pathname === "/") ["despues-2", "motos/limpia", "antes-2", "motos/sucia"].forEach(function (n, i) {
         var l = document.createElement("link");
         l.rel = "preload"; l.as = "image"; l.href = "/" + n + ".webp";
         l.setAttribute("imagesrcset", "/" + n + "-900.webp 900w, /" + n + ".webp 1400w");
-        l.setAttribute("imagesizes", "(min-width: 1024px) 50vw, 100vw");
-        if (i === 0) l.setAttribute("fetchpriority", "high");
+        l.setAttribute("imagesizes", "(min-width: 1024px) 26vw, 50vw");
+        if (i < 2) l.setAttribute("fetchpriority", "high");
         document.head.appendChild(l);
       });
     </script>
