@@ -67,10 +67,10 @@ const Phone = () => {
       <circle cx="146" cy="94" r="10" fill={`url(#${p}gold)`} stroke="#fff" strokeWidth="3" filter={`url(#${p}drop)`} />
       <path d="m141.5 94.3 3 3 5.6-5.8" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       {/* precio al instante */}
-      <Chip p={p} x="148" y="40" w="72">
-        <circle cx="162" cy="53" r="6" fill="#14804a" />
-        <path d="m159.4 53.2 1.8 1.8 3.4-3.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="172" y="57.5" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>$49.000</text>
+      <Chip p={p} x="138" y="40" w="88">
+        <circle cx="152" cy="53" r="6" fill="#14804a" />
+        <path d="m149.4 53.2 1.8 1.8 3.4-3.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="189" y="57.5" textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>$49.000</text>
       </Chip>
     </svg>
   );
@@ -97,10 +97,10 @@ const Calendar = () => {
         <path d="m111.8 100.8 3.4 3.4 6.6-6.8" fill="none" stroke="#F7D35A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </g>
       {/* hora */}
-      <Chip p={p} x="20" y="54" w="64">
+      <Chip p={p} x="20" y="54" w="70">
         <circle cx="34" cy="67" r="6.5" fill="none" stroke={INK} strokeWidth="1.8" />
         <path d="M34 63.6V67l2.4 1.6" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
-        <text x="45" y="71.5" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>9:00</text>
+        <text x="64.5" y="71.5" textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>9:00</text>
       </Chip>
       {/* separas con el 10 % */}
       <g filter={`url(#${p}drop)`}>
@@ -143,9 +143,9 @@ export const Delivery = ({ p = "h3" }) => {
         <circle cx="150" cy="55" r="6.5" fill="#fff" />
       </g>
       {/* en camino */}
-      <Chip p={p} x="20" y="28" w="94">
+      <Chip p={p} x="20" y="28" w="108">
         <circle cx="34" cy="41" r="7" fill="#14804a" opacity=".18" /><circle cx="34" cy="41" r="3.6" fill="#14804a" />
-        <text x="45" y="45.5" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>En camino</text>
+        <text x="82.5" y="45.5" textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>En camino</text>
       </Chip>
     </svg>
   );

@@ -194,7 +194,7 @@ const handleLoyaltyRedeem = async (req, res) => {
     // Simula la tarjeta con el premio aplicado: debe alcanzar
     const mine = (await apptsOfPhone(a.client_phone)).map((x) => (x.id === a.id ? { ...x, attribution: { ...attribution, loyalty: { redeemed: true } } } : x));
     const card = loyaltyCard(mine, isoOfAppt);
-    if (card.used > Math.floor(card.stamps / LOYALTY.goal)) return res.status(409).json({ error: 'Este cliente todavía no tiene el premio disponible' });
+    if (card.used > card.earned) return res.status(409).json({ error: 'Este cliente todavía no tiene el premio disponible' });
     attribution.loyalty = { redeemed: true, reward: LOYALTY.reward, value: LOYALTY.rewardValue, at: new Date().toISOString() };
   }
   const { error } = await supabaseAdmin.from('appointments').update({ attribution }).eq('id', a.id);

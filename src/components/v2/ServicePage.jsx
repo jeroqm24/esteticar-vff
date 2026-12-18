@@ -55,7 +55,7 @@ const FAQS = (s) => {
     ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
     ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis. Si prefieres, lo traes a Carrera 27 #48-26."],
     ["¿Y si algo le pasa mientras está con ustedes?", "Tienes garantía escrita: respondemos hasta por $5.000.000 durante todo el tiempo que tu vehículo esté con nosotros."],
-    ["¿Qué es la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello. Con 10, tu siguiente Lavada Esencial es gratis."],
+    ["¿Qué es la tarjeta de fidelidad?", "Arranca con el primer sello de regalo y cada servicio que reservas por esta página suma otro. Con 10 sellos, tu siguiente Lavada Esencial es gratis."],
   ];
 };
 
@@ -380,8 +380,8 @@ function ServiceView({ id }) {
         <button onClick={reserve} className={`h-[58px] min-w-0 flex-1 flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
           {price > 0 ? (
             <>
-              <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con {fmt(Math.round(price * 0.1))}</span>
-              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? "Desde" : "Valor total"} {fmt(price)}<span className="hidden min-[400px]:inline"> · el resto al recibirlo</span></span>
+              <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con el 10 %</span>
+              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? `Desde ${fmt(Math.round(price * 0.1))}` : `${fmt(Math.round(price * 0.1))} de ${fmt(price)}`}<span className="hidden min-[375px]:inline"> · el resto al recibirlo</span></span>
             </>
           ) : <span className="text-[16px] font-bold">Reservar · a cotizar</span>}
         </button>

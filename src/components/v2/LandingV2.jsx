@@ -39,7 +39,7 @@ const ANNOUNCEMENTS = [
 
 const FAQS = [
   ["¿Cómo separo mi cupo?", "Eliges servicio, día y hora, y transfieres el 10 % por Nequi o Bre-B. Subes el comprobante y listo. El resto lo pagas al recibir tu vehículo."],
-  ["¿Cómo funciona la tarjeta de fidelidad?", "Cada servicio que reservas aquí suma un sello. Con 10, tu siguiente Lavada Esencial es gratis. Sin registrarte."],
+  ["¿Cómo funciona la tarjeta de fidelidad?", "Arranca con el primer sello de regalo y cada servicio que reservas aquí suma otro. Con 10 sellos, tu siguiente Lavada Esencial es gratis. Sin registrarte."],
   ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Te lo entregamos el mismo día."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses, según el uso."],
 ];
@@ -313,8 +313,8 @@ export default function LandingV2() {
                         )}
                         <p className="text-[16px] font-semibold leading-snug text-[#141210] group-hover:underline group-hover:decoration-[#D4A017] group-hover:underline-offset-4">{s.name}</p>
                         <p className="mt-1 line-clamp-1 max-w-2xl text-[14px] leading-relaxed text-[#5a534b] sm:line-clamp-2">{s.description}</p>
-                        <p className="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-[#8a650a]">
-                          <span className="font-normal text-[#857d73]">{s.time} ·</span> Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" />
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-[#8a650a]">
+                          <span className="font-normal text-[#857d73]">{s.time} ·</span> <span className="inline-flex items-center gap-1 whitespace-nowrap">Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" /></span>
                         </p>
                       </div>
                     </Link>
@@ -534,11 +534,11 @@ export default function LandingV2() {
         <div className="flex gap-2">
           <DirectionsButton onPick={(app) => track("FindLocation", { app })} />
           <button onClick={openBooking} className={`h-[58px] min-w-0 flex-1 flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
-            <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con {fmt(Math.round((cart.length > 0 ? total : fromPrice) * 0.1))}</span>
+            <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con el 10 %</span>
             <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">
               {cart.length > 0
-                ? `${cart.length} ${cart.length === 1 ? "servicio" : "servicios"} · valor total ${fmt(total)}`
-                : <>Desde {fmt(fromPrice)}<span className="hidden min-[400px]:inline"> · el resto al recibirlo</span></>}
+                ? `Hoy pagas ${fmt(Math.round(total * 0.1))} de ${fmt(total)}`
+                : <>Desde {fmt(Math.round(fromPrice * 0.1))}<span className="hidden min-[375px]:inline"> · el resto al recibirlo</span></>}
             </span>
           </button>
         </div>

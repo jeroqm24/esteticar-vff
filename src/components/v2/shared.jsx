@@ -177,7 +177,7 @@ export function H2({ children, className = "", light = false }) {
 export const WEB_PERKS = [
   ["Gratis", "Recogida y entrega", "En Manizales. Por otros medios cuesta $9.000.", "car"],
   ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000.", "tag"],
-  ["10 = 1", "Tarjeta de fidelidad", "10 servicios, 1 Lavada Esencial gratis.", "card"],
+  ["10 = 1", "Tarjeta de fidelidad", "10 sellos, 1 Lavada Esencial gratis. El primero va de regalo.", "card"],
   ["10 %", "Separas tu cupo", "El resto, al recibir tu vehículo.", "wallet"],
 ];
 

@@ -10,7 +10,8 @@ const Gift = (p) => (
   </svg>
 );
 
-const Stamp = ({ filled, n, last, fresh, coming }) => (
+const Stamp = ({ filled, n, last, fresh, coming, gift }) => (
+  <div className="flex w-full flex-col items-center gap-1">
   <div
     className={`relative flex aspect-square w-full max-w-[54px] items-center justify-center rounded-full ${
       filled
@@ -23,6 +24,7 @@ const Stamp = ({ filled, n, last, fresh, coming }) => (
     } ${fresh ? "animate-[stampIn_.45s_cubic-bezier(.2,1.4,.4,1)_both]" : ""}`}
     aria-hidden
   >
+    {gift && <span className="absolute inset-[3px] rounded-full border border-dashed border-[#141210]/35" />}
     {filled && last ? (
       <Gift className="h-[46%] w-[46%]" />
     ) : filled ? (
@@ -33,12 +35,14 @@ const Stamp = ({ filled, n, last, fresh, coming }) => (
       <span className="font-heading text-[13px] font-bold tabular-nums">{n}</span>
     )}
   </div>
+  {gift && <span className="text-[10px] font-semibold leading-none text-[#D4A017]">Regalo</span>}
+  </div>
 );
 
 // coming: sellos de reservas web que aún no se entregan (se muestran punteados en dorado)
 export default function LoyaltyCard({ card, name, coming = 0, className = "" }) {
   if (!card) return null;
-  const { goal, progress, available, stamps } = card;
+  const { goal, progress, available, stamps, welcome = 0 } = card;
   const ready = available > 0;
   const shown = ready ? goal : progress; // con premio listo la tarjeta se ve llena
   const left = goal - progress;
@@ -64,7 +68,7 @@ export default function LoyaltyCard({ card, name, coming = 0, className = "" }) 
 
       <div className="relative mt-5 grid grid-cols-5 justify-items-center gap-x-2 gap-y-2.5 sm:gap-x-3">
         {Array.from({ length: goal }, (_, i) => (
-          <Stamp key={i} n={i + 1} filled={i < shown} coming={i >= shown && i < shown + soon} last={i === goal - 1} fresh={i === shown - 1} />
+          <Stamp key={i} n={i + 1} filled={i < shown} coming={i >= shown && i < shown + soon} last={i === goal - 1} gift={!ready && i < welcome} fresh={i === shown - 1 && i >= welcome} />
         ))}
       </div>
 
@@ -73,6 +77,8 @@ export default function LoyaltyCard({ card, name, coming = 0, className = "" }) 
           ? available > 1
             ? `Tienes ${available} Lavadas Esenciales gratis. Se aplican en tus próximas visitas.`
             : "Completaste tu tarjeta. La aplicamos en tu próxima visita."
+          : welcome > 0 && stamps === 0
+            ? `El primer sello ya te lo pusimos nosotros. ${soon > 0 ? (soon === 1 ? "Tu reserva suma el siguiente" : `Tus reservas suman ${soon} más`) + " cuando te entreguemos el vehículo" : "Cada servicio que reserves por esta página suma otro"}. Con 10 sellos, tu siguiente Lavada Esencial es gratis.`
           : soon > 0
             ? `${soon === 1 ? "Tu reserva suma un sello" : `Tus reservas suman ${soon} sellos`} cuando te entreguemos el vehículo. Con 10, tu siguiente Lavada Esencial es gratis.`
           : progress === 0 && stamps === 0

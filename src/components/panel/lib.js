@@ -138,6 +138,6 @@ export const inviteWeb = (name, card) => {
     ? " Tu tarjeta de fidelidad está completa: tu próxima Lavada Esencial es gratis. Reserva cuando quieras por nuestra página y te la aplicamos."
     : card && (card.progress > 0 || card.pending > 0)
       ? ` Ya llevas ${card.progress} de ${card.goal} sellos en tu tarjeta: con ${card.goal}, tu siguiente Lavada Esencial es gratis. Cada reserva por la página suma un sello.`
-      : " Cuando reservas por nuestra página tienes recogida y entrega gratis y tu tarjeta de fidelidad: cada servicio suma un sello y con 10, tu siguiente Lavada Esencial es gratis.";
+      : " Cuando reservas por nuestra página tienes recogida y entrega gratis y tu tarjeta de fidelidad: arranca con el primer sello de regalo, cada servicio suma otro y con 10, tu siguiente Lavada Esencial es gratis.";
   return `${hi}${body}\n\nReserva aquí: ${SITE}`;
 };

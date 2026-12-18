@@ -7,13 +7,13 @@ const visit = (o = {}) => ({ id: ++n, client_phone: "3001234567", channel: "web"
 const many = (k, o) => Array.from({ length: k }, () => visit(o));
 
 describe("tarjeta de fidelidad", () => {
-  it("cliente nuevo: 0 de 10", () => {
-    expect(loyaltyCard([], iso)).toMatchObject({ stamps: 0, progress: 0, available: 0 });
+  it("cliente nuevo: arranca con el sello de regalo (1 de 10)", () => {
+    expect(loyaltyCard([], iso)).toMatchObject({ stamps: 0, welcome: 1, progress: 1, available: 0 });
   });
 
   it("solo suman servicios entregados", () => {
     const c = loyaltyCard([visit(), visit({ stage: "en_proceso" }), visit({ stage: "agendado" }), visit({ stage: "listo" })], iso);
-    expect(c).toMatchObject({ stamps: 1, progress: 1 });
+    expect(c).toMatchObject({ stamps: 1, progress: 2 });
   });
 
   it("solo suman las reservas hechas en la página web", () => {
@@ -33,29 +33,31 @@ describe("tarjeta de fidelidad", () => {
     expect(loyaltyCard([visit({ iso: "2026-12-16" }), visit({ iso: LOYALTY.start })], iso).stamps).toBe(1);
   });
 
-  it("con 10 sellos hay premio y la tarjeta se ve llena", () => {
-    const c = loyaltyCard(many(10), iso);
-    expect(c).toMatchObject({ stamps: 10, available: 1, progress: 0 });
+  it("con 9 servicios + el regalo hay premio", () => {
+    expect(loyaltyCard(many(8), iso)).toMatchObject({ available: 0, progress: 9 });
+    const c = loyaltyCard(many(9), iso);
+    expect(c).toMatchObject({ stamps: 9, available: 1, progress: 0, welcome: 0 });
   });
 
   it("al usar el premio la tarjeta arranca de nuevo y la visita gratis no suma sello", () => {
     const free = visit({ attribution: { loyalty: { redeemed: true } } });
-    const c = loyaltyCard([...many(10), free], iso);
-    expect(c).toMatchObject({ stamps: 10, available: 0, used: 1, progress: 0 });
+    const c = loyaltyCard([...many(9), free], iso);
+    expect(c).toMatchObject({ stamps: 9, available: 0, used: 1, progress: 0, welcome: 0 });
   });
 
   it("después del premio sigue sumando", () => {
     const free = visit({ attribution: { loyalty: { redeemed: true } } });
-    expect(loyaltyCard([...many(13), free], iso)).toMatchObject({ progress: 3, available: 0 });
+    expect(loyaltyCard([...many(12), free], iso)).toMatchObject({ progress: 3, available: 0 });
   });
 
   it("un premio cancelado vuelve a la tarjeta", () => {
     const free = visit({ status: "cancelada", attribution: { loyalty: { redeemed: true } } });
-    expect(loyaltyCard([...many(10), free], iso).available).toBe(1);
+    expect(loyaltyCard([...many(9), free], iso).available).toBe(1);
   });
 
-  it("20 sellos sin usar = 2 premios", () => {
-    expect(loyaltyCard(many(20), iso).available).toBe(2);
+  it("la segunda tarjeta ya no trae regalo: 19 servicios = 2 premios", () => {
+    expect(loyaltyCard(many(18), iso).available).toBe(1);
+    expect(loyaltyCard(many(19), iso).available).toBe(2);
   });
 
   it("agrupa por celular sin importar el formato", () => {
