@@ -236,13 +236,11 @@ export default function LandingV2() {
               </a>
             )}
           </div>
-          {/* Fotos reales del taller en Manizales: la Prado y la moto de clientes, recién entregadas */}
+          {/* Calle de Filandia, Quindío (Eje Cafetero): un carro y una moto en Colombia. Foto: Brandon Navarro Echeverri, Unsplash */}
           <figure className="relative order-1 overflow-hidden rounded-[22px] bg-[#1a1714] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
-            <img src="/hero-taller.webp" srcSet="/hero-taller-900.webp 900w, /hero-taller.webp 1050w" sizes="(min-width: 1024px) 50vw, 100vw"
-              alt="Toyota Land Cruiser Prado blanca recién lavada en el taller de Esteticar en Manizales" width="1050" height="788"
-              fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover object-[50%_40%] lg:aspect-[6/5]" />
-            <img src="/hero-moto-inset.webp" alt="Moto Royal Enfield Himalayan recién lavada en el mismo taller" width="640" height="481" decoding="async"
-              className="absolute bottom-3 right-3 aspect-[4/3] w-[42%] rounded-[14px] object-cover shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] ring-[3px] ring-[#F7F5F0] sm:bottom-4 sm:right-4 sm:w-[38%] sm:rounded-[16px]" />
+            <img src="/hero-filandia.webp" srcSet={srcSetOf("/hero-filandia.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
+              alt="Calle colorida de Filandia, Quindío, con una moto y un carro parqueados" width="1400" height="1050"
+              fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover object-[60%_100%] lg:aspect-[6/5]" />
           </figure>
         </section>
 
