@@ -5,6 +5,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
+import HowTo from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
@@ -243,6 +244,9 @@ export default function LandingV2() {
           </figure>
         </section>
 
+        {/* Así de fácil reservas: justo después de la portada */}
+        <HowTo />
+
         {/* Beneficios exclusivos de la web: grande y visible */}
         <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />
 
@@ -404,35 +408,6 @@ export default function LandingV2() {
                 ))}
               </dl>
             </div>
-          </div>
-        </section>
-
-        {/* Cómo funciona: línea de tiempo */}
-        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-          <div>
-            <H2>Así reservas</H2>
-            <p className="mt-3 text-[17px] text-[#5a534b]">Toma un minuto.</p>
-          </div>
-          <ol className="mt-10 grid gap-0 md:grid-cols-3 md:gap-8">
-            {[
-              ["Eliges", "Agrega lo que tu vehículo necesita."],
-              ["Agendas", "Día y hora. Separas con el 10 %."],
-              ["Recibes", "Lo sigues en vivo y pagas el resto al final."],
-            ].map(([t, d], i, all) => (
-              <li key={t} className="relative flex gap-5 pb-10 last:pb-0 md:block md:pb-0">
-                {i < all.length - 1 && (
-                  <span aria-hidden="true" className="absolute left-[22px] top-12 bottom-0 w-px bg-gradient-to-b from-[#D4A017]/60 to-[#141210]/10 md:left-14 md:right-[-2rem] md:top-[22px] md:bottom-auto md:h-px md:w-auto md:bg-gradient-to-r" />
-                )}
-                <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#141210] font-heading text-[16px] font-bold tabular-nums text-[#D4A017] shadow-[inset_0_0_0_1px_rgba(212,160,23,0.3)]">{i + 1}</span>
-                <div className="md:mt-6">
-                  <p className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[24px]">{t}</p>
-                  <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
           </div>
         </section>
 
