@@ -366,7 +366,10 @@ export default function LandingV2() {
                 <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos reales, sin filtros. Arrastra para ver el cambio.</p>
               </div>
               <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer"
-                className="text-[15px] font-semibold text-[#141210] underline underline-offset-4">
+                className={`inline-flex h-12 shrink-0 items-center gap-3 self-start whitespace-nowrap rounded-[16px] bg-white pl-2 pr-4 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 sm:self-auto ${press}`}>
+                <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-[10px] bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fdf497_5%,#fd5949_45%,#d6249f_60%,#285AEB_90%)]">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2"><rect x="3" y="3" width="18" height="18" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.4" cy="6.6" r="1.2" fill="#fff" stroke="none" /></svg>
+                </span>
                 Más trabajos en Instagram
               </a>
             </div>
