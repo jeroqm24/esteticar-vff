@@ -70,7 +70,12 @@ function Redes() {
             : <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[12px] font-semibold text-red-700">Desconectado</span>}
         </li>
       </ul>
-      {ig?.connected && until && <p className="mt-2 text-[12px] text-[#8a8278]">La conexión se renueva sola cada semana (vigente hasta el {until}).</p>}
+      {ig?.connected && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          {until && <p className="text-[12px] text-[#8a8278]">Se renueva sola cada semana (vigente hasta el {until}).</p>}
+          <a href={ig.reconnect_url || "/api/ig-auth"} className="text-[13px] font-semibold text-[#141210] underline underline-offset-4">¿No llegan los mensajes? Volver a conectar</a>
+        </div>
+      )}
       {ig && !ig.connected && (
         <div className="mt-3 rounded-2xl bg-[#FBF3DC] p-3.5 text-[13px] leading-relaxed text-[#6b4d00] ring-1 ring-[#D4A017]/35">
           <p className="font-semibold text-[#141210]">Instagram no está recibiendo mensajes</p>
