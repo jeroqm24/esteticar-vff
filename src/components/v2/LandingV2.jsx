@@ -223,7 +223,7 @@ export default function LandingV2() {
             <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px] text-[#6b635a]">
               <div role="group" aria-label="Ver trabajo en" className="inline-flex rounded-full bg-[#141210]/[0.06] p-1">
                 {[["car", "Carro"], ["moto", "Moto"]].map(([k, lbl]) => (
-                  <button key={k} type="button" onClick={() => setHeroShot(k)} aria-pressed={heroShot === k}
+                  <button key={k} type="button" onClick={() => { setHeroShot(k); if (cart.length === 0 && (k === "moto") !== (vehicle === "moto")) changeVehicle(k); }} aria-pressed={heroShot === k}
                     className={`h-9 min-w-[4.5rem] rounded-full px-4 text-[14px] font-semibold transition-colors ${heroShot === k ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(20,18,16,0.18)]" : "text-[#6b635a] hover:text-[#141210]"}`}>
                     {lbl}
                   </button>
