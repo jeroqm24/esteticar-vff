@@ -6,6 +6,8 @@ import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
 import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
 import { EXPLAIN } from "./explain";
+import { IconDefs, AppIcon, card } from "./appkit";
+import { Delivery } from "./HowTo";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -137,6 +139,7 @@ function ServiceView({ id }) {
 
   return (
     <div className="min-h-[100dvh] bg-white font-body text-[#2b2723] antialiased">
+      <IconDefs />
       {/* Encabezado mínimo: sin menú, un solo objetivo */}
       <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
@@ -169,7 +172,7 @@ function ServiceView({ id }) {
             </h1>
             <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || service.description}</p>
 
-            <div className="mt-6 rounded-[22px] bg-[#F7F5F0] p-5 ring-1 ring-[#141210]/[0.08] sm:p-6">
+            <div className={`mt-6 p-5 sm:p-6 ${card}`}>
               {!isMoto && service.truckSurcharge ? (
                 <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#F7F5F0] p-1">
                   {[[false, "Carro"], [true, `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
@@ -219,16 +222,17 @@ function ServiceView({ id }) {
                   </ul>
                 </div>
               </div>
-              <dl className="mt-9 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] bg-[#141210]/[0.09] ring-1 ring-[#141210]/[0.09] sm:grid-cols-4">
+              <dl className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  ["Tiempo", service.time.replace("-", " a ")],
-                  ex.dura ? ["Protección", ex.dura] : ["Garantía", "Escrita"],
-                  ["Recogida y entrega", "Gratis"],
-                  ["Separas con", "El 10 %"],
-                ].map(([k, v]) => (
-                  <div key={k} className="bg-white px-4 py-4 sm:px-5">
-                    <dt className="text-[13px] text-[#6b635a]">{k}</dt>
-                    <dd className="mt-1 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-[#141210]">{v}</dd>
+                  ["clock", "Tiempo", service.time.replace("-", " a ")],
+                  ex.dura ? ["shield", "Protección", ex.dura] : ["shield", "Garantía", "Escrita"],
+                  ["car", "Recogida y entrega", "Gratis"],
+                  ["wallet", "Separas con", "El 10 %"],
+                ].map(([icon, k, v]) => (
+                  <div key={k} className={`p-4 sm:p-5 ${card}`}>
+                    <AppIcon name={icon} size="sm" />
+                    <dt className="mt-3 text-[13px] text-[#6b635a]">{k}</dt>
+                    <dd className="mt-0.5 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-[#141210]">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -242,12 +246,12 @@ function ServiceView({ id }) {
             <H2>Así lo hacemos, paso a paso</H2>
             <ol className="mt-7 grid gap-4 sm:grid-cols-3">
               {steps.map((p, i) => (
-                <li key={p.label} className="overflow-hidden rounded-[20px] bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07]">
-                  <div className="relative aspect-[4/3] overflow-hidden">
+                <li key={p.label} className={`overflow-hidden p-2.5 ${card}`}>
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-[16px]">
                     <img src={p.src} alt={p.desc} loading="lazy" className="loaded h-full w-full object-cover" />
-                    <span className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#D4A017] font-heading text-[16px] font-extrabold text-[#141210]">{i + 1}</span>
+                    <span className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#141210] font-heading text-[14px] font-bold text-[#F7D35A] shadow-[0_6px_14px_-6px_rgba(20,14,6,0.6)]">{i + 1}</span>
                   </div>
-                  <div className="p-5">
+                  <div className="px-3 pb-3 pt-4">
                     <p className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{p.label}</p>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-[#5a534b]">{p.desc}</p>
                   </div>
@@ -260,10 +264,10 @@ function ServiceView({ id }) {
         {/* Qué incluye */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
           <H2>Qué incluye</H2>
-          <ul className="mt-7 grid border-t border-[#141210]/10 sm:grid-cols-2 sm:gap-x-12">
+          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
             {bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 border-b border-[#141210]/10 py-4 text-[16px] leading-snug text-[#2b2723]">
-                <I.check width="18" height="18" className="mt-0.5 shrink-0 text-[#9A7009]" />{b}
+              <li key={b} className={`flex items-center gap-3 p-4 text-[16px] leading-snug text-[#2b2723] ${card}`}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] text-[#8a650a] ring-1 ring-[#D4A017]/25"><I.check width="16" height="16" /></span>{b}
               </li>
             ))}
           </ul>
@@ -275,13 +279,15 @@ function ServiceView({ id }) {
         {/* Confianza */}
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <H2>Lo que te respaldamos</H2>
-          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
+          <ol className="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4">
             {[
-              ["Garantía escrita", "Respondemos hasta por $5.000.000 mientras tu vehículo está con nosotros."],
-              ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
-              ["Pagas al final", "Separas con el 10 % y el resto lo pagas al recibirlo."],
-            ].map(([t, d]) => (
-              <li key={t} className="border-t border-[#141210]/10 pt-5">
+              ["shield", "Garantía escrita", "Respondemos hasta por $5.000.000 mientras tu vehículo está con nosotros."],
+              ["live", "Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
+              ["wallet", "Pagas al final", "Separas con el 10 % y el resto lo pagas al recibirlo."],
+            ].map(([icon, t, d]) => (
+              <li key={t} className={`p-5 ${card}`}>
+                <AppIcon name={icon} />
+                <div className="h-4" />
                 <p className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
               </li>
@@ -294,15 +300,15 @@ function ServiceView({ id }) {
         </section>
 
         {/* Preguntas */}
-        <section className="border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-18">
+        <section className="bg-[#F7F5F0] py-14 lg:py-18">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <H2>Preguntas frecuentes</H2>
-            <div className="mt-7 divide-y divide-[#141210]/10 border-y border-[#141210]/10">
+            <div className="mt-7 grid gap-3">
               {FAQS(service).map(([q, a]) => (
-                <details key={q} className="group py-1">
+                <details key={q} className={`group px-5 ${card}`}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[#141210] [&::-webkit-details-marker]:hidden">
                     {q}
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141210]/[0.06] transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] text-[#141210] ring-1 ring-[#D4A017]/25 transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
                   </summary>
                   <p className="pb-5 pr-10 text-[15px] leading-relaxed text-[#5a534b]">{a}</p>
                 </details>
@@ -320,12 +326,12 @@ function ServiceView({ id }) {
           <ul className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {related.map((r) => (
               <li key={r.id}>
-                <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
-                  <div className="relative aspect-[4/3] overflow-hidden">
+                <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden p-2 ${card} hover:ring-[#141210]/20 ${press}`}>
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-[15px]">
                     <ServiceThumb s={r} w={500} labels className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" />
                     {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
                   </div>
-                  <div className="p-3.5 sm:p-4">
+                  <div className="px-2 pb-2 pt-3 sm:px-2.5">
                     <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#141210]">{r.name}</p>
                     <p className="mt-1 text-[14px] font-bold tabular-nums text-[#141210]">
                       {r.webPrice ? `Desde ${fmt(r.webPrice)}` : r.cotizacion ? "A cotizar" : fmt(r.price)}
@@ -336,20 +342,23 @@ function ServiceView({ id }) {
               </li>
             ))}
           </ul>
-          <Link to="/#precios" className={`mt-6 flex h-12 w-full items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/15 hover:ring-[#141210]/40 sm:hidden ${press}`}>
+          <Link to="/#precios" className={`mt-6 flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-18px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/10 hover:ring-[#141210]/30 sm:hidden ${press}`}>
             Ver todos los servicios <I.chevron />
           </Link>
         </section>
 
-        {/* Cierre */}
-        <section className="bg-[#141210] px-4 pb-16 pt-16 text-white sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <p className="text-[15px] font-semibold text-[#D4A017]">{service.name}</p>
-            <h2 className="mt-2 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[50px]">
-              Separa tu cupo hoy y recíbelo impecable.
-            </h2>
-            <div className="mt-6">{priceBlock(true)}</div>
-            <button onClick={reserve} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>Reservar ahora <I.arrow /></button>
+        {/* Cierre: tarjeta estilo app */}
+        <section className="px-4 pb-16 sm:px-6 lg:pb-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-6 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-12">
+            <div>
+              <p className="text-[15px] font-semibold text-[#8a650a]">{service.name}</p>
+              <h2 className="mt-2 max-w-3xl font-heading text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[46px]">
+                Separa tu cupo hoy y recíbelo impecable.
+              </h2>
+              <div className="mt-6 text-[#141210]">{priceBlock()}</div>
+              <button onClick={reserve} className={`mt-7 h-14 w-full px-8 text-[16px] sm:w-auto ${btnDark}`}>Reservar ahora <I.arrow /></button>
+            </div>
+            <div className="hidden aspect-[4/3] overflow-hidden rounded-[22px] shadow-[0_18px_40px_-26px_rgba(107,74,8,0.6)] lg:block"><Delivery p="s3" /></div>
           </div>
         </section>
       </main>

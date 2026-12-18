@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
+import { AppIcon, card } from "./appkit";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
@@ -174,37 +175,33 @@ export function H2({ children, className = "", light = false }) {
 
 // ─── Beneficios exclusivos de la web (grande, para que se note) ─────
 export const WEB_PERKS = [
-  ["Gratis", "Recogida y entrega", "En Manizales. Por otros medios cuesta $9.000."],
-  ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000."],
-  ["10 = 1", "Tarjeta de fidelidad", "10 servicios, 1 Lavada Esencial gratis."],
-  ["10 %", "Separas tu cupo", "El resto, al recibir tu vehículo."],
+  ["Gratis", "Recogida y entrega", "En Manizales. Por otros medios cuesta $9.000.", "car"],
+  ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000.", "tag"],
+  ["10 = 1", "Tarjeta de fidelidad", "10 servicios, 1 Lavada Esencial gratis.", "card"],
+  ["10 %", "Separas tu cupo", "El resto, al recibir tu vehículo.", "wallet"],
 ];
 
 export function WebPerks({ cta, onCta, id = "beneficios" }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-12 text-white lg:py-16">
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div>
-          <div>
-            <p className="text-[14px] font-semibold text-[#D4A017]">Solo reservando en esta página</p>
-            <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.035em] [text-wrap:balance] sm:text-[50px]">
-              Reservar aquí te sale mejor.
-            </h2>
-          </div>
-          <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-white/70">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
-        </div>
-        {/* Lista con valores, como una ficha de precios: sin tarjetas iguales */}
-        <dl className="mt-8 grid border-t border-white/12 sm:grid-cols-2">
-          {WEB_PERKS.map(([big, t, d]) => (
-            <div key={t} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-4 border-b border-white/12 py-5 sm:grid-cols-[7.5rem_1fr] sm:odd:pr-10 sm:even:border-l sm:even:pl-10">
-              <dt className="font-heading text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#D4A017] tabular-nums sm:text-[36px]">{big}</dt>
-              <dd>
-                <p className="text-[17px] font-semibold leading-snug">{t}</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-white/60 sm:text-[15px]">{d}</p>
-              </dd>
-            </div>
+    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-20 bg-[#F7F5F0] py-14 lg:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <p className="text-[14px] font-semibold text-[#8a650a]">Solo reservando en esta página</p>
+        <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[32px] font-extrabold leading-[1.04] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[46px]">
+          Reservar aquí te sale mejor.
+        </h2>
+        <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-[#5a534b]">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {WEB_PERKS.map(([big, t, d, icon]) => (
+            <li key={t} className={`flex items-center gap-4 p-4 sm:p-5 ${card}`}>
+              <AppIcon name={icon} />
+              <div className="min-w-0 flex-1">
+                <p className="font-heading text-[24px] font-extrabold leading-none tracking-[-0.03em] text-[#9A7009] tabular-nums sm:text-[28px]">{big}</p>
+                <p className="mt-2 text-[16px] font-semibold leading-snug text-[#141210] sm:text-[17px]">{t}</p>
+                <p className="mt-0.5 text-[14px] leading-relaxed text-[#5a534b]">{d}</p>
+              </div>
+            </li>
           ))}
-        </dl>
+        </ul>
         {cta && (
           <button onClick={onCta} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
         )}

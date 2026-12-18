@@ -110,8 +110,7 @@ const Calendar = () => {
   );
 };
 
-const Delivery = () => {
-  const p = "h3";
+export const Delivery = ({ p = "h3" }) => {
   return (
     <svg viewBox="0 0 240 180" className="h-full w-full" aria-hidden="true">
       <Defs p={p} />

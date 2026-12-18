@@ -5,8 +5,9 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import HowTo from "./HowTo";
+import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
+import { IconDefs, AppIcon, ICONS, card } from "./appkit";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -23,54 +24,12 @@ const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Mani
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
-// Validadores de la portada: íconos con volumen (degradado, brillo y sombra), mismo estilo de "Así de fácil reservas"
-const PerkDefs = () => (
-  <svg width="0" height="0" className="absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="pk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F7D35A" /><stop offset=".55" stopColor="#D4A017" /><stop offset="1" stopColor="#B58508" /></linearGradient>
-      <linearGradient id="pk-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4a433b" /><stop offset=".5" stopColor="#1f1b17" /><stop offset="1" stopColor="#141210" /></linearGradient>
-      <linearGradient id="pk-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".6" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-    </defs>
-  </svg>
-);
-const BADGE_ICONS = {
-  key: <>
-    <path d="M3 22.5v-4.2q0-2.2 2.2-2.8l3.4-1 3.6-3.6q1.1-1.1 2.7-1.1h6.6q1.6 0 2.7 1.1l3.6 3.6q2.2.6 2.2 2.8v4.2q0 1.5-1.5 1.5H4.5Q3 24 3 22.5Z" fill="url(#pk-ink)" />
-    <path d="M11.8 15l2.5-2.5q.6-.6 1.5-.6h2v3.1Zm8-3.1h2.1q.9 0 1.5.6l2.5 2.5h-6.1Z" fill="#E8EEF2" />
-    <path d="M6 17.6q10-1.4 20-.6" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="1.2" strokeLinecap="round" />
-    <rect x="25.6" y="17.2" width="2.6" height="1.7" rx=".6" fill="#F7D35A" />
-    <circle cx="9.5" cy="24" r="3.3" fill="#0c0a09" /><circle cx="9.5" cy="24" r="1.4" fill="#cfc8bc" />
-    <circle cx="22.5" cy="24" r="3.3" fill="#0c0a09" /><circle cx="22.5" cy="24" r="1.4" fill="#cfc8bc" />
-    <path d="M16 9.6s-3.6-3.1-3.6-5.9a3.6 3.6 0 0 1 7.2 0c0 2.8-3.6 5.9-3.6 5.9Z" fill="url(#pk-gold)" />
-    <circle cx="16" cy="3.7" r="1.4" fill="#fff" />
-  </>,
-  shield: <>
-    <path d="M16 2.5 27 6.8v7.8c0 7-4.7 11.9-11 14.2C9.7 26.5 5 21.6 5 14.6V6.8Z" fill="url(#pk-gold)" />
-    <path d="M16 2.5 27 6.8v4.4C22 9.6 10 9.6 5 11.2V6.8Z" fill="url(#pk-shine)" opacity=".7" />
-    <path d="m11.2 15.6 3.4 3.4 6.4-6.7" fill="none" stroke="#141210" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-  </>,
-  live: <>
-    <rect x="8.5" y="2.5" width="15" height="27" rx="4" fill="url(#pk-ink)" />
-    <rect x="10.5" y="6" width="11" height="19" rx="2" fill="#fff" />
-    <path d="M12.6 21.5c2-1 2.2-4.6 4.6-5.2 1.6-.4 2.2-1.6 2.4-3" fill="none" stroke="#D9C79E" strokeWidth="1.3" strokeDasharray="1.6 1.6" strokeLinecap="round" />
-    <circle cx="19.6" cy="11.6" r="3.2" fill="#14804a" opacity=".2" /><circle cx="19.6" cy="11.6" r="1.7" fill="#14804a" />
-    <circle cx="12.8" cy="21.6" r="1.6" fill="url(#pk-gold)" />
-    <rect x="9" y="3" width="14" height="8" rx="3.5" fill="url(#pk-shine)" opacity=".25" />
-  </>,
-};
+// Validadores de la portada: íconos con volumen (appkit.jsx)
 const HERO_PERKS = [
-  ["key", "Recogida gratis", "y entrega en Manizales"],
+  ["car", "Recogida gratis", "y entrega en Manizales"],
   ["shield", "Garantía escrita", "hasta $5.000.000"],
   ["live", "Míralo en vivo", "desde tu celular"],
 ];
-function Badge({ icon }) {
-  return (
-    <span className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[18px] bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] shadow-[inset_0_1px_0_#fff,0_10px_22px_-12px_rgba(107,74,8,0.55)] ring-1 ring-[#D4A017]/25">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
-    </span>
-  );
-}
-
 const ANNOUNCEMENTS = [
   "Beneficios exclusivos reservando por esta página",
   "Reservando aquí: recogida y entrega gratis en Manizales",
@@ -238,11 +197,11 @@ export default function LandingV2() {
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
-            <PerkDefs />
+            <IconDefs />
             <ul className="mt-8 grid max-w-[36rem] grid-cols-3 divide-x divide-[#141210]/[0.07] rounded-[24px] bg-white py-5 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]">
               {HERO_PERKS.map(([icon, title, detail]) => (
                 <li key={title} className="flex flex-col items-center gap-3 px-1.5 text-center sm:px-3">
-                  <Badge icon={icon} />
+                  <AppIcon name={icon} />
                   <p className="text-[12.5px] leading-snug text-[#6b635a] sm:text-[14px]">
                     <strong className="block text-[13px] font-semibold text-[#141210] sm:text-[15px]">{title}</strong>{detail}
                   </p>
@@ -280,37 +239,37 @@ export default function LandingV2() {
         {/* Beneficios exclusivos de la web: grande y visible */}
         <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />
 
-        {/* Promoción cerámico */}
+        {/* Promoción cerámico: banner de promo estilo app */}
         <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:pt-20">
-          <div className="grid grid-cols-1 overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
-            <div className="relative min-h-[280px] lg:min-h-[460px]">
+          <div className="grid grid-cols-1 items-center gap-2 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-3 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:p-4">
+            <div className="relative min-h-[250px] overflow-hidden rounded-[22px] lg:min-h-[440px]">
               <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
                 className="loaded absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#141210]/30 lg:to-[#141210]" />
-              <span className="absolute left-4 top-4 rounded-[4px] bg-[#D4A017] px-2.5 py-1.5 text-[13px] font-bold text-[#141210]">−50 % solo en la web</span>
+              <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-[12px] bg-white py-1.5 pl-1.5 pr-3 text-[13px] font-bold text-[#141210] shadow-[0_10px_24px_-10px_rgba(20,14,6,0.5)]">
+                <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8]"><svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">{ICONS.tag}</svg></span>
+                −50 % solo en la web
+              </span>
             </div>
-            <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:py-14 lg:pl-4 lg:pr-14">
-              <H2 light>Recubrimiento cerámico a mitad de precio</H2>
-              <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75 [text-wrap:pretty]">
+            <div className="px-3 pb-5 pt-5 lg:py-8 lg:pl-0 lg:pr-10">
+              <H2>Recubrimiento cerámico a mitad de precio</H2>
+              <p className="mt-3 max-w-md text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
                 Hasta 5 años de protección y brillo de concesionario.
               </p>
-              <div className="mt-8">
-                <p className="text-[15px] text-white/60">
-                  Antes desde <span className="tabular-nums line-through decoration-[#D4A017]/80">{fmt(CERAMIC_PROMO.before)}</span>
+              <div className={`mt-6 p-5 ${card}`}>
+                <p className="text-[15px] text-[#6b635a]">
+                  Antes desde <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(CERAMIC_PROMO.before)}</span>
                 </p>
-                <p className="mt-1 font-heading text-[38px] font-extrabold leading-none tracking-[-0.03em] tabular-nums min-[380px]:text-[44px] sm:text-[52px]">
-                  <span className="mr-2 align-middle text-[17px] font-semibold tracking-normal text-white/70">Desde</span>{fmt(CERAMIC_PROMO.now)}
+                <p className="mt-1 font-heading text-[32px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums min-[400px]:text-[40px] sm:text-[48px]">
+                  <span className="mr-2 align-middle text-[16px] font-semibold tracking-normal text-[#6b635a]">Desde</span>{fmt(CERAMIC_PROMO.now)}
                 </p>
-                <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/55">
-                  El valor final depende del vehículo. Solo reservando en la web.
-                </p>
+                <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">El valor final depende del vehículo. Solo reservando en la web.</p>
               </div>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:self-start">
-                <button onClick={quoteCeramic} className={`h-14 w-full px-5 text-[15px] sm:w-auto sm:px-7 sm:text-[16px] ${btnGold}`}>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <button onClick={quoteCeramic} className={`h-14 w-full px-5 text-[15px] sm:w-auto sm:px-7 sm:text-[16px] ${btnDark}`}>
                   Reservar con descuento <I.arrow />
                 </button>
                 <Link to={vehicle === "moto" ? "/servicios/recubrimiento-ceramico-moto" : "/servicios/recubrimiento-ceramico"}
-                  className={`inline-flex h-14 items-center justify-center gap-1.5 rounded-full px-6 text-[16px] font-semibold text-white ring-1 ring-white/25 hover:ring-white/60 ${press}`}>
+                  className={`inline-flex h-14 items-center justify-center gap-1.5 rounded-full bg-white px-6 text-[16px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>
                   Ver detalles <I.chevron />
                 </Link>
               </div>
@@ -321,7 +280,7 @@ export default function LandingV2() {
         {/* Lo más pedido: composición asimétrica */}
         <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
           {/* Catálogo completo */}          <div>
-            <div className="flex flex-col gap-5 border-b border-[#141210]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <H2>Servicios y precios</H2>
                 <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Camioneta: +$10.000.</p>
@@ -335,14 +294,14 @@ export default function LandingV2() {
                 ))}
               </div>
             </div>
-            <ul className="divide-y divide-[#141210]/[0.08]">
+            <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
               {(showAll ? catalog : catalog.slice(0, 5)).map((s) => {
                 const added = inCart(s.id);
                 const ceramic = isCeramic(s);
                 return (
-                  <li key={s.id} className="flex items-center gap-3 py-5 sm:gap-4">
+                  <li key={s.id} className={`flex items-center gap-3 p-3 sm:gap-4 sm:p-4 ${card}`}>
                     <Link to={`/servicios/${s.id}`} onClick={rememberSpot} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
-                      <ServiceThumb s={s} w={200} className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] sm:h-20 sm:w-20" />
+                      <ServiceThumb s={s} w={200} className="h-16 w-16 shrink-0 overflow-hidden rounded-[14px] min-[400px]:h-[76px] min-[400px]:w-[76px] sm:h-24 sm:w-24 sm:rounded-[16px]" />
                       <div className="min-w-0 flex-1">
                         {(POPULAR.includes(s.id) || ceramic) && (
                           <div className="mb-1 flex flex-wrap gap-1.5">
@@ -361,7 +320,7 @@ export default function LandingV2() {
                       {ceramic ? (
                         <p className="text-right leading-tight">
                           <span className="block text-[12px] text-[#857d73] line-through tabular-nums">{fmt(CERAMIC_PROMO.before)}</span>
-                          <span className="text-[16px] font-bold tabular-nums text-[#141210]">Desde {fmt(CERAMIC_PROMO.now)}</span>
+                          <span className="block text-[12px] text-[#6b635a] sm:inline sm:text-[16px] sm:font-bold sm:text-[#141210]">Desde </span><span className="text-[16px] font-bold tabular-nums text-[#141210]">{fmt(CERAMIC_PROMO.now)}</span>
                         </p>
                       ) : (
                         <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
@@ -370,7 +329,7 @@ export default function LandingV2() {
                         aria-label={added ? `Quitar ${s.name}` : s.cotizacion ? `Cotizar ${s.name}` : `Agregar ${s.name}`}
                         className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold ${press} ${added
                           ? "bg-[#141210] text-white"
-                          : "text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50"}`}>
+                          : "bg-[#F7F5F0] text-[#141210] ring-1 ring-[#141210]/10 hover:ring-[#141210]/30"}`}>
                         {added ? <><I.check /> Agregado</> : s.cotizacion ? "Cotizar" : <><I.plus /> Agregar</>}
                       </button>
                     </div>
@@ -380,7 +339,7 @@ export default function LandingV2() {
             </ul>
             {catalog.length > 5 && (
               <button onClick={() => setShowAll((v) => !v)}
-                className={`mt-2 h-12 w-full rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/15 hover:ring-[#141210]/40 ${press}`}>
+                className={`mt-4 h-12 w-full rounded-full bg-white text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-18px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/10 hover:ring-[#141210]/30 ${press}`}>
                 {showAll ? "Ver menos" : `Ver los ${catalog.length} servicios`}
               </button>
             )}
@@ -408,10 +367,10 @@ export default function LandingV2() {
                 ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", ""],
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
               ].map(([b, a, car, service]) => (
-                <figure key={car}>
+                <figure key={car} className={`p-2.5 ${card}`}>
                   <BeforeAfter before={b} after={a} alt={car} sizes="(min-width: 768px) 50vw, 100vw"
-                    className="aspect-[4/3] rounded-[16px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)]" />
-                  <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-[14px] sm:text-[15px]">
+                    className="aspect-[4/3] rounded-[16px]" />
+                  <figcaption className="flex items-baseline justify-between gap-4 px-2 pb-1.5 pt-3 text-[14px] sm:text-[15px]">
                     <strong className="font-heading text-[16px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
                     {service && <span className="text-right text-[#6b635a]">{service}</span>}
                   </figcaption>
@@ -421,32 +380,45 @@ export default function LandingV2() {
           </div>
         </section>
 
-        {/* Garantía sobre foto real del taller */}
-        <section id="garantia" className="relative scroll-mt-20 overflow-hidden text-white">
-          <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1800&q=70&auto=format&fit=crop" alt="" aria-hidden="true" loading="lazy" className="loaded absolute inset-0 h-full w-full -scale-x-100 object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#141210]/90 via-[#141210]/75 to-[#141210]/40" />
-          <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-            <div className="max-w-2xl">
-              <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
-              <dl className="mt-10 divide-y divide-white/15 border-y border-white/15">
+        {/* Garantía: tarjetas con íconos y foto con tarjeta flotante */}
+        <section id="garantia" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
+            <div>
+              <p className="text-[14px] font-semibold text-[#8a650a]">Garantía escrita</p>
+              <H2 className="mt-3">Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
+              <ul className="mt-8 grid gap-3">
                 {[
-                  ["Por escrito", "Todo el tiempo que tu vehículo esté con nosotros."],
-                  ["Desde tu celular", "Ves en qué va y a qué hora te lo entregamos."],
-                  ["Químicos profesionales", "Importados de EE. UU., seguros para tu pintura."],
-                ].map(([t, d]) => (
-                  <div key={t} className="grid gap-1 py-5 sm:grid-cols-[13rem_1fr] sm:gap-6">
-                    <dt className="text-[17px] font-semibold">{t}</dt>
-                    <dd className="text-[15px] leading-relaxed text-white/70">{d}</dd>
-                  </div>
+                  ["doc", "Por escrito", "Todo el tiempo que tu vehículo esté con nosotros."],
+                  ["live", "Desde tu celular", "Ves en qué va y a qué hora te lo entregamos."],
+                  ["spray", "Químicos profesionales", "Importados de EE. UU., seguros para tu pintura."],
+                ].map(([icon, t, d]) => (
+                  <li key={t} className={`flex items-center gap-4 p-4 ${card}`}>
+                    <AppIcon name={icon} size="sm" />
+                    <div className="min-w-0">
+                      <p className="text-[16px] font-semibold text-[#141210] sm:text-[17px]">{t}</p>
+                      <p className="mt-0.5 text-[14px] leading-relaxed text-[#5a534b] sm:text-[15px]">{d}</p>
+                    </div>
+                  </li>
                 ))}
-              </dl>
+              </ul>
             </div>
+            <figure className="relative overflow-hidden rounded-[24px] shadow-[0_30px_60px_-34px_rgba(20,14,6,0.6)]">
+              <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1200&q=70&auto=format&fit=crop" alt="Pulido de un carro con máquina rotativa" loading="lazy" decoding="async"
+                className="loaded aspect-[4/3] w-full -scale-x-100 object-cover lg:aspect-[5/6]" />
+              <figcaption className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white/95 p-3 shadow-[0_12px_30px_-12px_rgba(20,14,6,0.45)] backdrop-blur sm:inset-x-auto sm:left-4 sm:bottom-4">
+                <AppIcon name="shield" size="sm" />
+                <div className="pr-2">
+                  <p className="font-heading text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210] tabular-nums">$5.000.000</p>
+                  <p className="text-[13px] text-[#5a534b]">de respaldo, por escrito</p>
+                </div>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
         {/* Reseñas: al perfil real */}
-        <section className="border-y border-[#141210]/[0.08] bg-[#F7F5F0]">
-          <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <section className="bg-[#F7F5F0] px-4 py-10 sm:px-6 lg:py-14">
+          <div className={`mx-auto flex max-w-7xl flex-col items-start gap-6 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 ${card}`}>
             <div className="flex items-start gap-4 sm:items-center sm:gap-5">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_0_0_1px_rgba(20,18,16,0.08),0_10px_24px_-14px_rgba(20,18,16,0.45)]">
                 <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -471,12 +443,12 @@ export default function LandingV2() {
         {/* Preguntas frecuentes: todo visible, dos columnas */}
         <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
           <H2>Preguntas frecuentes</H2>
-          <div className="mt-8 max-w-3xl divide-y divide-[#141210]/10 border-y border-[#141210]/10">
+          <div className="mt-8 grid max-w-3xl gap-3">
             {FAQS.map(([q, a]) => (
-              <details key={q} className="group py-1">
+              <details key={q} className={`group px-5 ${card}`}>
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[#141210] [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141210]/[0.06] transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] text-[#141210] ring-1 ring-[#D4A017]/25 transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
                 </summary>
                 <p className="pb-5 pr-10 text-[15px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">{a}</p>
               </details>
@@ -491,20 +463,26 @@ export default function LandingV2() {
               <p className="text-[14px] font-semibold text-[#8a650a]">Te esperamos</p>
               <H2 className="mt-3"><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
               <p className="mt-3 text-[16px] text-[#5a534b]">Cerca al Hospital Universitario de Caldas. O no vengas: pasamos por tu vehículo gratis.</p>
-              <dl className="mt-8 space-y-5 text-[16px]">
-                <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
-                <div><dt className="font-semibold text-[#141210]">Formas de pago</dt>
-                  <dd className="mt-3"><PaymentLogos /></dd>
+              <dl className="mt-8 grid gap-3 text-[16px]">
+                <div className={`flex items-start gap-4 p-4 ${card}`}>
+                  <AppIcon name="clock" size="sm" />
+                  <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[15px] text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
+                </div>
+                <div className={`flex items-start gap-4 p-4 ${card}`}>
+                  <AppIcon name="wallet" size="sm" />
+                  <div className="min-w-0 flex-1"><dt className="font-semibold text-[#141210]">Formas de pago</dt>
+                    <dd className="mt-3"><PaymentLogos /></dd>
+                  </div>
                 </div>
               </dl>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>Abrir en Waze <I.arrow /></a>
                 <a href={MAPS_URL} target="_blank" rel="noopener noreferrer"
-                  className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Google Maps</a>
+                  className={`inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>Google Maps</a>
               </div>
             </div>
             {/* Mapa de Google a tamaño normal (recortarlo fallaba en algunos celulares) y con tarjeta propia */}
-            <div className="relative h-[380px] overflow-hidden rounded-[22px] ring-1 ring-[#141210]/10 lg:h-auto lg:min-h-[460px]">
+            <div className="relative h-[380px] overflow-hidden rounded-[24px] ring-1 ring-[#141210]/10 shadow-[0_24px_50px_-30px_rgba(20,14,6,0.5)] lg:h-auto lg:min-h-[460px]">
               <iframe title="Mapa de Esteticar en Manizales" width="100%" height="100%" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
                 className="absolute inset-0 h-full w-full border-0" />
@@ -519,18 +497,17 @@ export default function LandingV2() {
           </div>
         </section>
 
-        {/* Cierre */}
-        <section className="bg-[#141210] px-4 pb-16 pt-20 text-white sm:px-6">
-          <div className="mx-auto max-w-7xl">
-            <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[54px]">
-              Agenda hoy y recíbelo impecable.
-            </h2>
-            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/70">
-              Vamos por él gratis y separas con el 10 %.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Reservar ahora <I.arrow /></a>
+        {/* Cierre: tarjeta estilo app con el dibujo de "vamos por él" */}
+        <section className="px-4 py-14 sm:px-6 lg:py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-6 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-6 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-12">
+            <div>
+              <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[50px]">
+                Agenda hoy y recíbelo impecable.
+              </h2>
+              <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#5a534b]">Vamos por él gratis y separas con el 10&nbsp;%.</p>
+              <a href="#precios" className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnDark}`}>Reservar ahora <I.arrow /></a>
             </div>
+            <div className="aspect-[4/3] overflow-hidden rounded-[22px] shadow-[0_18px_40px_-26px_rgba(107,74,8,0.6)]"><Delivery p="c3" /></div>
           </div>
         </section>
       </main>
