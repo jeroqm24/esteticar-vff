@@ -49,10 +49,10 @@ const ANNOUNCEMENTS = [
 ];
 
 const FAQS = [
-  ["¿Cómo separo mi cupo?", "Eliges el servicio, el día y la hora, y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
-  ["¿Cómo funciona la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello cuando te entregamos el vehículo. Con 10 sellos, tu siguiente Lavada Esencial es gratis. La ves al reservar y en tu enlace de seguimiento, sin registrarte."],
-  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Descontaminamos, corregimos y sellamos la pintura, y te entregamos el vehículo el mismo día."],
-  ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."],
+  ["¿Cómo separo mi cupo?", "Eliges servicio, día y hora, y transfieres el 10 % por Nequi o Bre-B. Subes el comprobante y listo. El resto lo pagas al recibir tu vehículo."],
+  ["¿Cómo funciona la tarjeta de fidelidad?", "Cada servicio que reservas aquí suma un sello. Con 10, tu siguiente Lavada Esencial es gratis. Sin registrarte."],
+  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Te lo entregamos el mismo día."],
+  ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses, según el uso."],
 ];
 
 // ─── Página ───────────────────────────────────────────────────────
@@ -201,13 +201,12 @@ export default function LandingV2() {
         {/* Hero */}
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-24 lg:pt-14">
           <div className="order-2 lg:order-1">
-            <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
+            <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales</p>
             <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
               Tu vehículo, como el día que lo estrenaste.
             </h1>
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
-              Lavado, corrección de pintura, cerámico e interiores con precios publicados.
-              Reservas en 1 minuto y nosotros vamos por tu vehículo.
+              Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
             <ul className="mt-8 grid max-w-[38rem] grid-cols-3 gap-4 sm:gap-6">
               {HERO_PERKS.map(([icon, title, detail]) => (
@@ -223,10 +222,10 @@ export default function LandingV2() {
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
                 Reservar ahora <I.arrow />
               </a>
-              <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
+              <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con el 10 %.</p>
             </div>
             {nextSlot && (
-              <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo disponible: {nextSlot}</p>
+              <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>
             )}
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
               <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
@@ -259,8 +258,7 @@ export default function LandingV2() {
             <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:py-14 lg:pl-4 lg:pr-14">
               <H2 light>Recubrimiento cerámico a mitad de precio</H2>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/75 [text-wrap:pretty]">
-                Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.
-                El descuento aplica reservando desde esta página.
+                Hasta 5 años de protección y brillo de concesionario.
               </p>
               <div className="mt-8">
                 <p className="text-[15px] text-white/60">
@@ -270,7 +268,7 @@ export default function LandingV2() {
                   <span className="mr-2 align-middle text-[17px] font-semibold tracking-normal text-white/70">Desde</span>{fmt(CERAMIC_PROMO.now)}
                 </p>
                 <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/55">
-                  El valor final depende del tipo y tamaño del vehículo; te lo confirmamos al revisar tu vehículo. Descuento válido solo para reservas hechas desde la página web.
+                  El valor final depende del vehículo. Solo reservando en la web.
                 </p>
               </div>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:self-start">
@@ -292,7 +290,7 @@ export default function LandingV2() {
             <div className="flex flex-col gap-5 border-b border-[#141210]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <H2>Servicios y precios</H2>
-                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios y agenda en un solo paso. En camioneta, +$10.000 en lavados y tratamientos.</p>
+                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Camioneta: +$10.000.</p>
               </div>
               <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-[#E6E1D7] p-1">
                 {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
@@ -319,7 +317,7 @@ export default function LandingV2() {
                           </div>
                         )}
                         <p className="text-[16px] font-semibold leading-snug text-[#141210] group-hover:underline group-hover:decoration-[#D4A017] group-hover:underline-offset-4">{s.name}</p>
-                        <p className="mt-1 line-clamp-2 max-w-2xl text-[14px] leading-relaxed text-[#5a534b]">{s.description}</p>
+                        <p className="mt-1 line-clamp-1 max-w-2xl text-[14px] leading-relaxed text-[#5a534b] sm:line-clamp-2">{s.description}</p>
                         <p className="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-[#8a650a]">
                           <span className="font-normal text-[#857d73]">{s.time} ·</span> Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" />
                         </p>
@@ -361,7 +359,7 @@ export default function LandingV2() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <H2>Mismo taller. Otro vehículo.</H2>
-                <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos de nuestro taller en Manizales, sin filtros. Arrastra cada una para ver el cambio.</p>
+                <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos reales, sin filtros. Arrastra para ver el cambio.</p>
               </div>
               <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer"
                 className="text-[15px] font-semibold text-[#141210] underline underline-offset-4">
@@ -395,9 +393,9 @@ export default function LandingV2() {
               <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
               <dl className="mt-10 divide-y divide-white/15 border-y border-white/15">
                 {[
-                  ["Por escrito", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
-                  ["Desde tu celular", "Ves en qué va tu vehículo y a qué hora te lo entregamos."],
-                  ["Químicos profesionales", "Importados de Estados Unidos, seguros para tu pintura."],
+                  ["Por escrito", "Todo el tiempo que tu vehículo esté con nosotros."],
+                  ["Desde tu celular", "Ves en qué va y a qué hora te lo entregamos."],
+                  ["Químicos profesionales", "Importados de EE. UU., seguros para tu pintura."],
                 ].map(([t, d]) => (
                   <div key={t} className="grid gap-1 py-5 sm:grid-cols-[13rem_1fr] sm:gap-6">
                     <dt className="text-[17px] font-semibold">{t}</dt>
@@ -413,13 +411,13 @@ export default function LandingV2() {
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <H2>Así reservas</H2>
-            <p className="text-[15px] text-[#6b635a]">Toma un minuto. Sin llamadas ni filas.</p>
+            <p className="text-[15px] text-[#6b635a]">Toma un minuto.</p>
           </div>
           <ol className="mt-12 grid gap-0 md:grid-cols-3 md:gap-8">
             {[
-              ["Eliges", "Mira precios y agrega lo que tu vehículo necesita."],
-              ["Agendas", "Escoges día y hora y separas con solo el 10 %. Lo traes tú o lo recogemos gratis en tu casa u oficina."],
-              ["Recibes", "Sigues tu vehículo desde el celular, te avisamos cuando esté listo y pagas el resto como prefieras."],
+              ["Eliges", "Agrega lo que tu vehículo necesita."],
+              ["Agendas", "Día y hora. Separas con el 10 %."],
+              ["Recibes", "Lo sigues en vivo y pagas el resto al final."],
             ].map(([t, d], i, all) => (
               <li key={t} className="relative flex gap-5 pb-10 last:pb-0 md:block md:pb-0">
                 {i < all.length - 1 && (
@@ -435,7 +433,6 @@ export default function LandingV2() {
           </ol>
           <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-center">
             <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
-            <p className="text-[14px] text-[#6b635a] sm:ml-2">Recogida gratis y garantía escrita en todos los servicios.</p>
           </div>
         </section>
 
@@ -453,7 +450,7 @@ export default function LandingV2() {
                     ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
                     : "¿Todavía lo estás pensando?"}
                 </p>
-                {!(GOOGLE_RATING && GOOGLE_REVIEW_COUNT) && <p className="mt-1 text-[15px] text-[#6b635a]">Lee lo que dicen de nosotros quienes ya nos trajeron su vehículo.</p>}
+                {!(GOOGLE_RATING && GOOGLE_REVIEW_COUNT) && <p className="mt-1 text-[15px] text-[#6b635a]">Mira qué dicen nuestros clientes.</p>}
               </div>
             </div>
             <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
@@ -521,7 +518,7 @@ export default function LandingV2() {
               Agenda hoy y recíbelo impecable.
             </h2>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/70">
-              Recogida y entrega gratis, separas con el 10 % y sigues tu vehículo desde el celular. Solo reservando aquí.
+              Vamos por él gratis y separas con el 10 %.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <a href="#precios" className={`h-14 px-8 text-[16px] ${btnGold}`}>Reservar ahora <I.arrow /></a>

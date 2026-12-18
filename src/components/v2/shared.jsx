@@ -174,10 +174,10 @@ export function H2({ children, className = "", light = false }) {
 
 // ─── Beneficios exclusivos de la web (grande, para que se note) ─────
 export const WEB_PERKS = [
-  ["Gratis", "Recogida y entrega", "Vamos por tu vehículo y te lo devolvemos en Manizales. Por otros medios cuesta $9.000."],
-  ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000 (antes desde $2.800.000)."],
-  ["10 = 1", "Tarjeta de fidelidad", "Con 10 servicios reservados aquí, tu siguiente Lavada Esencial es gratis."],
-  ["10 %", "Separas tu cupo", "Eliges día y hora con cupos reales y pagas el resto al recibir tu vehículo."],
+  ["Gratis", "Recogida y entrega", "En Manizales. Por otros medios cuesta $9.000."],
+  ["−50 %", "Recubrimiento cerámico", "Desde $1.400.000."],
+  ["10 = 1", "Tarjeta de fidelidad", "10 servicios, 1 Lavada Esencial gratis."],
+  ["10 %", "Separas tu cupo", "El resto, al recibir tu vehículo."],
 ];
 
 export function WebPerks({ cta, onCta, id = "beneficios" }) {
@@ -191,7 +191,7 @@ export function WebPerks({ cta, onCta, id = "beneficios" }) {
               Reservar aquí te sale mejor.
             </h2>
           </div>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70 lg:mt-0 lg:pb-2">Mismo taller, mismo equipo y misma garantía. Pero si reservas por la web, esto va por nuestra cuenta.</p>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70 lg:mt-0 lg:pb-2">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
         </div>
         {/* Lista con valores, como una ficha de precios: sin tarjetas iguales */}
         <dl className="mt-10 grid border-t border-white/12 sm:grid-cols-2">
