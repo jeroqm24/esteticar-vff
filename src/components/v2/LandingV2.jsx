@@ -86,6 +86,12 @@ export default function LandingV2() {
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
+  const [heroShot, setHeroShot] = useState("car");
+  const HERO_SHOTS = {
+    car: { before: "/antes-2.webp", after: "/despues-2.webp", alt: "Toyota Land Cruiser Prado", note: "Toyota Land Cruiser Prado" },
+    moto: { before: "/motos/sucia.webp", after: "/motos/limpia.webp", alt: "Motocicleta", note: "Motocicleta · Porcelanizado" },
+  };
+  const shot = HERO_SHOTS[heroShot];
   const fromPrice = Math.min(...catalog.filter((s) => !s.cotizacion && s.price > 0).map(priceFor));
   const total = cart.reduce((sum, s) => sum + s.price, 0);
   const inCart = (id) => cart.some((s) => s.id === id);
@@ -176,7 +182,7 @@ export default function LandingV2() {
           <div className="order-2 lg:order-1">
             <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
             <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
-              Tu carro, como el día que lo estrenaste.
+              Tu vehículo, como el día que lo estrenaste.
             </h1>
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, corrección de pintura, cerámico e interiores con precios publicados.
@@ -212,11 +218,18 @@ export default function LandingV2() {
             )}
           </div>
           <figure className="order-1 lg:order-2">
-            <BeforeAfter before="/antes-2.webp" after="/despues-2.webp" alt="Toyota Land Cruiser Prado" eager hint
+            <BeforeAfter key={heroShot} before={shot.before} after={shot.after} alt={shot.alt} eager hint
               className="aspect-[4/3] w-full rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)] lg:aspect-[6/5]" />
-            <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-[14px] text-[#6b635a]">
-              <span><strong className="font-semibold text-[#141210]">Toyota Land Cruiser Prado</strong></span>
-              <span>Foto real de nuestro taller</span>
+            <figcaption className="mt-3 flex items-center justify-between gap-4 text-[14px] text-[#6b635a]">
+              <div role="group" aria-label="Ver trabajo en" className="inline-flex rounded-full bg-[#141210]/[0.06] p-1">
+                {[["car", "Carro"], ["moto", "Moto"]].map(([k, lbl]) => (
+                  <button key={k} type="button" onClick={() => setHeroShot(k)} aria-pressed={heroShot === k}
+                    className={`h-9 min-w-[4.5rem] rounded-full px-4 text-[14px] font-semibold transition-colors ${heroShot === k ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(20,18,16,0.18)]" : "text-[#6b635a] hover:text-[#141210]"}`}>
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <span className="text-right leading-snug"><strong className="block font-semibold text-[#141210]">{shot.note}</strong>Foto real de nuestro taller</span>
             </figcaption>
           </figure>
         </section>
@@ -505,10 +518,13 @@ export default function LandingV2() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {nextSlot && cart.length === 0 && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>}
         <div className="flex gap-2">
-          <button onClick={openBooking} className={`h-[52px] flex-1 text-[16px] ${btnDark}`}>
-            {cart.length > 0
-              ? <span className="tabular-nums">Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</span>
-              : <span className="tabular-nums">Reservar · desde {fmt(fromPrice)}</span>}
+          <button onClick={openBooking} className={`h-[58px] flex-1 flex-col !gap-0 leading-tight ${btnDark}`}>
+            <span className="text-[16px] font-bold tabular-nums">Separa tu cupo con {fmt(Math.round((cart.length > 0 ? total : fromPrice) * 0.1))}</span>
+            <span className="text-[12px] font-medium tabular-nums text-white/65">
+              {cart.length > 0
+                ? `${cart.length} ${cart.length === 1 ? "servicio" : "servicios"} · valor total ${fmt(total)}`
+                : `Servicios desde ${fmt(fromPrice)} · el resto al recibirlo`}
+            </span>
           </button>
         </div>
       </div>
