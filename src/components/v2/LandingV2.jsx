@@ -211,7 +211,7 @@ export default function LandingV2() {
               </a>
             )}
           </div>
-          <figure className="relative order-1 overflow-hidden rounded-[22px] bg-[#050505] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
+          <figure className="relative order-1 overflow-hidden rounded-[22px] bg-black shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
             <img src="/hero-carro-moto.webp" srcSet={srcSetOf("/hero-carro-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
               alt="Camioneta de alta gama y motocicleta negras sobre fondo oscuro" width="1400" height="1050"
               fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover lg:aspect-[6/5]" />
