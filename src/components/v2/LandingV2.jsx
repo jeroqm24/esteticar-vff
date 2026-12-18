@@ -24,10 +24,25 @@ const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Ca
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
 // Validadores de la portada: íconos dibujados a la medida sobre placa oscura
+// Íconos amigables a dos tonos (mismo estilo de los dibujos de "Así de fácil reservas")
 const BADGE_ICONS = {
-  key: <><circle cx="8" cy="15.5" r="4" /><path d="M10.9 12.6 19 4.5M15.5 8l2.2 2.2M13.4 10.1l1.8 1.8" /></>,
-  shield: <><path d="M12 3.2 19 6v5.4c0 4.3-2.9 7.8-7 9.4-4.1-1.6-7-5.1-7-9.4V6l7-2.8Z" /><path d="m8.9 12.1 2.2 2.2 4.1-4.3" /></>,
-  live: <><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" /><path d="M10.8 18h2.4" /><circle cx="12" cy="10.4" r="1.5" fill="currentColor" stroke="none" /><path d="M9.4 7.9a3.6 3.6 0 0 1 5.2 0M14.6 12.9a3.6 3.6 0 0 1-5.2 0" /></>,
+  key: <>
+    <path d="M3.5 21.5v-4q0-2 2-2.6l3.2-1 3.6-3.6q1-1 2.5-1h6.4q1.5 0 2.5 1l3.6 3.6q2 .6 2 2.6v4q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5Z" fill="#141210" />
+    <path d="M11.5 14.6l2.6-2.6q.6-.6 1.4-.6h2.3v3.2Zm8.3-3.2h2.4q.8 0 1.4.6l2.6 2.6h-6.4Z" fill="#F7F5F0" />
+    <rect x="25.5" y="16.4" width="2.6" height="1.8" rx=".6" fill="#D4A017" />
+    <circle cx="9.5" cy="23.5" r="3.4" fill="#141210" stroke="#F1E8D4" strokeWidth="1.6" /><circle cx="22.5" cy="23.5" r="3.4" fill="#141210" stroke="#F1E8D4" strokeWidth="1.6" />
+    <path d="M16 8.6s-3.4-3-3.4-5.6a3.4 3.4 0 0 1 6.8 0c0 2.6-3.4 5.6-3.4 5.6Z" fill="#D4A017" stroke="#141210" strokeWidth="1.3" strokeLinejoin="round" transform="translate(0 1)" />
+  </>,
+  shield: <>
+    <path d="M16 3.5 26 7.5v7.2c0 6.4-4.3 10.9-10 13-5.7-2.1-10-6.6-10-13V7.5Z" fill="#D4A017" stroke="#141210" strokeWidth="2" strokeLinejoin="round" />
+    <path d="m11.6 15.6 3.1 3.1 6-6.3" fill="none" stroke="#141210" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+  live: <>
+    <rect x="9" y="3" width="14" height="26" rx="3.6" fill="#141210" />
+    <rect x="11" y="6.5" width="10" height="17.5" rx="1.6" fill="#fff" />
+    <circle cx="16" cy="15.2" r="5" fill="#14804a" opacity=".18" /><circle cx="16" cy="15.2" r="2.6" fill="#14804a" />
+    <rect x="14" y="25.6" width="4" height="1.4" rx=".7" fill="#F7F5F0" />
+  </>,
 };
 const HERO_PERKS = [
   ["key", "Recogida gratis", "y entrega en Manizales"],
@@ -36,8 +51,8 @@ const HERO_PERKS = [
 ];
 function Badge({ icon }) {
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-[#141210] text-[#D4A017] shadow-[inset_0_0_0_1px_rgba(212,160,23,0.28),0_8px_18px_-10px_rgba(20,18,16,0.7)]">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
+    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#F1E8D4] ring-1 ring-[#D4A017]/20">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
     </span>
   );
 }
@@ -209,9 +224,9 @@ export default function LandingV2() {
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
-            <ul className="mt-8 grid max-w-[38rem] grid-cols-3 gap-4 sm:gap-6">
+            <ul className="mt-8 grid max-w-[36rem] grid-cols-3 gap-3 sm:gap-6">
               {HERO_PERKS.map(([icon, title, detail]) => (
-                <li key={title} className="flex flex-col gap-3.5">
+                <li key={title} className="flex flex-col items-center gap-3 text-center">
                   <Badge icon={icon} />
                   <p className="text-[13px] leading-snug text-[#6b635a] sm:text-[14px]">
                     <strong className="block font-semibold text-[#141210]">{title}</strong>{detail}
