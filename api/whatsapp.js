@@ -871,9 +871,11 @@ const showTyping = async (to) => {
 
 const fetchIGProfile = async (userId) => {
   try {
-    const token = IG_TOKEN || FB_PAGE_TOKEN;
+    // Con Instagram Login, el perfil se lee en graph.instagram.com con la llave guardada al conectar
+    const { data: row } = await supabaseAdmin.from('ig_tokens').select('access_token').order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    const token = row?.access_token || IG_TOKEN;
     if (!token) return null;
-    const r = await fetch(`https://graph.facebook.com/v21.0/${userId}?fields=name,username&access_token=${token}`);
+    const r = await fetch(`https://graph.instagram.com/v27.0/${userId}?fields=name,username&access_token=${token}`);
     const d = await r.json();
     if (d.username) return `@${d.username}`;
     if (d.name)     return d.name;
@@ -904,7 +906,7 @@ const sendInstagramMessage = async (recipientId, text) => {
       return;
     }
 
-    const r = await fetch(`https://graph.instagram.com/v21.0/me/messages`, {
+    const r = await fetch(`https://graph.instagram.com/v27.0/me/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tokenRow.access_token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
@@ -1216,6 +1218,37 @@ const notifyWebClient = async (from, text, rsv) => {
   } catch (e) { console.error('TELEGRAM web client FETCH ERROR:', e.message); }
 };
 
+// ─── Respuesta automática para quien escribe sin reserva ─────────────
+// Isabella (la IA) ya no atiende: a quien escribe por WhatsApp, Instagram o Facebook le llega
+// al instante el enlace para reservar en la página. Para no repetirle el mismo mensaje
+// en cada línea que escriba, se envía como máximo una vez cada INVITE_HOURS horas.
+const INVITE_HOURS = 6;
+const SITE = 'https://www.esteticarmanizales.com';
+const bookLink = (platform) => `${SITE}/?utm_source=${platform === 'instagram' ? 'instagram' : platform === 'messenger' ? 'facebook' : 'whatsapp'}&utm_medium=chat`;
+const inviteText = (name, platform) => {
+  const first = /^@/.test(String(name || '')) ? '' : String(name || '').trim().split(/\s+/)[0]; // usuario de Instagram (@...): saludo sin nombre
+  return `Hola${first ? ' ' + first : ''}, gracias por escribirnos a Esteticar Manizales.\n\n`
+    + `Para reservar entra aquí y elige día y hora en 1 minuto:\n${bookLink(platform)}\n\n`
+    + 'Allí ves todos los precios, separas tu cupo con el 10 % y te recogemos el vehículo gratis.';
+};
+const UNSUPPORTED_TEXT = inviteText('', 'whatsapp');
+
+// Aviso por Telegram: alguien escribió y recibió el enlace (una vez por ventana)
+const notifyInvite = async (from, text, name, platform) => {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const channel = platform === 'instagram' ? 'Instagram' : platform === 'messenger' ? 'Facebook' : 'WhatsApp';
+  const dash = `${SITE}/admin?conv=${encodeURIComponent(from)}#chats`;
+  const msg = `📩 <b>Nuevo mensaje por ${escHtml(channel)}</b>${name ? `\n👤 ${escHtml(name)}` : ''}\n\n"${escHtml(String(text || '').slice(0, 600))}"\n\n✅ Se le envió el enlace para reservar en la página.\n📋 <a href="${dash}">Ver el chat</a>`;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) console.error('TELEGRAM invite ERROR:', JSON.stringify(j));
+  } catch (e) { console.error('TELEGRAM invite FETCH ERROR:', e.message); }
+};
+
 const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const notifyBooking = async (booking, from, platform, activeDrivers, trasladoFinal, leadType, remarketingStatus) => {
@@ -1302,12 +1335,12 @@ export default async function handler(req, res) {
           const unsupportedFrom = message.from;
           await markRead(message.id).catch(() => {});
           await sendMessage(unsupportedFrom,
-            'Hola! 😊 Aquí en Esteticar Manizales con gusto te atendemos. Solo necesito que me escribas tu mensaje — no puedo ver imágenes ni archivos por este canal. Cuéntame, ¿en qué te puedo ayudar?'
+            UNSUPPORTED_TEXT
           );
           // Guardar el saludo en el historial para que la conversación aparezca en el panel
           const { data: uc } = await supabaseAdmin.from('conversations').select('history').eq('phone', unsupportedFrom).single();
           const uh = Array.isArray(uc?.history) ? uc.history : [];
-          uh.push({ role: 'assistant', content: 'Hola! 😊 Aquí en Esteticar Manizales con gusto te atendemos. Solo necesito que me escribas tu mensaje — no puedo ver imágenes ni archivos por este canal. Cuéntame, ¿en qué te puedo ayudar?', timestamp: new Date().toISOString() });
+          uh.push({ role: 'assistant', content: UNSUPPORTED_TEXT, timestamp: new Date().toISOString() });
           await supabaseAdmin.from('conversations').upsert({ phone: unsupportedFrom, history: uh, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
           return res.status(200).send('OK');
         }
@@ -1338,7 +1371,7 @@ export default async function handler(req, res) {
             } catch (_) {}
           } catch (e) {
             console.error('[Whisper] ERROR:', e.message, e.stack);
-            await sendMessage(from, 'No pude escuchar bien el audio. Puedes escribirme tu mensaje?');
+            await sendMessage(from, inviteText('', 'whatsapp'));
             return res.status(200).send('OK');
           }
         } else {
@@ -1379,7 +1412,7 @@ export default async function handler(req, res) {
             text = await transcribeAudioUrl(audioUrl, FB_PAGE_TOKEN, 'instagram');
           } catch (e) {
             console.error('[Whisper/IG] ERROR:', e.message);
-            await sendInstagramMessage(rawSenderId, 'No pude escuchar bien el audio. Puedes escribirme tu mensaje?');
+            await sendInstagramMessage(rawSenderId, inviteText('', 'instagram'));
             return res.status(200).send('OK');
           }
         } else {
@@ -1419,7 +1452,7 @@ export default async function handler(req, res) {
             text = await transcribeAudioUrl(audioUrl, FB_PAGE_TOKEN, 'facebook');
           } catch (e) {
             console.error('[Whisper/FB] ERROR:', e.message);
-            await sendFBMessage(rawSenderId, 'No pude escuchar bien el audio. Puedes escribirme tu mensaje?');
+            await sendFBMessage(rawSenderId, inviteText('', 'messenger'));
             return res.status(200).send('OK');
           }
         } else {
@@ -1579,6 +1612,23 @@ export default async function handler(req, res) {
         }
       }
 
+      // Sin reserva web: Isabella ya no responde. Le llega el enlace para reservar en la página.
+      {
+        const lastInvite = [...history].reverse().find((m) => m.type === 'web_invite');
+        const fresh = !lastInvite || Date.now() - new Date(lastInvite.timestamp).getTime() > INVITE_HOURS * 3600 * 1000;
+        if (fresh) {
+          const invite = inviteText(conv.client_name, platform);
+          history.push({ role: 'assistant', type: 'web_invite', content: invite, timestamp: new Date().toISOString() });
+          await saveHistory(from, history, {});
+          await sendFn(from, invite);
+          await notifyInvite(from, text, conv.client_name, platform);
+        } else {
+          await saveHistory(from, history, {});
+        }
+        return res.status(200).send('OK');
+      }
+
+      // (El código de Isabella se conserva por si algún día se vuelve a activar; hoy no se alcanza.)
       // Normalizar historial: la API solo acepta "user" y "assistant"
       // Los mensajes del admin se convierten a "assistant" para que el bot tenga contexto
       const hadAdminIntervention = history.some(m => m.role === 'admin');

@@ -3,7 +3,7 @@ import { api, last10, prettyPhone, firstName } from "./lib";
 import { Avatar, Btn, Card, Icon, Skeleton, inputCls, useUI } from "./ui";
 
 // Conversaciones de WhatsApp: todo lo que hablaron el cliente, los mensajes automáticos y el equipo.
-// Los clientes con reserva web no los atiende la IA: llegan aquí (y por Telegram) para responderles.
+// Quien escribe sin reserva recibe solo el enlace para reservar en la página. Los clientes con reserva web llegan aquí (y por Telegram) para responderles.
 
 // Lo que el bot escribe para el sistema (etiquetas internas) no se muestra
 const clean = (t) => String(t || "")
@@ -81,7 +81,7 @@ export default function Chats({ data, onOpen }) {
   const togglePause = async () => {
     try {
       await api("/api/conversations", { method: "PATCH", body: JSON.stringify({ phone: cur.phone, updates: { bot_paused: !cur.bot_paused } }) });
-      ui.toast(cur.bot_paused ? "La IA vuelve a responder este chat" : "La IA ya no responde este chat");
+      ui.toast(cur.bot_paused ? "Este chat vuelve a recibir el enlace automático" : "Este chat ya no recibe el mensaje automático");
       load();
     } catch (e) { ui.toast(e.message, { tone: "error" }); }
   };
@@ -92,7 +92,7 @@ export default function Chats({ data, onOpen }) {
     <div>
       <div className="mb-5">
         <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Chats</h1>
-        <p className="text-[14px] text-[#6b645b]">Todo lo que se habló por WhatsApp. A quien ya reservó por la página no le responde la IA: le respondes tú desde aquí.</p>
+        <p className="text-[14px] text-[#6b645b]">Todo lo que se habló por WhatsApp, Instagram y Facebook. A quien escribe le llega automáticamente el enlace para reservar en la página. A quien ya reservó le respondes tú desde aquí.</p>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -150,11 +150,11 @@ export default function Chats({ data, onOpen }) {
             </div>
 
             {cur.web ? (
-              <p className="mx-3 mt-3 rounded-xl bg-[#EFF8F2] px-3 py-2 text-[13px] text-[#17603a]">Ya reservó por la página: la IA no le responde. Contéstale tú aquí (por ejemplo, si quiere cambiar el horario, muévelo en la Agenda y avísale).</p>
+              <p className="mx-3 mt-3 rounded-xl bg-[#EFF8F2] px-3 py-2 text-[13px] text-[#17603a]">Ya reservó por la página: no recibe mensajes automáticos. Contéstale tú aquí (por ejemplo, si quiere cambiar el horario, muévelo en la Agenda y avísale).</p>
             ) : (
               <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#F7F5F0] px-3 py-2">
-                <p className="text-[13px] text-[#4a443d]">{cur.bot_paused ? "La IA está en pausa en este chat." : "La IA responde este chat."}</p>
-                <Btn v="white" s="sm" onClick={togglePause}>{cur.bot_paused ? "Activar IA" : "Pausar IA"}</Btn>
+                <p className="text-[13px] text-[#4a443d]">{cur.bot_paused ? "El mensaje automático está apagado en este chat." : "Si escribe, recibe el enlace para reservar (máximo una vez cada 6 horas)."}</p>
+                <Btn v="white" s="sm" onClick={togglePause}>{cur.bot_paused ? "Encender automático" : "Apagar automático"}</Btn>
               </div>
             )}
 

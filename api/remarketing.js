@@ -26,27 +26,26 @@ const getSlot = (total) => {
   return null;
 };
 
+// Isabella ya no atiende: el seguimiento lo firma Esteticar y siempre lleva a reservar en la página.
+const SITE_LINK = 'https://www.esteticarmanizales.com/?utm_source=whatsapp&utm_medium=remarketing';
 const buildMessage = (slot, name, lastService, vehicleType) => {
-  const first   = (name || 'cliente').split(' ')[0];
+  const first   = String(name || '').trim().split(/\s+/)[0];
+  const hi      = first ? `Hola ${first}` : 'Hola';
   const vehicle = vehicleType === 'Moto' ? 'tu moto' : 'tu carro';
-  const ref     = lastService ? `lo del ${lastService}` : 'lo que estábamos viendo';
+  const ref     = lastService ? ` para ${lastService}` : '';
 
   const msgs = {
     manana: [
-      `Buenos días ${first}! Te escribe Isabella de Esteticar. Me quedé pensando en ${ref} y quería saber si lograste decidirte. Esta semana tenemos buenos espacios. ${vehicle} queda divino, te lo aseguro.`,
-      `Buenos días ${first}! Isabella de Esteticar por acá. Tenemos disponibilidad esta semana y no quería que se te fuera el espacio. ¿Cuándo te queda mejor para traer ${vehicle}?`,
+      `${hi}, buenos días. Te escribimos de Esteticar Manizales. Esta semana tenemos cupos${ref}. Reservas en 1 minuto aquí: ${SITE_LINK}`,
     ],
     mediodia: [
-      `Hola ${first}! Isabella de Esteticar. Sé que el día se va volando, pero quería preguntarte si aún tienes en mente traer ${vehicle}. Tenemos disponibilidad esta semana, te ayudo a cuadrar la cita ahora mismo.`,
-      `${first}, hola! Isabella de Esteticar. Aprovecho el mediodía para preguntarte si sigues interesado en ${ref}. Cuéntame cómo vas.`,
+      `${hi}, te escribimos de Esteticar Manizales. Si quieres que ${vehicle} quede impecable, elige día y hora aquí: ${SITE_LINK}`,
     ],
     tarde: [
-      `${first} buenas tardes! Isabella de Esteticar. Ya saliendo del trabajo? Esta semana nos quedan pocos espacios. Si quieres que ${vehicle} quede impecable antes del fin de semana, dime y lo cuadramos ahora mismo.`,
-      `Buenas tardes ${first}! Isabella de Esteticar. Tengo disponibilidad esta semana para ${vehicle}. ¿Qué día te queda mejor?`,
+      `${hi}, buenas tardes. Te escribimos de Esteticar Manizales. Aún tenemos cupos esta semana${ref}. Reserva aquí: ${SITE_LINK}`,
     ],
     noche: [
-      `Buenas noches ${first}! Isabella de Esteticar por acá. Sé que es tarde, pero lo bueno de WhatsApp es que respondes cuando quieras. Tengo disponibilidad para ${vehicle} esta semana. A qué hora te queda mejor?`,
-      `${first}, buenas noches! Isabella de Esteticar. Quería saber cómo vas con ${ref}. No hay afán, respóndeme cuando puedas y lo cuadramos.`,
+      `${hi}, buenas noches. Te escribimos de Esteticar Manizales. Cuando quieras, reservas en 1 minuto aquí y te recogemos ${vehicle} gratis: ${SITE_LINK}`,
     ],
   };
 

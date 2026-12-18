@@ -35,7 +35,7 @@ const sendIGMessage = async (recipientId, text) => {
       .single();
     const token = data?.access_token;
     if (!token) return false;
-    const r = await fetch(`https://graph.instagram.com/v21.0/me/messages`, {
+    const r = await fetch(`https://graph.instagram.com/v27.0/me/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
@@ -245,7 +245,7 @@ const sendIGAudio = async (recipientId, audioUrl) => {
     const { data } = await supabaseAdmin.from('ig_tokens').select('access_token').order('updated_at', { ascending: false }).limit(1).single();
     const token = data?.access_token;
     if (!token) return false;
-    const r = await fetch(`https://graph.instagram.com/v21.0/me/messages`, {
+    const r = await fetch(`https://graph.instagram.com/v27.0/me/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient: { id: recipientId }, message: { attachment: { type: 'audio', payload: { url: audioUrl, is_reusable: false } } } }),

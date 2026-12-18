@@ -36,7 +36,7 @@ const sendWAMessage = async (to, text) => {
 const sendIGMessage = async (recipientId, text) => {
   if (!FB_PAGE_TOKEN) return false;
   try {
-    const r = await fetch(`https://graph.instagram.com/v21.0/me/messages`, {
+    const r = await fetch(`https://graph.instagram.com/v27.0/me/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${FB_PAGE_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
@@ -112,6 +112,9 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).end();
+
+  // Isabella (la IA) está apagada: los chats sin reserva reciben solo el enlace para reservar en la página.
+  return res.status(200).json({ ok: true, skipped: 'ia_apagada' });
 
   const { phone } = req.body || {};
   if (!phone) return res.status(400).json({ error: 'phone required' });

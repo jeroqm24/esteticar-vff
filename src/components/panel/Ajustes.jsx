@@ -31,6 +31,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-3">
+          <Redes />
           <WhatsApp run={run} />
           <Horario cfg={cfg} run={run} />
           <Cerrados cfg={cfg} today={data?.today} />
@@ -49,6 +50,35 @@ export default function Ajustes({ data, cfg, email, reload }) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Quien escribe por WhatsApp, Instagram o Facebook sin reserva recibe solo el enlace a la página.
+function Redes() {
+  const [ig, setIg] = useState(null);
+  useEffect(() => { fetch("/api/instagram?action=status").then((r) => r.json()).then(setIg).catch(() => setIg({ error: true })); }, []);
+  const until = ig?.expires_at ? fmtDate(String(ig.expires_at).slice(0, 10)) : "";
+  return (
+    <Section title="Mensajes y redes" text="A quien escribe sin reserva le llega al instante este mensaje con el enlace para reservar (máximo una vez cada 6 horas por persona). Te avisa por Telegram.">
+      <p className="whitespace-pre-line rounded-2xl bg-[#F7F5F0] p-3.5 text-[14px] leading-relaxed text-[#4a443d]">{"Hola Juan, gracias por escribirnos a Esteticar Manizales.\n\nPara reservar entra aquí y elige día y hora en 1 minuto:\nwww.esteticarmanizales.com\n\nAllí ves todos los precios, separas tu cupo con el 10 % y te recogemos el vehículo gratis."}</p>
+      <ul className="mt-3 space-y-2 text-[15px]">
+        <li className="flex items-center justify-between gap-3"><span>WhatsApp</span><span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700">Activo</span></li>
+        <li className="flex items-center justify-between gap-3">
+          <span>Instagram</span>
+          {!ig ? <Skeleton className="h-5 w-24" /> : ig.connected
+            ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700">Conectado</span>
+            : <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[12px] font-semibold text-red-700">Desconectado</span>}
+        </li>
+      </ul>
+      {ig?.connected && until && <p className="mt-2 text-[12px] text-[#8a8278]">La conexión se renueva sola cada semana (vigente hasta el {until}).</p>}
+      {ig && !ig.connected && (
+        <div className="mt-3 rounded-2xl bg-[#FBF3DC] p-3.5 text-[13px] leading-relaxed text-[#6b4d00] ring-1 ring-[#D4A017]/35">
+          <p className="font-semibold text-[#141210]">Instagram no está recibiendo mensajes</p>
+          <p className="mt-1">Toca el botón, entra con la cuenta de Instagram de Esteticar y acepta los permisos. Toma 1 minuto y te llega la confirmación por Telegram.</p>
+          <a href={ig.reconnect_url || "/api/ig-auth"} className="mt-3 inline-flex h-11 items-center justify-center rounded-full bg-[#141210] px-5 text-[14px] font-semibold text-white">Conectar Instagram</a>
+        </div>
+      )}
+    </Section>
   );
 }
 
