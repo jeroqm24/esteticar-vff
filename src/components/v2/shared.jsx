@@ -1,8 +1,36 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
 export const CERAMIC_PROMO = { now: 1400000, before: 2800000 };
+
+// Versión liviana (900 px) de las fotos del taller: el celular descarga un tercio.
+export const srcSetOf = (src) => (/\.webp$/.test(src) ? `${src.replace(/\.webp$/, "-900.webp")} 900w, ${src} 1400w` : undefined);
+
+// Próximo cupo real de la agenda (el mismo que verá al reservar). null mientras carga o si falla.
+export function useNextSlot(hours = 2) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/appointments?action=availability&hours=${Math.max(1, Math.min(9, hours))}&days=14`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const day = j?.days?.find((d) => d.slots?.some((x) => x.free > 0));
+        const s = day?.slots.find((x) => x.free > 0);
+        if (alive && day && s) setSlot({ date: day.date, hour: hourOf(s.time) ?? 8 });
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [hours]);
+  if (!slot) return null;
+  const today = nowBogota().date;
+  const day = slot.date === today ? "Hoy" : slot.date === addDays(today, 1) ? "Mañana" : fmtDate(slot.date).replace(/^\w/, (c) => c.toUpperCase());
+  return `${day}, ${fmtHour(slot.hour)}`;
+}
+
+// Punto verde fijo (sin parpadeo) para el cupo disponible
+export const LiveDot = () => <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#1FAF55] shadow-[0_0_0_3px_rgba(31,175,85,0.18)]" />;
 
 // Fotos reales del taller por tipo de servicio: [antes, después, pie de foto]
 export const PHOTOS = {
@@ -65,12 +93,12 @@ export const processOf = (s, w = 800) => PROCESS[s?.id]?.map(([label, id, desc])
 // Miniatura de un servicio: una foto, o el collage de etapas (grande a la izquierda, dos a la derecha).
 export function ServiceThumb({ s, w = 400, className = "", labels = false }) {
   const steps = processOf(s, w);
-  if (!steps) return <img src={thumbOf(s, w)} alt="" loading="lazy" className={`loaded object-cover ${className}`} />;
+  if (!steps) return <img src={thumbOf(s, w)} alt="" loading="lazy" decoding="async" className={`loaded object-cover ${className}`} />;
   return (
     <div className={`grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-[2px] bg-white ${className}`} aria-hidden="true">
       {steps.map((p, i) => (
         <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
-          <img src={p.src} alt="" loading="lazy" className="loaded absolute inset-0 h-full w-full object-cover" />
+          <img src={p.src} alt="" loading="lazy" decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
           {labels && (
             <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
               <span className="text-[#D4A017]">{i + 1}</span> {p.label}
@@ -100,15 +128,15 @@ export const btnDark = `inline-flex items-center justify-center gap-2 rounded-fu
 export const btnGold = `inline-flex items-center justify-center gap-2 rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
 
 // ─── Comparador antes / después ────────────────────────────────────
-export function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false }) {
+export function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false, sizes = "(min-width: 1024px) 50vw, 100vw" }) {
   const [pos, setPos] = useState(50);
   const [moved, setMoved] = useState(false);
   return (
     <div className={`relative overflow-hidden select-none bg-[#d9d4cc] ${className}`}>
-      <img src={after} alt={`${alt}, después del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
+      <img src={after} srcSet={srcSetOf(after)} sizes={sizes} alt={`${alt}, después del trabajo`} decoding="async" className="loaded absolute inset-0 h-full w-full object-cover"
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} draggable={false} />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <img src={before} alt={`${alt}, antes del trabajo`} className="loaded absolute inset-0 h-full w-full object-cover"
+        <img src={before} srcSet={srcSetOf(before)} sizes={sizes} alt={`${alt}, antes del trabajo`} decoding="async" className="loaded absolute inset-0 h-full w-full object-cover"
           loading={eager ? "eager" : "lazy"} draggable={false} />
       </div>
       <span className="absolute left-3 top-3 rounded-[4px] bg-[#141210]/80 px-2 py-1 text-[12px] font-semibold text-white">Antes</span>

@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { SERVICES } from "../../lib/constants";
-import { fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf } from "./shared";
+import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -38,12 +37,24 @@ const bulletsFrom = (desc) =>
   String(desc || "").split(/(?:\. |\+|, y | y |, )/).map((x) => x.trim().replace(/\.$/, "")).filter((x) => x.length > 3)
     .map((x) => x[0].toUpperCase() + x.slice(1)).slice(0, 4);
 
-const FAQS = (s) => [
-  ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo."],
-  ["¿Cuánto se demora?", `${s.name}: ${s.time.replace("-", " a ")}. Te mostramos la hora de entrega antes de reservar y la sigues desde el celular.`],
-  ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis. Si prefieres, lo traes a Carrera 27 #48-26."],
-  ["¿Qué es la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello. Con 10, tu siguiente Lavada Esencial es gratis."],
-];
+// Preguntas que frenan la compra, primero las propias de cada servicio. Solo datos que ya publicamos.
+const FAQS = (s) => {
+  const vehicle = s.category === "moto" ? "tu moto" : "tu carro";
+  const long = (s.durationHours || 0) >= 8;
+  const own = [];
+  if (s.id.startsWith("recubrimiento-ceramico")) own.push(["¿Cuánto dura la protección?", "Hasta 5 años, según el uso y el cuidado que le des. Te explicamos cómo lavarlo para que dure al máximo."]);
+  if (s.id.startsWith("porcelanizado")) own.push(["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."]);
+  if (s.cotizacion) own.push([s.webPrice ? "¿Por qué dice «desde»?" : "¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
+  if (s.truckSurcharge) own.push(["¿Cuesta más en camioneta?", `Sí, ${fmt(s.truckSurcharge)} más. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
+  own.push(["¿Cuánto se demora?", `${s.time.replace("-", " a ")}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
+  return [
+    ...own,
+    ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
+    ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis. Si prefieres, lo traes a Carrera 27 #48-26."],
+    ["¿Y si algo le pasa mientras está con ustedes?", "Tienes garantía escrita: respondemos hasta por $5.000.000 durante todo el tiempo que tu vehículo esté con nosotros."],
+    ["¿Qué es la tarjeta de fidelidad?", "Cada servicio que reservas por esta página suma un sello. Con 10, tu siguiente Lavada Esencial es gratis."],
+  ];
+};
 
 // Se monta de nuevo por cada servicio: precio, cupo y medición arrancan limpios.
 export default function ServicePage() {
@@ -57,7 +68,6 @@ function ServiceView({ id }) {
   const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
   const [truck, setTruck] = useState(false);
   const [open, setOpen] = useState(false);
-  const [slot, setSlot] = useState(null);
   const seen = useRef(null);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -91,18 +101,7 @@ function ServiceView({ id }) {
   }, [service]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Próximo cupo real (lo mismo que verá al reservar)
-  useEffect(() => {
-    if (!service) return;
-    const hours = Math.min(9, service.durationHours || 3);
-    fetch(`/api/appointments?action=availability&hours=${hours}&days=14`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        const day = j?.days?.find((d) => d.slots?.some((x) => x.free > 0));
-        const t = day?.slots.find((x) => x.free > 0);
-        if (day && t) setSlot({ date: day.date, hour: hourOf(t.time) ?? 8 });
-      })
-      .catch(() => {});
-  }, [service]);
+  const slotText = useNextSlot(service?.durationHours || 3);
 
   if (!service) return <Navigate to="/" replace />;
 
@@ -112,8 +111,6 @@ function ServiceView({ id }) {
     setOpen(true);
   };
 
-  const today = nowBogota().date;
-  const slotText = slot ? `${slot.date === today ? "Hoy" : fmtDate(slot.date).replace(/^\w/, (c) => c.toUpperCase())}, ${fmtHour(slot.hour)}` : null;
 
   const priceBlock = (dark = false) => (
     <div>
@@ -173,7 +170,7 @@ function ServiceView({ id }) {
               <div className="text-[#141210]">{priceBlock()}</div>
               {slotText && (
                 <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]">
-                  <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1FAF55] opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#1FAF55]" /></span>
+                  <LiveDot />
                   Próximo cupo: {slotText}
                 </p>
               )}
@@ -221,7 +218,7 @@ function ServiceView({ id }) {
 
         {/* Confianza */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-          <H2>Tu vehículo, en buenas manos</H2>
+          <H2>Lo que te respaldamos</H2>
           <ol className="mt-8 grid gap-6 sm:grid-cols-3">
             {[
               ["Garantía escrita", "Respondemos hasta por $5.000.000 mientras tu vehículo está con nosotros."],
@@ -302,7 +299,7 @@ function ServiceView({ id }) {
         </section>
       </main>
 
-      <footer className="bg-[#141210] px-4 pb-28 text-[13px] text-white/50 sm:px-6 sm:pb-10">
+      <footer className="bg-[#141210] px-4 pb-36 text-[13px] text-white/50 sm:px-6 sm:pb-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
           <p>© {new Date().getFullYear()} Esteticar Manizales · Carrera 27 #48-26</p>
           <a href="/privacidad" className="hover:text-white">Privacidad</a>
@@ -310,7 +307,8 @@ function ServiceView({ id }) {
       </footer>
 
       {/* Botón fijo en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+        {slotText && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {slotText}</p>}
         <button onClick={reserve} className={`h-[52px] w-full text-[16px] ${btnDark}`}>
           Reservar · {ceramic ? `desde ${fmt(price)}` : service.cotizacion ? "a cotizar" : fmt(price)}
         </button>

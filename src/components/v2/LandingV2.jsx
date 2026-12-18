@@ -5,7 +5,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb } from "./shared";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf } from "./shared";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -51,6 +51,7 @@ export default function LandingV2() {
   const [annIdx, setAnnIdx] = useState(0);
   const [toast, setToast] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const nextSlot = useNextSlot(2);
 
   useEffect(() => {
     const key = "ev_sid";
@@ -85,6 +86,7 @@ export default function LandingV2() {
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
+  const fromPrice = Math.min(...catalog.filter((s) => !s.cotizacion && s.price > 0).map(priceFor));
   const total = cart.reduce((sum, s) => sum + s.price, 0);
   const inCart = (id) => cart.some((s) => s.id === id);
   const isCeramic = (s) => s.id.startsWith("recubrimiento-ceramico");
@@ -198,6 +200,9 @@ export default function LandingV2() {
               </a>
               <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
             </div>
+            {nextSlot && (
+              <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo disponible: {nextSlot}</p>
+            )}
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
               <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
                 <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} />)}</span>
@@ -223,7 +228,7 @@ export default function LandingV2() {
         <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:pt-28">
           <div className="grid overflow-hidden rounded-[24px] bg-[#141210] text-white lg:grid-cols-[1.1fr_1fr]">
             <div className="relative min-h-[280px] lg:min-h-[460px]">
-              <img src="/despues-1.webp" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
+              <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
                 className="loaded absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#141210]/30 lg:to-[#141210]" />
               <span className="absolute left-4 top-4 rounded-[4px] bg-[#D4A017] px-2.5 py-1.5 text-[13px] font-bold text-[#141210]">−50 % solo en la web</span>
@@ -347,7 +352,7 @@ export default function LandingV2() {
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
               ].map(([b, a, car, service, featured]) => (
                 <figure key={car} className={featured ? "col-span-2" : ""}>
-                  <BeforeAfter before={b} after={a} alt={car}
+                  <BeforeAfter before={b} after={a} alt={car} sizes={featured ? "100vw" : "50vw"}
                     className={`rounded-[16px] shadow-[0_18px_44px_-28px_rgba(60,40,10,0.55)] ${featured ? "aspect-[4/3] md:aspect-[21/9]" : "aspect-square sm:aspect-[4/3]"}`} />
                   <figcaption className="mt-2.5 flex flex-col gap-0.5 text-[13px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:text-[15px]">
                     <strong className="font-heading text-[15px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
@@ -370,7 +375,7 @@ export default function LandingV2() {
                 {[
                   ["Garantía escrita", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
                   ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
-                  ["Productos de alta gama", "Químicos profesionales importados de Estados Unidos, seguros para tu pintura."],
+                  ["Químicos profesionales", "Químicos profesionales importados de Estados Unidos, seguros para tu pintura."],
                 ].map(([t, d], i) => (
                   <li key={t} className="grid grid-cols-[2.5rem_1fr] gap-3">
                     <span className="font-heading text-[22px] font-extrabold tabular-nums text-[#D4A017]">0{i + 1}</span>
@@ -407,11 +412,11 @@ export default function LandingV2() {
         <section className="border-y border-[#141210]/[0.08] bg-white">
           <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
-              <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="20" height="20" />)}</span>
+              {GOOGLE_RATING && <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="20" height="20" />)}</span>}
               <p className="mt-3 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[28px]">
                 {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
                   ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
-                  : "Lee lo que dicen nuestros clientes en Google"}
+                  : "¿Todavía lo estás pensando? Lee lo que dicen nuestros clientes en Google."}
               </p>
             </div>
             <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>
@@ -487,7 +492,7 @@ export default function LandingV2() {
         </section>
       </main>
 
-      <footer className="bg-[#141210] px-4 pb-28 text-[14px] text-white/55 sm:px-6 sm:pb-10">
+      <footer className="bg-[#141210] px-4 pb-36 text-[14px] text-white/55 sm:px-6 sm:pb-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Esteticar Manizales · {BRAND.address}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -500,12 +505,13 @@ export default function LandingV2() {
       </footer>
 
       {/* Barra fija inferior en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+        {nextSlot && cart.length === 0 && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>}
         <div className="flex gap-2">
           <button onClick={openBooking} className={`h-[52px] flex-1 text-[16px] ${btnDark}`}>
             {cart.length > 0
               ? <span className="tabular-nums">Reservar {cart.length} {cart.length === 1 ? "servicio" : "servicios"} · {fmt(total)}</span>
-              : <>Reservar · recogida gratis <I.arrow /></>}
+              : <span className="tabular-nums">Reservar · desde {fmt(fromPrice)}</span>}
           </button>
         </div>
       </div>
