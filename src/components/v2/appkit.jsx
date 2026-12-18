@@ -101,3 +101,34 @@ export function AppIcon({ name, size = "md", className = "" }) {
 
 // Tarjeta blanca con sombra suave (la base de todo el estilo)
 export const card = "rounded-[22px] bg-white ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]";
+
+// Colores por tipo de sección, para saber de un vistazo de qué trata cada una:
+//   gold  = beneficios y ofertas · blue = cómo funciona / qué es · green = garantía y confianza · ink = información práctica
+export const TONES = {
+  gold: { tag: "bg-[#FBEFC9] text-[#6f5005]", panel: "bg-[#FFF8E6]", ring: "ring-[#D4A017]/20" },
+  blue: { tag: "bg-[#E4EDF8] text-[#234b78]", panel: "bg-[#F1F6FC]", ring: "ring-[#234b78]/10" },
+  green: { tag: "bg-[#DFF1E6] text-[#17603a]", panel: "bg-[#EFF8F2]", ring: "ring-[#17603a]/10" },
+  ink: { tag: "bg-[#EEEAE3] text-[#4a443d]", panel: "bg-[#F7F5F0]", ring: "ring-[#141210]/[0.06]" },
+};
+
+const TAG_ICONS = {
+  steps: <path d="M4 12h3l2-5 4 10 2-5h5" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.5" /></>,
+  gift: <><rect x="3.5" y="8" width="17" height="4.5" rx="1" /><path d="M5 12.5V20h14v-7.5M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z" /></>,
+  tag: <><path d="M3.5 4.5v6.3l9 9 7-7-9-9H4.5Z" /><circle cx="8" cy="8.5" r="1.4" /></>,
+  shield: <><path d="M12 3 19.5 6v5.5c0 4.8-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.7-7.5-9.5V6Z" /><path d="m9 12 2.2 2.2L15.5 10" /></>,
+  camera: <><rect x="3" y="7" width="18" height="13" rx="3" /><circle cx="12" cy="13.5" r="3.5" /><path d="M9 7l1.5-2.5h3L15 7" /></>,
+  list: <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.2" /></>,
+  pin: <><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+};
+
+// Etiqueta de sección (color + ícono + palabra), va encima del título
+export function SectionTag({ tone = "ink", icon = "info", children, className = "" }) {
+  return (
+    <p className={`inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-semibold ${TONES[tone].tag} ${className}`}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TAG_ICONS[icon]}</svg>
+      {children}
+    </p>
+  );
+}

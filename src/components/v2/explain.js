@@ -1,110 +1,110 @@
-// "Explicado fácil": cada servicio contado como lo diría el técnico en el taller.
+// "Explicado fácil": cada servicio contado como lo diría el técnico, en frases cortas (se leen de un vistazo).
 // Solo datos que ya publicamos en el catálogo (sin cifras inventadas).
-//   simple: qué es, en una frase
-//   para:   "Es para ti si…"
-//   notas:  "Lo que vas a notar"
+//   simple: qué es, en una frase corta
+//   para:   "Es para ti si…" (3 frases cortas)
+//   notas:  "Lo que vas a notar" (3 frases cortas)
 //   dura:   cuánto dura la protección (solo si el catálogo lo dice)
 
 const ceramic = (v) => ({
-  simple: `Una capa de protección dura sobre la pintura de ${v} que la cuida del sol, la lluvia y los químicos hasta por 5 años, con brillo profundo.`,
-  para: [`${v === "tu moto" ? "Tu moto es nueva" : "Tu carro es nuevo"} o la pintura está en buen estado`, "Lo dejas al sol o a la intemperie", "Quieres que se vea recién comprado por años"],
-  notas: ["Brillo profundo y color más vivo", "El agua y el polvo resbalan", "Lavar es mucho más fácil"],
+  simple: `Una capa dura que protege la pintura de ${v} por años.`,
+  para: [v === "tu moto" ? "Tu moto es nueva" : "Tu carro es nuevo", "Duerme al sol o al agua", "Lo quieres como nuevo por años"],
+  notas: ["Brillo profundo", "El agua y el polvo resbalan", "Lavar es más fácil"],
   dura: "Hasta 5 años",
 });
 const porcelain = (v) => ({
-  simple: `Una capa que le da brillo a la pintura de ${v} y hace que el polvo y el agua se peguen menos, por 6 meses a 1 año.`,
-  para: ["Quieres más brillo y que dure meses", "Lavas seguido y quieres que sea más rápido", "Quieres proteger la pintura sin llegar al cerámico"],
-  notas: ["Pintura tersa y brillante", "El agua escurre y el polvo se pega menos", "Lavados más rápidos"],
+  simple: `Más brillo y protección para la pintura de ${v} por meses.`,
+  para: ["Quieres brillo que dure", "Lavas seguido", "Aún no quieres el cerámico"],
+  notas: ["Pintura tersa y brillante", "El polvo se pega menos", "Lavados más rápidos"],
   dura: "6 meses a 1 año",
 });
 const manual3 = (v) => ({
-  simple: `Tres trabajos en una sola visita: quitamos la suciedad pegada de la pintura de ${v}, le devolvemos el brillo a mano y la dejamos sellada.`,
-  para: ["La pintura se ve opaca o sin vida", "Tiene rayones muy finos", "Quieres renovarla sin un trabajo tan intensivo como el de máquina"],
-  notas: ["Pintura más lisa al tacto", "Más brillo y profundidad en el color", "Una capa que la protege por semanas"],
+  simple: `Limpiamos, brillamos a mano y sellamos la pintura de ${v}.`,
+  para: ["La pintura se ve opaca", "Tiene rayones muy finos", "Quieres renovarla sin máquina"],
+  notas: ["Pintura lisa al tacto", "Más brillo", "Protegida por semanas"],
 });
-const machine3 = (v, parts) => ({
-  simple: `La corrección más completa: descontaminamos ${parts}, la pulimos con máquina para quitar micro-rayones y la sellamos.`,
-  para: ["Al sol se ven micro-rayones o marcas en forma de telaraña", "La pintura perdió el brillo", `Quieres que ${v} luzca como nuevo`.replace("tu moto luzca como nuevo", "tu moto luzca como nueva")],
-  notas: ["Muchos menos micro-rayones a la vista", "Brillo profundo, tipo espejo", "Pintura sellada y protegida"],
+const machine3 = (v) => ({
+  simple: `Quitamos micro-rayones con máquina y sellamos la pintura de ${v}.`,
+  para: ["Al sol se ven rayitas", "La pintura perdió brillo", v === "tu moto" ? "La quieres como nueva" : "Lo quieres como nuevo"],
+  notas: ["Menos rayones a la vista", "Brillo tipo espejo", "Pintura sellada"],
 });
 
 export const EXPLAIN = {
   "lavada-esencial-carro": {
-    simple: "Lavamos tu carro por fuera con el método de dos baldes, que cuida la pintura, lo secamos con microfibra y limpiamos los rines.",
-    para: ["Tu carro está sucio y no tienes tiempo de llevarlo", "Quieres un lavado que cuide la pintura", "Lo quieres listo para el fin de semana"],
-    notas: ["Pintura limpia y sin marcas de agua", "Rines limpios", "Listo el mismo día"],
+    simple: "Lavado por fuera que cuida la pintura, con rines incluidos.",
+    para: ["Tu carro está sucio", "No tienes tiempo", "Lo quieres listo hoy"],
+    notas: ["Sin marcas de agua", "Rines limpios", "Listo el mismo día"],
   },
   "tratamiento-3en1-manual": manual3("tu carro"),
-  "tratamiento-3en1-maquina": machine3("tu carro", "la pintura"),
+  "tratamiento-3en1-maquina": machine3("tu carro"),
   "brillado-maquina": {
-    simple: "Pulimos la pintura con máquina para sacarle un brillo tipo espejo en pocas horas.",
-    para: ["Tu carro está bien cuidado pero se ve apagado", "Tienes un evento o una salida especial", "Quieres brillo sin un tratamiento largo"],
+    simple: "Pulimos la pintura con máquina para un brillo tipo espejo.",
+    para: ["Tu carro se ve apagado", "Tienes una salida especial", "Quieres brillo rápido"],
     notas: ["Reflejo tipo espejo", "Color más vivo", "Listo en 2 a 3 horas"],
   },
   "mantenimiento-interior-cojineria": {
-    simple: "Lavamos a fondo las sillas y el techo, limpiamos y aspiramos las puertas por dentro y, además, lo lavamos por fuera.",
-    para: ["Las sillas tienen manchas o mal olor", "Llevas niños o mascotas", "Compraste un carro usado y quieres empezar de cero"],
-    notas: ["Sillas y techo limpios", "Interior con olor a limpio", "Carro limpio por dentro y por fuera"],
+    simple: "Sillas, techo y puertas limpios por dentro, y lavado por fuera.",
+    para: ["Hay manchas o mal olor", "Llevas niños o mascotas", "Compraste un carro usado"],
+    notas: ["Sillas y techo limpios", "Olor a limpio", "Limpio dentro y fuera"],
   },
   "mantenimiento-interior-alfombrado": {
-    simple: "La limpieza interior más completa: desmontamos el alfombrado para lavar lo que normalmente no se ve, además de sillas, techo y puertas.",
-    para: ["Se derramó algo y el olor no se va", "Hay barro o humedad debajo de los tapetes", "Quieres el interior como el primer día"],
-    notas: ["Piso limpio hasta debajo del alfombrado", "Sillas y techo limpios", "Interior con olor a limpio"],
+    simple: "La limpieza interior más completa, hasta debajo del alfombrado.",
+    para: ["Hay un olor que no se va", "Hay barro bajo los tapetes", "Lo quieres como el primer día"],
+    notas: ["Piso limpio a fondo", "Sillas y techo limpios", "Olor a limpio"],
   },
   "lavado-chasis": {
-    simple: "Lavamos la parte de abajo del carro para quitarle el barro, la grasa y la mugre de la carretera.",
-    para: ["Andas por carretera destapada o vas a finca", "Hace mucho no se limpia por debajo", "Vas a venderlo o a hacerle revisión"],
-    notas: ["Chasis sin barro ni grasa", "Más fácil ver fugas o daños", "Menos mugre que favorezca el óxido"],
+    simple: "Le quitamos el barro y la grasa a la parte de abajo.",
+    para: ["Andas por destapada", "Hace mucho no se limpia", "Vas a venderlo"],
+    notas: ["Chasis sin barro", "Fugas más fáciles de ver", "Menos riesgo de óxido"],
   },
   "lavado-techo": {
-    simple: "Limpiamos la tela del techo por dentro para quitar manchas y dejarla pareja.",
-    para: ["El techo tiene manchas o se ve amarillento", "Alguien fuma o fumaba en el carro", "Quieres un interior más claro y limpio"],
-    notas: ["Techo más claro y parejo", "Menos manchas", "Mejor olor dentro del carro"],
+    simple: "Limpiamos la tela del techo por dentro.",
+    para: ["El techo tiene manchas", "Alguien fuma en el carro", "Quieres un interior más claro"],
+    notas: ["Techo parejo", "Menos manchas", "Mejor olor"],
   },
   "lavado-cojineria": {
-    simple: "Lavamos las sillas a fondo con una máquina extractora que saca la mugre de adentro de la tela, no solo la de encima.",
-    para: ["Se regó café, comida o algo más", "Las sillas se ven opacas o con manchas", "Hay olor guardado en la tela"],
-    notas: ["Sillas con su color de antes", "Menos manchas", "Olor neutro"],
+    simple: "Lavamos las sillas con máquina que saca la mugre de adentro.",
+    para: ["Se regó algo", "Las sillas tienen manchas", "La tela guarda olor"],
+    notas: ["Color de antes", "Menos manchas", "Olor neutro"],
   },
   "descontaminacion-vidrios": {
-    simple: "Quitamos de los vidrios la cal, los puntos de óxido y la suciedad pegada que un lavado normal no saca.",
-    para: ["Ves manchas de agua que no salen", "De noche las luces se ven borrosas en el panorámico", "Las plumillas dejan rayas"],
-    notas: ["Vidrios transparentes de verdad", "Mejor visibilidad con lluvia y de noche", "Menos reflejos"],
+    simple: "Quitamos de los vidrios las manchas que el lavado no saca.",
+    para: ["Hay manchas de agua", "De noche ves borroso", "Las plumillas dejan rayas"],
+    notas: ["Vidrios transparentes", "Mejor visibilidad", "Menos reflejos"],
   },
   "restauracion-farolas": {
-    simple: "Pulimos las farolas opacas o amarillas y las sellamos contra el sol para que vuelvan a ser transparentes.",
-    para: ["Las farolas están amarillas u opacas", "De noche sientes que alumbran poco", "Quieres que el carro se vea más nuevo"],
+    simple: "Farolas amarillas otra vez transparentes y selladas.",
+    para: ["Las farolas están amarillas", "De noche alumbran poco", "Quieres el carro más nuevo"],
     notas: ["Farolas transparentes", "Más luz en la vía", "Sellado contra el sol"],
   },
   "limpieza-motor": {
-    simple: "Limpiamos el motor con cuidado: primero tapamos sensores y conexiones, después quitamos el polvo y la grasa.",
-    para: ["El motor tiene grasa o polvo acumulado", "Vas a vender el carro", "Quieres ver más fácil cualquier fuga"],
-    notas: ["Motor limpio y presentable", "Conexiones protegidas durante el lavado", "Más fácil detectar fugas"],
+    simple: "Motor limpio, con sensores y conexiones protegidos.",
+    para: ["Tiene grasa o polvo", "Vas a vender el carro", "Quieres ver fugas fácil"],
+    notas: ["Motor presentable", "Conexiones protegidas", "Fugas fáciles de ver"],
   },
   "porcelanizado": porcelain("tu carro"),
   "recubrimiento-ceramico": ceramic("tu carro"),
 
   "lavada-esencial-moto": {
-    simple: "Lavamos tu moto completa y con detalle: motor, rines, guardabarros y cada rincón.",
-    para: ["Tu moto tiene barro o grasa", "La usas todos los días", "Quieres que luzca bien sin hacerlo tú"],
-    notas: ["Moto limpia de punta a punta", "Rines y motor sin mugre", "Lista el mismo día"],
+    simple: "Lavamos tu moto completa: motor, rines y cada rincón.",
+    para: ["Tiene barro o grasa", "La usas a diario", "No quieres lavarla tú"],
+    notas: ["Limpia de punta a punta", "Rines y motor sin mugre", "Lista el mismo día"],
   },
   "tratamiento-3en1-manual-moto": manual3("tu moto"),
-  "tratamiento-3en1-maquina-moto": machine3("tu moto", "la carrocería y el tanque"),
+  "tratamiento-3en1-maquina-moto": machine3("tu moto"),
   "brillado-tanque-moto": {
-    simple: "Corregimos y brillamos el tanque, la pieza que más se ve de tu moto.",
-    para: ["El tanque tiene rayones finos por roce", "Se ve opaco", "Quieres un cambio rápido"],
-    notas: ["Tanque brillante", "Menos rayones a la vista", "Listo en 1 a 2 horas"],
+    simple: "Corregimos y brillamos el tanque de tu moto.",
+    para: ["El tanque tiene rayones", "Se ve opaco", "Quieres un cambio rápido"],
+    notas: ["Tanque brillante", "Menos rayones", "Listo en 1 a 2 horas"],
   },
   "brillado-farolas-moto": {
-    simple: "Pulimos la farola de tu moto para que vuelva a ser transparente y alumbre mejor.",
-    para: ["La farola está opaca o amarilla", "De noche ves poco", "Quieres que la moto se vea más nueva"],
+    simple: "Tu farola otra vez transparente para que alumbre mejor.",
+    para: ["La farola está opaca", "De noche ves poco", "Quieres la moto más nueva"],
     notas: ["Farola transparente", "Más luz de noche", "Lista en 1 hora"],
   },
   "descontaminacion-tuberia": {
-    simple: "Limpiamos a fondo el exhosto, le quitamos los residuos pegados y le devolvemos el brillo al metal.",
-    para: ["El exhosto está manchado u opaco", "Tiene residuos negros pegados", "Quieres que el metal brille"],
-    notas: ["Metal brillante", "Sin residuos pegados", "Moto más presentable"],
+    simple: "Limpiamos el exhosto y le devolvemos el brillo al metal.",
+    para: ["El exhosto está manchado", "Tiene residuos negros", "Quieres que brille"],
+    notas: ["Metal brillante", "Sin residuos", "Moto más presentable"],
   },
   "porcelanizado-moto": porcelain("tu moto"),
   "recubrimiento-ceramico-moto": ceramic("tu moto"),

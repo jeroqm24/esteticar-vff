@@ -6,7 +6,7 @@ import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
 import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
 import { EXPLAIN } from "./explain";
-import { IconDefs, AppIcon, card } from "./appkit";
+import { IconDefs, AppIcon, card, SectionTag } from "./appkit";
 import { Delivery } from "./HowTo";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
@@ -164,9 +164,9 @@ function ServiceView({ id }) {
             <ServiceThumb s={service} w={1200} labels className="aspect-[4/3] w-full overflow-hidden rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
           </figure>
           <div className="lg:order-1">
-            <p className="text-[14px] font-semibold text-[#8a650a]">
-              Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida y entrega gratis"}
-            </p>
+            <SectionTag tone="gold" icon="gift">
+              Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida gratis"}
+            </SectionTag>
             <h1 className="mt-4 font-heading text-[36px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[52px]">
               {copy.h1 || `${service.name} en Manizales`}
             </h1>
@@ -197,32 +197,34 @@ function ServiceView({ id }) {
         {/* Explicado fácil: qué es, para quién y qué vas a notar */}
         {ex && (
           <section aria-labelledby="explicado" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
-            <div className="rounded-[26px] bg-[#F7F5F0] p-6 ring-1 ring-[#141210]/[0.07] sm:p-10">
-              <h2 id="explicado" className="text-[14px] font-semibold text-[#8a650a]">Explicado fácil</h2>
-              <p className="mt-3 max-w-3xl font-heading text-[23px] font-bold leading-[1.28] tracking-[-0.02em] text-[#141210] [text-wrap:pretty] sm:text-[30px]">{ex.simple}</p>
-              <div className="mt-8 grid gap-8 border-t border-[#141210]/10 pt-8 md:grid-cols-2 md:gap-14">
-                <div>
-                  <h3 className="font-heading text-[18px] font-extrabold text-[#141210]">Es para ti si…</h3>
-                  <ul className="mt-4 space-y-3.5">
+            <div className="rounded-[26px] bg-[#F1F6FC] p-4 ring-1 ring-[#234b78]/10 sm:p-8">
+              <div className="px-1 pt-1 sm:p-0">
+                <SectionTag tone="blue" icon="info" className="bg-white"><span id="explicado">Explicado fácil</span></SectionTag>
+                <p className="mt-3 max-w-3xl font-heading text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-[#141210] [text-wrap:balance] sm:text-[30px]">{ex.simple}</p>
+              </div>
+              <div className="mt-6 grid gap-3 md:grid-cols-2 md:gap-4">
+                <div className={`p-5 ${card}`}>
+                  <h3 className="text-[15px] font-bold text-[#234b78]">Es para ti si…</h3>
+                  <ul className="mt-3 space-y-2.5">
                     {ex.para.map((t) => (
-                      <li key={t} className="flex gap-3 text-[16px] leading-snug text-[#2b2723]">
-                        <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#141210]" />{t}
+                      <li key={t} className="flex items-center gap-3 text-[16px] leading-snug text-[#2b2723]">
+                        <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#E4EDF8] text-[#234b78]"><I.arrow width="14" height="14" /></span>{t}
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div>
-                  <h3 className="font-heading text-[18px] font-extrabold text-[#141210]">Lo que vas a notar</h3>
-                  <ul className="mt-4 space-y-3.5">
+                <div className={`p-5 ${card}`}>
+                  <h3 className="text-[15px] font-bold text-[#17603a]">Lo que vas a notar</h3>
+                  <ul className="mt-3 space-y-2.5">
                     {ex.notas.map((t) => (
-                      <li key={t} className="flex gap-3 text-[16px] leading-snug text-[#2b2723]">
-                        <I.check width="18" height="18" className="mt-0.5 shrink-0 text-[#9A7009]" />{t}
+                      <li key={t} className="flex items-center gap-3 text-[16px] leading-snug text-[#2b2723]">
+                        <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#DFF1E6] text-[#17603a]"><I.check width="15" height="15" /></span>{t}
                       </li>
                     ))}
                   </ul>
                 </div>
               </div>
-              <dl className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <dl className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:gap-4">
                 {[
                   ["clock", "Tiempo", service.time.replace("-", " a ")],
                   ex.dura ? ["shield", "Protección", ex.dura] : ["shield", "Garantía", "Escrita"],

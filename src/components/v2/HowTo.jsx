@@ -1,5 +1,6 @@
 import React from "react";
 import { I, btnDark } from "./shared";
+import { SectionTag } from "./appkit";
 
 // "Así de fácil reservas": tres pasos con dibujos propios con volumen (estilo app), colores de la marca.
 const INK = "#141210";
@@ -159,7 +160,8 @@ const STEPS = [
 export default function HowTo() {
   return (
     <section aria-labelledby="como-t" className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:pb-20">
-      <h2 id="como-t" className="font-heading text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#141210] sm:text-[40px]">
+      <SectionTag tone="blue" icon="steps">Cómo funciona</SectionTag>
+      <h2 id="como-t" className="mt-3 font-heading text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#141210] sm:text-[40px]">
         Así de fácil reservas
       </h2>
       <p className="mt-2 text-[17px] text-[#5a534b]">Tres pasos y un minuto.</p>

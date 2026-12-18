@@ -7,7 +7,7 @@ import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
-import { IconDefs, AppIcon, ICONS, card } from "./appkit";
+import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -251,6 +251,7 @@ export default function LandingV2() {
               </span>
             </div>
             <div className="px-3 pb-5 pt-5 lg:py-8 lg:pl-0 lg:pr-10">
+              <SectionTag tone="gold" icon="tag" className="mb-3 bg-white">Promoción web</SectionTag>
               <H2>Recubrimiento cerámico a mitad de precio</H2>
               <p className="mt-3 max-w-md text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
                 Hasta 5 años de protección y brillo de concesionario.
@@ -282,6 +283,7 @@ export default function LandingV2() {
           {/* Catálogo completo */}          <div>
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
+                <SectionTag tone="ink" icon="list" className="mb-3">Catálogo</SectionTag>
                 <H2>Servicios y precios</H2>
                 <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Camioneta: +$10.000.</p>
               </div>
@@ -351,6 +353,7 @@ export default function LandingV2() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
+                <SectionTag tone="ink" icon="camera" className="mb-3 bg-white">Resultados reales</SectionTag>
                 <H2>Mismo taller. Otro vehículo.</H2>
                 <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos reales, sin filtros. Arrastra para ver el cambio.</p>
               </div>
@@ -364,7 +367,7 @@ export default function LandingV2() {
             </div>
             <div className="mt-10 grid gap-y-8 md:grid-cols-2 md:gap-x-5">
               {[
-                ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", ""],
+                ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", "Lavado y descontaminación"],
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
               ].map(([b, a, car, service]) => (
                 <figure key={car} className={`p-2.5 ${card}`}>
@@ -381,10 +384,10 @@ export default function LandingV2() {
         </section>
 
         {/* Garantía: tarjetas con íconos y foto con tarjeta flotante */}
-        <section id="garantia" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-          <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
+        <section id="garantia" className="scroll-mt-20 bg-[#EFF8F2] py-14 lg:py-20">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-14">
             <div>
-              <p className="text-[14px] font-semibold text-[#8a650a]">Garantía escrita</p>
+              <SectionTag tone="green" icon="shield" className="bg-white">Garantía escrita</SectionTag>
               <H2 className="mt-3">Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
               <ul className="mt-8 grid gap-3">
                 {[
@@ -442,6 +445,7 @@ export default function LandingV2() {
 
         {/* Preguntas frecuentes: todo visible, dos columnas */}
         <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+          <SectionTag tone="ink" icon="help" className="mb-3">Ayuda</SectionTag>
           <H2>Preguntas frecuentes</H2>
           <div className="mt-8 grid max-w-3xl gap-3">
             {FAQS.map(([q, a]) => (
@@ -457,10 +461,10 @@ export default function LandingV2() {
         </section>
 
         {/* Ubicación */}
-        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-20">
+        <section id="ubicacion" className="scroll-mt-20 bg-[linear-gradient(180deg,#F1F6FC_0%,#E3EDF9_100%)] py-14 lg:py-20">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
             <div>
-              <p className="text-[14px] font-semibold text-[#8a650a]">Te esperamos</p>
+              <SectionTag tone="blue" icon="pin" className="bg-white">Te esperamos</SectionTag>
               <H2 className="mt-3"><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
               <p className="mt-3 text-[16px] text-[#5a534b]">Cerca al Hospital Universitario de Caldas. O no vengas: pasamos por tu vehículo gratis.</p>
               <dl className="mt-8 grid gap-3 text-[16px]">

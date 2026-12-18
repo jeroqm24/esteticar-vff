@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
-import { AppIcon, card } from "./appkit";
+import { AppIcon, card, SectionTag, ICONS } from "./appkit";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
@@ -129,7 +129,7 @@ export const I = {
 
 export const press = "transition-[transform,background-color,box-shadow,filter] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A7009]";
 export const btnDark = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#141210] font-semibold text-white hover:bg-[#2a2622] ${press}`;
-export const btnGold = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#D4A017] font-semibold text-[#141210] hover:bg-[#c8970f] ${press}`;
+export const btnGold = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#F7D35A_0%,#E5B323_48%,#D4A017_100%)] font-semibold text-[#141210] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_10px_22px_-12px_rgba(154,112,9,0.75)] ring-1 ring-[#B58508]/30 hover:brightness-[1.04] ${press}`;
 
 // ─── Comparador antes / después ────────────────────────────────────
 export function BeforeAfter({ before, after, alt, className = "", eager = false, hint = false, sizes = "(min-width: 1024px) 50vw, 100vw" }) {
@@ -185,7 +185,7 @@ export function WebPerks({ cta, onCta, id = "beneficios" }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-20 bg-[#F7F5F0] py-14 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="text-[14px] font-semibold text-[#8a650a]">Solo reservando en esta página</p>
+        <SectionTag tone="gold" icon="gift">Solo reservando en esta página</SectionTag>
         <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[32px] font-extrabold leading-[1.04] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[46px]">
           Reservar aquí te sale mejor.
         </h2>
@@ -214,11 +214,6 @@ export function WebPerks({ cta, onCta, id = "beneficios" }) {
 export const MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=Esteticar+Manizales+Carrera+27+%2348-26";
 export const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 
-const PinIcon = (p) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
-    <path d="M12 21.2s-6.6-5.6-6.6-11A6.6 6.6 0 0 1 12 3.6a6.6 6.6 0 0 1 6.6 6.6c0 5.4-6.6 11-6.6 11Z" /><circle cx="12" cy="10.2" r="2.4" />
-  </svg>
-);
 
 /** Botón "Llegar" para la barra fija: abre una mini hoja con Waze y Google Maps. */
 export function DirectionsButton({ onPick }) {
@@ -237,9 +232,9 @@ export function DirectionsButton({ onPick }) {
   return (
     <div ref={box} className="contents">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Cómo llegar a Esteticar"
-        className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[#F7F5F0] text-[#141210] ring-1 ring-[#141210]/12 ${press}`}>
-        <PinIcon className="text-[#141210]" />
-        <span className="text-[11px] font-semibold leading-none">Ubicación</span>
+        className={`flex h-[58px] w-[66px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-gradient-to-b from-[#EEF4FC] to-[#D9E7F8] text-[#234b78] shadow-[inset_0_1px_0_#fff,0_10px_22px_-12px_rgba(35,75,120,0.55)] ring-1 ring-[#234b78]/15 ${press}`}>
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">{ICONS.pin}</svg>
+        <span className="text-[11px] font-bold leading-none">Ubicación</span>
       </button>
       {open && (
         <>
