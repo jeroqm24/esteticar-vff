@@ -719,7 +719,7 @@ export default function AdminAppointments() {
       const patch = { saleValue: value, paidAt: new Date().toISOString(), attribution: selected.attribution || (r.channel ? { channel: r.channel } : null) };
       setAppointments(prev => prev.map(a => a.id === selected.id ? { ...a, ...patch } : a));
       setSelected(prev => ({ ...prev, ...patch }));
-      setSaleMsg(r.meta === 'no configurado' ? 'Venta guardada. Falta configurar Meta CAPI en Vercel.' : 'Venta registrada y enviada a Meta.');
+      setSaleMsg(r.meta === 'no configurado' ? 'Venta guardada. Falta configurar Meta CAPI en Vercel.' : r.meta ? 'Venta guardada. A Meta ya se le contó al aprobar el comprobante.' : 'Venta registrada y enviada a Meta.');
     } catch (e) {
       setSaleMsg('No se pudo registrar: ' + e.message);
     }

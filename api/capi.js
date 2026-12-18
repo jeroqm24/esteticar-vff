@@ -213,14 +213,17 @@ async function handleAdmin(req, res) {
   let saved = null;
   if (supabaseAdmin && appt.id) {
     ({ data: saved } = await supabaseAdmin.from('appointments')
-      .select('id, client_name, client_phone, service, traslado, confirmation_code, attribution, paid_at, sale_value').eq('id', appt.id).maybeSingle());
+      .select('id, client_name, client_phone, service, traslado, confirmation_code, attribution, paid_at, sale_value, channel, payment_status').eq('id', appt.id).maybeSingle());
   }
   const savedAttr = saved?.attribution || null;
-  const alreadySent = isPurchase && Boolean(savedAttr?.meta?.purchase_sent_at);
+  // Reserva de la página: la venta se cuenta SOLO al aprobar el comprobante, con el valor completo
+  // del servicio. Lo que se cobre después en el taller no se vuelve a contar.
+  const webBooking = saved?.channel === 'web';
+  const alreadySent = isPurchase && (webBooking || Boolean(savedAttr?.meta?.purchase_sent_at));
 
   // Guardar en la cita el valor cobrado y el origen (para el reporte de ventas por canal).
   // La fecha de la venta es la primera vez que se cobró: no se mueve al entregar.
-  if (supabaseAdmin && isPurchase && appt.id) {
+  if (supabaseAdmin && isPurchase && appt.id && !(webBooking && saved?.payment_status === 'aprobado' && saved?.sale_value)) {
     const upd = { sale_value: amount };
     if (!saved?.paid_at) upd.paid_at = new Date().toISOString();
     if (!savedAttr && attribution) upd.attribution = attribution;
@@ -229,7 +232,7 @@ async function handleAdmin(req, res) {
   }
 
   // Una sola venta por cita en Meta: si ya se envió, no se cuenta dos veces.
-  if (alreadySent) return res.status(200).json({ ok: true, meta: 'ya enviada', channel: attribution?.channel || null });
+  if (alreadySent) return res.status(200).json({ ok: true, meta: webBooking ? 'reserva web: se cuenta al aprobar el comprobante' : 'ya enviada', channel: attribution?.channel || null });
 
   const markSent = async (source) => {
     if (!supabaseAdmin || !appt.id || !isPurchase) return;

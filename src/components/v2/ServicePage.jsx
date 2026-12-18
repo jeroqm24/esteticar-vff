@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
 import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
+import { EXPLAIN } from "./explain";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -69,12 +70,16 @@ function ServiceView({ id }) {
   const [truck, setTruck] = useState(false);
   const [open, setOpen] = useState(false);
   const seen = useRef(null);
+  const navigate = useNavigate();
+  // Volver: a la página anterior si vino de la web; si entró directo (anuncio), a la lista de servicios
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/#precios"));
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const price = !service ? 0 : service.cotizacion ? service.webPrice || 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};
   const bullets = copy.bullets || bulletsFrom(service?.description);
+  const ex = service && EXPLAIN[service.id];
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
   const steps = processOf(service, 900);
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
@@ -134,11 +139,18 @@ function ServiceView({ id }) {
     <div className="min-h-[100dvh] bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
       {/* Encabezado mínimo: sin menú, un solo objetivo */}
       <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" aria-label="Ir al inicio de Esteticar" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009]">
-            <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
-          </Link>
-          <button onClick={reserve} className={`h-11 px-5 text-[15px] ${btnDark}`}>Reservar</button>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <button type="button" onClick={goBack}
+              className={`-ml-2 flex h-11 shrink-0 items-center gap-1 rounded-full pl-2 pr-3 text-[15px] font-semibold text-[#141210] hover:bg-[#141210]/[0.06] ${press}`}>
+              <I.chevron width="18" height="18" className="rotate-180" />Volver
+            </button>
+            <span aria-hidden="true" className="hidden h-6 w-px bg-[#141210]/15 min-[360px]:block" />
+            <Link to="/" aria-label="Ir al inicio de Esteticar" className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009]">
+              <img src="/logo-hero.webp" alt="Esteticar" className="h-7 w-auto min-[360px]:h-9" />
+            </Link>
+          </div>
+          <button onClick={reserve} className={`h-11 px-4 text-[14px] min-[360px]:px-5 min-[360px]:text-[15px] ${btnDark}`}>Reservar</button>
         </div>
       </header>
 
@@ -178,6 +190,51 @@ function ServiceView({ id }) {
             </div>
           </div>
         </section>
+
+        {/* Explicado fácil: qué es, para quién y qué vas a notar */}
+        {ex && (
+          <section aria-labelledby="explicado" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+            <div className="rounded-[26px] bg-white p-6 ring-1 ring-[#141210]/[0.07] sm:p-10">
+              <h2 id="explicado" className="text-[14px] font-semibold text-[#8a650a]">Explicado fácil</h2>
+              <p className="mt-3 max-w-3xl font-heading text-[23px] font-bold leading-[1.28] tracking-[-0.02em] text-[#141210] [text-wrap:pretty] sm:text-[30px]">{ex.simple}</p>
+              <div className="mt-8 grid gap-8 border-t border-[#141210]/10 pt-8 md:grid-cols-2 md:gap-14">
+                <div>
+                  <h3 className="font-heading text-[18px] font-extrabold text-[#141210]">Es para ti si…</h3>
+                  <ul className="mt-4 space-y-3.5">
+                    {ex.para.map((t) => (
+                      <li key={t} className="flex gap-3 text-[16px] leading-snug text-[#2b2723]">
+                        <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#141210]" />{t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="font-heading text-[18px] font-extrabold text-[#141210]">Lo que vas a notar</h3>
+                  <ul className="mt-4 space-y-3.5">
+                    {ex.notas.map((t) => (
+                      <li key={t} className="flex gap-3 text-[16px] leading-snug text-[#2b2723]">
+                        <I.check width="18" height="18" className="mt-0.5 shrink-0 text-[#9A7009]" />{t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <dl className="mt-9 grid grid-cols-2 gap-px overflow-hidden rounded-[16px] bg-[#141210]/[0.09] ring-1 ring-[#141210]/[0.09] sm:grid-cols-4">
+                {[
+                  ["Tiempo", service.time.replace("-", " a ")],
+                  ex.dura ? ["Protección", ex.dura] : ["Garantía", "Escrita"],
+                  ["Recogida y entrega", "Gratis"],
+                  ["Separas con", "El 10 %"],
+                ].map(([k, v]) => (
+                  <div key={k} className="bg-[#F7F5F0] px-4 py-4 sm:px-5">
+                    <dt className="text-[13px] text-[#6b635a]">{k}</dt>
+                    <dd className="mt-1 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-[#141210]">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
 
         {/* Así lo hacemos: cada etapa con su foto */}
         {steps && (

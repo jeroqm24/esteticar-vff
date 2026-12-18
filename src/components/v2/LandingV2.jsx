@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigationType } from "react-router-dom";
 import { createClient } from "@supabase/supabase-js";
 import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
@@ -57,13 +57,19 @@ const FAQS = [
 
 // ─── Página ───────────────────────────────────────────────────────
 export default function LandingV2() {
+  // Al volver con "atrás" desde un servicio: la lista queda como estaba (vehículo, lista completa y altura)
+  const navType = useNavigationType();
+  const [back] = useState(() => {
+    if (navType !== "POP") return null;
+    try { return JSON.parse(sessionStorage.getItem("ec_back")) || null; } catch { return null; }
+  });
   const [cart, setCart] = useState([]);
-  const [vehicle, setVehicle] = useState("car"); // car | truck | moto
+  const [vehicle, setVehicle] = useState(back?.vehicle || "car"); // car | truck | moto
   const [bookingOpen, setBookingOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [annIdx, setAnnIdx] = useState(0);
   const [toast, setToast] = useState(null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(!!back?.showAll);
   const nextSlot = useNextSlot(2);
 
   useEffect(() => {
@@ -87,10 +93,18 @@ export default function LandingV2() {
   // Al llegar con #precios (desde la página de un servicio), bajar a esa sección
   useEffect(() => {
     const h = window.location.hash;
+    if (!h && back?.y) {
+      const t = setTimeout(() => window.scrollTo(0, back.y), 60);
+      return () => clearTimeout(t);
+    }
     if (!h) return;
     const t = setTimeout(() => document.querySelector(h)?.scrollIntoView(), 80);
     return () => clearTimeout(t);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rememberSpot = () => {
+    try { sessionStorage.setItem("ec_back", JSON.stringify({ y: window.scrollY, vehicle, showAll })); } catch { /* modo privado */ }
+  };
 
   const isTruck = vehicle === "truck";
   const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
@@ -294,7 +308,7 @@ export default function LandingV2() {
                 const ceramic = isCeramic(s);
                 return (
                   <li key={s.id} className="flex items-center gap-3 py-5 sm:gap-4">
-                    <Link to={`/servicios/${s.id}`} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
+                    <Link to={`/servicios/${s.id}`} onClick={rememberSpot} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
                       <ServiceThumb s={s} w={200} className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] sm:h-20 sm:w-20" />
                       <div className="min-w-0 flex-1">
                         {(POPULAR.includes(s.id) || ceramic) && (
