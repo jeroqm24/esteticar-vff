@@ -23,9 +23,9 @@ const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Ca
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
 const HERO_PERKS = [
-  ["Recogida y entrega gratis", "en Manizales reservando aquí."],
-  ["Garantía escrita", "de hasta $5.000.000 mientras está con nosotros."],
-  ["Sigues tu vehículo", "desde el celular: estado y hora de entrega."],
+  ["truck", "Recogida gratis", "en Manizales"],
+  ["shield", "Garantía escrita", "hasta $5.000.000"],
+  ["phone", "Lo sigues en vivo", "desde el celular"],
 ];
 
 const ANNOUNCEMENTS = [
@@ -174,25 +174,25 @@ export default function LandingV2() {
         {/* Hero */}
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-24 lg:pt-14">
           <div className="order-2 lg:order-1">
-            <a href="#beneficios" className="inline-flex items-center gap-2 rounded-full bg-[#141210] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white hover:bg-[#2a2622]">
-              <span className="rounded-full bg-[#D4A017] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#141210]">Solo web</span>
-              Beneficios exclusivos al reservar aquí <I.arrow width="14" height="14" />
-            </a>
-            <p className="mt-4 text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
+            <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales · Carrera 27 #48-26</p>
             <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
-              Tu carro, como el día que lo <span className="text-[#9A7009]">estrenaste</span>.
+              Tu carro, como el día que lo estrenaste.
             </h1>
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, corrección de pintura, cerámico e interiores con precios publicados.
               Reservas en 1 minuto y nosotros vamos por tu vehículo.
             </p>
-            <ul className="mt-6 grid max-w-[34rem] gap-2.5">
-              {HERO_PERKS.map(([b, t]) => (
-                <li key={b} className="flex items-start gap-3 text-[16px] leading-snug text-[#3d3731]">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141210] text-[#D4A017]"><I.check width="13" height="13" /></span>
-                  <span><strong className="font-semibold text-[#141210]">{b}</strong> {t}</span>
-                </li>
-              ))}
+            {/* Franja de confianza, como las tiendas: ícono de línea, dato corto */}
+            <ul className="mt-7 grid max-w-[36rem] grid-cols-3 border-y border-[#141210]/10">
+              {HERO_PERKS.map(([icon, b, t]) => {
+                const Icon = I[icon];
+                return (
+                  <li key={b} className="flex flex-col gap-1.5 border-l border-[#141210]/10 px-3 py-3.5 first:border-l-0 first:pl-0 sm:flex-row sm:items-center sm:gap-2.5 sm:px-4">
+                    <Icon className="shrink-0 text-[#9A7009]" />
+                    <span className="text-[13px] leading-tight text-[#5a534b] sm:text-[14px]"><strong className="block font-semibold text-[#141210]">{b}</strong>{t}</span>
+                  </li>
+                );
+              })}
             </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
@@ -292,7 +292,7 @@ export default function LandingV2() {
                         {(POPULAR.includes(s.id) || ceramic) && (
                           <div className="mb-1 flex flex-wrap gap-1.5">
                             {ceramic && <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold leading-tight text-[#141210]">−50 % web</span>}
-                            {POPULAR.includes(s.id) && <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#141210] px-1.5 py-0.5 text-[11px] font-bold leading-tight text-[#D4A017]">Más pedido</span>}
+                            {POPULAR.includes(s.id) && <span className="inline-block whitespace-nowrap py-0.5 text-[12px] font-semibold leading-tight text-[#8a650a]">Más pedido</span>}
                           </div>
                         )}
                         <p className="text-[16px] font-semibold leading-snug text-[#141210] group-hover:underline group-hover:decoration-[#D4A017] group-hover:underline-offset-4">{s.name}</p>
@@ -371,21 +371,18 @@ export default function LandingV2() {
           <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
             <div className="max-w-2xl">
               <H2 light>Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
-              <ol className="mt-10 space-y-6">
+              <dl className="mt-10 divide-y divide-white/15 border-y border-white/15">
                 {[
-                  ["Garantía escrita", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
-                  ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
-                  ["Químicos profesionales", "Químicos profesionales importados de Estados Unidos, seguros para tu pintura."],
-                ].map(([t, d], i) => (
-                  <li key={t} className="grid grid-cols-[2.5rem_1fr] gap-3">
-                    <span className="font-heading text-[22px] font-extrabold tabular-nums text-[#D4A017]">0{i + 1}</span>
-                    <div>
-                      <p className="text-[18px] font-semibold">{t}</p>
-                      <p className="mt-1 text-[15px] leading-relaxed text-white/70">{d}</p>
-                    </div>
-                  </li>
+                  ["Por escrito", "Cobertura de hasta $5.000.000 durante todo el tiempo que tu vehículo esté en el taller."],
+                  ["Desde tu celular", "Ves en qué va tu vehículo y a qué hora te lo entregamos."],
+                  ["Químicos profesionales", "Importados de Estados Unidos, seguros para tu pintura."],
+                ].map(([t, d]) => (
+                  <div key={t} className="grid gap-1 py-5 sm:grid-cols-[13rem_1fr] sm:gap-6">
+                    <dt className="text-[17px] font-semibold">{t}</dt>
+                    <dd className="text-[15px] leading-relaxed text-white/70">{d}</dd>
+                  </div>
                 ))}
-              </ol>
+              </dl>
             </div>
           </div>
         </section>
@@ -413,13 +410,13 @@ export default function LandingV2() {
           <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               {GOOGLE_RATING && <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="20" height="20" />)}</span>}
-              <p className="mt-3 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[28px]">
+              <p className="mt-3 max-w-2xl font-heading text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210] [text-wrap:balance] sm:text-[26px]">
                 {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
                   ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
                   : "¿Todavía lo estás pensando? Lee lo que dicen nuestros clientes en Google."}
               </p>
             </div>
-            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>
+            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 shrink-0 whitespace-nowrap px-6 text-[15px] ${btnDark}`}>
               Ver reseñas en Google <I.arrow />
             </a>
           </div>
@@ -480,7 +477,7 @@ export default function LandingV2() {
         <section className="bg-[#141210] px-4 pb-16 pt-20 text-white sm:px-6">
           <div className="mx-auto max-w-7xl">
             <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[54px]">
-              Agenda hoy y recíbelo <span className="text-[#D4A017]">impecable</span>.
+              Agenda hoy y recíbelo impecable.
             </h2>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/70">
               Recogida y entrega gratis, separas con el 10 % y sigues tu vehículo desde el celular. Solo reservando aquí.

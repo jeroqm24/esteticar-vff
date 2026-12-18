@@ -120,6 +120,9 @@ export const I = {
   menu: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>,
   close: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
   bag: (p) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>,
+  truck: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17.5" cy="17.5" r="1.8" /></svg>,
+  shield: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>,
+  phone: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>,
   star: (p) => <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true" {...p}><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" /></svg>,
 };
 
@@ -180,24 +183,28 @@ export const WEB_PERKS = [
 export function WebPerks({ cta, onCta, id = "beneficios" }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-16 text-white lg:py-24">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#D4A017]/20 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <span className="inline-flex items-center gap-2 rounded-full bg-[#D4A017] px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#141210]">
-          <I.star width="13" height="13" /> Solo reservando en esta página
-        </span>
-        <h2 id={`${id}-t`} className="mt-5 max-w-3xl font-heading text-[36px] font-extrabold leading-[1.02] tracking-[-0.035em] [text-wrap:balance] sm:text-[56px]">
-          Beneficios <span className="text-[#D4A017]">exclusivos</span> por reservar en la web.
-        </h2>
-        <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70">Mismo taller, mismo equipo y misma garantía. Pero si reservas aquí, ganas más.</p>
-        <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid gap-x-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div>
+            <p className="text-[14px] font-semibold text-[#D4A017]">Solo reservando en esta página</p>
+            <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.035em] [text-wrap:balance] sm:text-[50px]">
+              Reservar aquí te sale mejor.
+            </h2>
+          </div>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/70 lg:mt-0 lg:pb-2">Mismo taller, mismo equipo y misma garantía. Pero si reservas por la web, esto va por nuestra cuenta.</p>
+        </div>
+        {/* Lista con valores, como una ficha de precios: sin tarjetas iguales */}
+        <dl className="mt-10 grid border-t border-white/12 sm:grid-cols-2">
           {WEB_PERKS.map(([big, t, d]) => (
-            <li key={t} className="flex flex-col rounded-[20px] bg-white/[0.06] p-4 ring-1 ring-white/10 sm:p-6">
-              <span className="font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#D4A017] tabular-nums sm:text-[40px]">{big}</span>
-              <span className="mt-3 text-[15px] font-semibold leading-snug sm:text-[17px]">{t}</span>
-              <span className="mt-1.5 text-[13px] leading-relaxed text-white/60 sm:text-[14px]">{d}</span>
-            </li>
+            <div key={t} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-4 border-b border-white/12 py-6 sm:grid-cols-[7.5rem_1fr] sm:odd:pr-10 sm:even:border-l sm:even:pl-10">
+              <dt className="font-heading text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#D4A017] tabular-nums sm:text-[36px]">{big}</dt>
+              <dd>
+                <p className="text-[17px] font-semibold leading-snug">{t}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-white/60 sm:text-[15px]">{d}</p>
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
         {cta && (
           <button onClick={onCta} className={`mt-9 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
         )}

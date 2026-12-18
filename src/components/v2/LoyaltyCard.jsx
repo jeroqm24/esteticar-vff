@@ -49,7 +49,6 @@ export default function LoyaltyCard({ card, name, coming = 0, className = "" }) 
       aria-label={`Tarjeta de fidelidad: ${shown} de ${goal} sellos${ready ? ", premio disponible" : ""}`}
     >
       <style>{`@keyframes stampIn{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
-      <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#D4A017]/15 blur-3xl" />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4A017]">Tarjeta Esteticar</p>

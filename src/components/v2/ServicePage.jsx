@@ -149,10 +149,9 @@ function ServiceView({ id }) {
             <ServiceThumb s={service} w={1200} labels className="aspect-[4/3] w-full overflow-hidden rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
           </figure>
           <div className="lg:order-1">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#141210] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white">
-              <span className="rounded-full bg-[#D4A017] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#141210]">Solo web</span>
-              {ceramic ? "−50 % y recogida gratis" : "Recogida y entrega gratis"}
-            </span>
+            <p className="text-[14px] font-semibold text-[#8a650a]">
+              Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida y entrega gratis"}
+            </p>
             <h1 className="mt-4 font-heading text-[36px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[52px]">
               {copy.h1 || `${service.name} en Manizales`}
             </h1>
@@ -204,10 +203,10 @@ function ServiceView({ id }) {
         {/* Qué incluye */}
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
           <H2>Qué incluye</H2>
-          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-7 grid border-t border-[#141210]/10 sm:grid-cols-2 sm:gap-x-12">
             {bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[16px] leading-snug text-[#2b2723] ring-1 ring-[#141210]/[0.06]">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141210] text-[#D4A017]"><I.check width="13" height="13" /></span>{b}
+              <li key={b} className="flex items-start gap-3 border-b border-[#141210]/10 py-4 text-[16px] leading-snug text-[#2b2723]">
+                <I.check width="18" height="18" className="mt-0.5 shrink-0 text-[#9A7009]" />{b}
               </li>
             ))}
           </ul>
@@ -224,10 +223,9 @@ function ServiceView({ id }) {
               ["Garantía escrita", "Respondemos hasta por $5.000.000 mientras tu vehículo está con nosotros."],
               ["Sigues tu vehículo", "Desde el celular ves en qué va y a qué hora te lo entregamos."],
               ["Pagas al final", "Separas con el 10 % y el resto lo pagas al recibirlo."],
-            ].map(([t, d], i) => (
+            ].map(([t, d]) => (
               <li key={t} className="border-t border-[#141210]/10 pt-5">
-                <span className="font-heading text-[15px] font-bold tabular-nums text-[#9A7009]">0{i + 1}</span>
-                <p className="mt-1 font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
+                <p className="font-heading text-[21px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
               </li>
             ))}
@@ -291,7 +289,7 @@ function ServiceView({ id }) {
           <div className="mx-auto max-w-6xl">
             <p className="text-[15px] font-semibold text-[#D4A017]">{service.name}</p>
             <h2 className="mt-2 max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[50px]">
-              Separa tu cupo hoy y recíbelo <span className="text-[#D4A017]">impecable</span>.
+              Separa tu cupo hoy y recíbelo impecable.
             </h2>
             <div className="mt-6">{priceBlock(true)}</div>
             <button onClick={reserve} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>Reservar ahora <I.arrow /></button>
