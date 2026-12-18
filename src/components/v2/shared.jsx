@@ -240,7 +240,7 @@ export function DirectionsButton({ onPick }) {
   return (
     <div ref={box} className="contents">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Cómo llegar a Esteticar"
-        className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-white text-[#141210] ring-1 ring-[#141210]/12 ${press}`}>
+        className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[#F7F5F0] text-[#141210] ring-1 ring-[#141210]/12 ${press}`}>
         <PinIcon className="text-[#141210]" />
         <span className="text-[11px] font-semibold leading-none">Ubicación</span>
       </button>

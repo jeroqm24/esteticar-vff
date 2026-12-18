@@ -168,7 +168,7 @@ export default function LandingV2() {
   const navLinks = [["Precios", "#precios"], ["Cerámico −50 %", "#ceramico"], ["Resultados", "#resultados"], ["Garantía", "#garantia"], ["Ubicación", "#ubicacion"]];
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
+    <div className="min-h-screen bg-white font-body text-[#2b2723] antialiased">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:font-semibold">
         Saltar al contenido
       </a>
@@ -181,7 +181,7 @@ export default function LandingV2() {
       </div>
 
       {/* Encabezado */}
-      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
             <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
@@ -205,7 +205,7 @@ export default function LandingV2() {
           </div>
         </div>
         {menuOpen && (
-          <nav className="border-t border-[#141210]/[0.07] bg-[#F7F5F0] px-4 py-2 lg:hidden" aria-label="Menú móvil">
+          <nav className="border-t border-[#141210]/[0.07] bg-white px-4 py-2 lg:hidden" aria-label="Menú móvil">
             {navLinks.map(([l, h]) => (
               <a key={h} href={h} onClick={() => setMenuOpen(false)} className="block py-3 text-[17px] font-semibold text-[#141210]">{l}</a>
             ))}
@@ -373,7 +373,7 @@ export default function LandingV2() {
         </section>
 
         {/* Resultados: una grande y dos apiladas */}
-        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-20">
+        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -430,7 +430,7 @@ export default function LandingV2() {
         </section>
 
         {/* Reseñas: al perfil real */}
-        <section className="border-y border-[#141210]/[0.08] bg-white">
+        <section className="border-y border-[#141210]/[0.08] bg-[#F7F5F0]">
           <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex items-start gap-4 sm:items-center sm:gap-5">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_0_0_1px_rgba(20,18,16,0.08),0_10px_24px_-14px_rgba(20,18,16,0.45)]">
@@ -470,7 +470,7 @@ export default function LandingV2() {
         </section>
 
         {/* Ubicación */}
-        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-20">
+        <section id="ubicacion" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-20">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
             <div>
               <p className="text-[14px] font-semibold text-[#8a650a]">Te esperamos</p>
@@ -488,11 +488,11 @@ export default function LandingV2() {
                   className={`inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/20 hover:ring-[#141210]/50 ${press}`}>Google Maps</a>
               </div>
             </div>
-            {/* Mapa sin el recuadro de Google (se recorta) y con tarjeta propia */}
+            {/* Mapa de Google a tamaño normal (recortarlo fallaba en algunos celulares) y con tarjeta propia */}
             <div className="relative h-[380px] overflow-hidden rounded-[22px] ring-1 ring-[#141210]/10 lg:h-auto lg:min-h-[460px]">
-              <iframe title="Mapa de Esteticar en Manizales" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+              <iframe title="Mapa de Esteticar en Manizales" width="100%" height="100%" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=17&output=embed"
-                className="absolute left-0 top-[-160px] h-[calc(100%+320px)] w-full" />
+                className="absolute inset-0 h-full w-full border-0" />
               <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white/95 p-3 pl-4 shadow-[0_12px_30px_-12px_rgba(60,40,10,0.45)] backdrop-blur sm:inset-x-auto sm:left-4 sm:bottom-4 sm:max-w-[380px]">
                 <div className="min-w-0 flex-1">
                   <p className="font-heading text-[16px] font-extrabold text-[#141210]">Esteticar</p>
@@ -533,7 +533,7 @@ export default function LandingV2() {
       </footer>
 
       {/* Barra fija inferior en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {nextSlot && cart.length === 0 && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>}
         <div className="flex gap-2">
           <DirectionsButton onPick={(app) => track("FindLocation", { app })} />

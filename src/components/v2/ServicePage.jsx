@@ -136,9 +136,9 @@ function ServiceView({ id }) {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#F7F5F0] font-body text-[#2b2723] antialiased">
+    <div className="min-h-[100dvh] bg-white font-body text-[#2b2723] antialiased">
       {/* Encabezado mínimo: sin menú, un solo objetivo */}
-      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button type="button" onClick={goBack}
@@ -169,9 +169,9 @@ function ServiceView({ id }) {
             </h1>
             <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || service.description}</p>
 
-            <div className="mt-6 rounded-[22px] bg-white p-5 ring-1 ring-[#141210]/[0.08] sm:p-6">
+            <div className="mt-6 rounded-[22px] bg-[#F7F5F0] p-5 ring-1 ring-[#141210]/[0.08] sm:p-6">
               {!isMoto && service.truckSurcharge ? (
-                <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#EFEBE3] p-1">
+                <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#F7F5F0] p-1">
                   {[[false, "Carro"], [true, `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
                     <button key={l} role="tab" aria-selected={truck === v} onClick={() => setTruck(v)}
                       className={`h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${truck === v ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b]"}`}>{l}</button>
@@ -194,7 +194,7 @@ function ServiceView({ id }) {
         {/* Explicado fácil: qué es, para quién y qué vas a notar */}
         {ex && (
           <section aria-labelledby="explicado" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-20">
-            <div className="rounded-[26px] bg-white p-6 ring-1 ring-[#141210]/[0.07] sm:p-10">
+            <div className="rounded-[26px] bg-[#F7F5F0] p-6 ring-1 ring-[#141210]/[0.07] sm:p-10">
               <h2 id="explicado" className="text-[14px] font-semibold text-[#8a650a]">Explicado fácil</h2>
               <p className="mt-3 max-w-3xl font-heading text-[23px] font-bold leading-[1.28] tracking-[-0.02em] text-[#141210] [text-wrap:pretty] sm:text-[30px]">{ex.simple}</p>
               <div className="mt-8 grid gap-8 border-t border-[#141210]/10 pt-8 md:grid-cols-2 md:gap-14">
@@ -226,7 +226,7 @@ function ServiceView({ id }) {
                   ["Recogida y entrega", "Gratis"],
                   ["Separas con", "El 10 %"],
                 ].map(([k, v]) => (
-                  <div key={k} className="bg-[#F7F5F0] px-4 py-4 sm:px-5">
+                  <div key={k} className="bg-white px-4 py-4 sm:px-5">
                     <dt className="text-[13px] text-[#6b635a]">{k}</dt>
                     <dd className="mt-1 font-heading text-[17px] font-extrabold tracking-[-0.01em] text-[#141210]">{v}</dd>
                   </div>
@@ -242,7 +242,7 @@ function ServiceView({ id }) {
             <H2>Así lo hacemos, paso a paso</H2>
             <ol className="mt-7 grid gap-4 sm:grid-cols-3">
               {steps.map((p, i) => (
-                <li key={p.label} className="overflow-hidden rounded-[20px] bg-white ring-1 ring-[#141210]/[0.07]">
+                <li key={p.label} className="overflow-hidden rounded-[20px] bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07]">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <img src={p.src} alt={p.desc} loading="lazy" className="loaded h-full w-full object-cover" />
                     <span className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#D4A017] font-heading text-[16px] font-extrabold text-[#141210]">{i + 1}</span>
@@ -294,7 +294,7 @@ function ServiceView({ id }) {
         </section>
 
         {/* Preguntas */}
-        <section className="border-t border-[#141210]/[0.08] bg-[#EFEBE3] py-14 lg:py-18">
+        <section className="border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-18">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <H2>Preguntas frecuentes</H2>
             <div className="mt-7 divide-y divide-[#141210]/10 border-y border-[#141210]/10">
@@ -320,7 +320,7 @@ function ServiceView({ id }) {
           <ul className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {related.map((r) => (
               <li key={r.id}>
-                <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-white ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
+                <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden rounded-[18px] bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07] hover:ring-[#141210]/20 ${press}`}>
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <ServiceThumb s={r} w={500} labels className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" />
                     {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
@@ -362,7 +362,7 @@ function ServiceView({ id }) {
       </footer>
 
       {/* Botón fijo en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {slotText && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {slotText}</p>}
         <div className="flex gap-2">
         <DirectionsButton onPick={(app) => track("FindLocation", { app })} />

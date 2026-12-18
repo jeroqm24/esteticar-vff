@@ -92,8 +92,8 @@ export default function HowTo() {
       <p className="mt-2 text-[17px] text-[#5a534b]">Tres pasos y un minuto.</p>
       <ol className="mt-7 grid gap-3 md:grid-cols-3 md:gap-5">
         {STEPS.map(([art, t, d], i) => (
-          <li key={t} className="flex items-center gap-4 rounded-[22px] bg-white p-3 pr-5 ring-1 ring-[#141210]/[0.07] shadow-[0_14px_34px_-24px_rgba(60,40,10,0.45)] md:flex-col md:items-stretch md:gap-0 md:p-4">
-            <div className="relative aspect-[4/3] w-[118px] shrink-0 overflow-hidden rounded-[16px] bg-[#F7F2E8] md:w-full">
+          <li key={t} className="flex items-center gap-4 rounded-[22px] bg-[#F7F5F0] p-3 pr-5 ring-1 ring-[#141210]/[0.07] shadow-[0_14px_34px_-24px_rgba(60,40,10,0.45)] md:flex-col md:items-stretch md:gap-0 md:p-4">
+            <div className="relative aspect-[4/3] w-[118px] shrink-0 overflow-hidden rounded-[16px] bg-white md:w-full">
               {React.createElement(art)}
               <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-[#141210] font-heading text-[13px] font-bold text-[#D4A017] md:left-3 md:top-3 md:h-8 md:w-8 md:text-[14px]">{i + 1}</span>
             </div>
