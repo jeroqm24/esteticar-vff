@@ -215,10 +215,6 @@ export default function LandingV2() {
             <img src="/hero-carro-moto.webp" srcSet={srcSetOf("/hero-carro-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
               alt="Camioneta de alta gama y motocicleta negras sobre fondo oscuro" width="1400" height="1050"
               fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover lg:aspect-[6/5]" />
-            <figcaption className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-5 text-[13px] font-medium text-white/70 sm:px-7 sm:pt-6 sm:text-[14px]">
-              <span>Carros y camionetas</span>
-              <span>Motos</span>
-            </figcaption>
           </figure>
         </section>
 
