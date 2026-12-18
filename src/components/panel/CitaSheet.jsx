@@ -3,7 +3,7 @@ import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, addDays, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
-  inviteWeb, STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm,
+  inviteWeb, STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm, paidOf, restOf,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
 import { DateField } from "./DatePicker";
@@ -12,7 +12,7 @@ import { LOYALTY, isRedeemed, isWebBooking } from "../../lib/loyalty";
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
 
 // ─── Pagos: aprobar / rechazar (lo usan la ficha y la pestaña Pagos) ────────
-export async function decidePayment(a, approve, ui) {
+export async function decidePayment(a, approve, ui, amount = null) {
   if (!approve) {
     const ok = await ui.confirm({
       title: "¿El pago no llegó?", danger: true, confirm: "Sí, no llegó",
@@ -20,7 +20,7 @@ export async function decidePayment(a, approve, ui) {
     });
     if (!ok) return null;
   }
-  const row = await api("/api/appointments?action=payment-decision", { method: "POST", body: JSON.stringify({ id: a.id, approve }) });
+  const row = await api("/api/appointments?action=payment-decision", { method: "POST", body: JSON.stringify({ id: a.id, approve, amount }) });
   if (!row.wa_sent) {
     const where = isPickup(a) && a.address ? `Pasamos por tu vehículo a ${a.address}.${row.pickup_note ? `\n\n${row.pickup_note}` : ""}` : `Te esperamos en ${ADDRESS}.`;
     openWA(a.client_phone, approve
@@ -64,7 +64,8 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
     await patch({ stage: s }, `Marcado como ${STAGE[s].label.toLowerCase()}`);
     if (s === "listo") {
       const back = isPickup(a) && a.address ? "Te lo llevamos a la dirección que nos diste." : `Puedes pasar por él a ${ADDRESS}.`;
-      const rest = a.deposit_amount && a.service_value && a.payment_status === "aprobado" ? ` Queda pendiente ${money(a.service_value - a.deposit_amount)}.` : "";
+      const r = a.payment_status === "aprobado" ? restOf(a) : null;
+      const rest = r === null ? "" : r > 0 ? ` Queda pendiente ${money(r)}.` : " Ya está pago en su totalidad.";
       openWA(a.client_phone, `Hola ${firstName(a.client_name)}, tu vehículo ya está listo. ${back}${rest}`);
     }
   };
@@ -305,9 +306,12 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
               ? <a href={a.receipt_url} target="_blank" rel="noreferrer" className="flex h-24 w-20 shrink-0 items-center justify-center rounded-xl bg-[#141210]/[0.05] text-[12px] font-semibold underline">PDF</a>
               : <a href={a.receipt_url} target="_blank" rel="noreferrer" className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#141210]/[0.05]"><img src={a.receipt_url} alt="Comprobante" className="h-full w-full object-cover" /></a>)}
             <dl className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1 text-[14px]">
-              <dt className="text-[#8a8278]">Anticipo</dt><dd className="text-right font-semibold tabular-nums">{money(a.deposit_amount)}</dd>
               <dt className="text-[#8a8278]">Servicio</dt><dd className="text-right tabular-nums">{money(a.service_value)}</dd>
-              {a.service_value && a.deposit_amount ? <><dt className="text-[#8a8278]">Falta cobrar</dt><dd className="text-right font-semibold tabular-nums">{money(a.service_value - (a.payment_status === "aprobado" ? a.deposit_amount : 0))}</dd></> : null}
+              <dt className="text-[#8a8278]">Anticipo (10 %)</dt><dd className="text-right tabular-nums">{money(a.deposit_amount)}</dd>
+              {a.payment_status === "aprobado"
+                ? <><dt className="text-[#8a8278]">Pagó</dt><dd className="text-right font-semibold tabular-nums text-emerald-700">{money(paidOf(a))}</dd></>
+                : a.attribution?.receipt?.monto ? <><dt className="text-[#8a8278]">El comprobante dice</dt><dd className="text-right font-semibold tabular-nums">{money(a.attribution.receipt.monto)}</dd></> : null}
+              {restOf(a) !== null && a.payment_status === "aprobado" ? <><dt className="text-[#8a8278]">Falta cobrar</dt><dd className="text-right font-semibold tabular-nums">{restOf(a) > 0 ? money(restOf(a)) : "Nada, pagó todo"}</dd></> : null}
             </dl>
           </div>
           {a.payment_status === "por_revisar" && (

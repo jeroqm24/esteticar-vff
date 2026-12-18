@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { parseAgenda, fmtHour } from "../../lib/agenda";
-import { api, money, firstName, isPickup, stageOf, NEXT_STAGE, STAGE, ADDRESS, openWA, norm, last10, prettyPhone, dayLabel } from "./lib";
+import { api, money, restOf, firstName, isPickup, stageOf, NEXT_STAGE, STAGE, ADDRESS, openWA, norm, last10, prettyPhone, dayLabel } from "./lib";
 import { Btn, Icon, Avatar, Skeleton, UIProvider, useUI, inputCls } from "./ui";
 import Agenda from "./Agenda";
 import Pagos from "./Pagos";
@@ -161,7 +161,8 @@ function Shell({ email }) {
       });
       if (to === "listo" && a.client_phone) {
         const back = isPickup(a) && a.address ? "Te lo llevamos a la dirección que nos diste." : `Puedes pasar por él a ${ADDRESS}.`;
-        const rest = a.deposit_amount && a.service_value && a.payment_status === "aprobado" ? ` Queda pendiente ${money(a.service_value - a.deposit_amount)}.` : "";
+        const r = a.payment_status === "aprobado" ? restOf(a) : null;
+        const rest = r === null ? "" : r > 0 ? ` Queda pendiente ${money(r)}.` : " Ya está pago en su totalidad.";
         openWA(a.client_phone, `Hola ${firstName(a.client_name)}, tu vehículo ya está listo. ${back}${rest}`);
       }
       load();

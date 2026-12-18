@@ -7,6 +7,11 @@ export const SITE = "https://www.esteticarmanizales.com";
 export const ADDRESS = "Carrera 27 #48-26, Manizales";
 
 export const money = (n) => "$" + Math.round(Number(n || 0)).toLocaleString("es-CO");
+/** Lo que pagó el cliente por la página (puede ser más del anticipo, incluso todo). 0 si aún no está confirmado. */
+export const paidOf = (a) => (a?.payment_status !== "aprobado" ? 0
+  : Number(a.attribution?.paid_amount) || (a.attribution?.receipt?.ok ? Number(a.attribution.receipt.monto) : 0) || Number(a.deposit_amount) || 0);
+/** Lo que falta cobrar al entregar (null si no se conoce el valor del servicio). */
+export const restOf = (a) => (Number(a?.service_value) > 0 ? Math.max(0, Number(a.service_value) - paidOf(a)) : null);
 export const shortMoney = (n) => {
   n = Number(n || 0);
   if (n >= 1e6) return `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(".", ",")} M`;

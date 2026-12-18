@@ -407,6 +407,14 @@ const SITE_URL = process.env.SITE_URL || 'https://www.esteticarmanizales.com';
 
 // Comprobante después de reservar (como un pedido "esperando comprobante"): el cliente lo adjunta
 // con el código de su reserva y su celular. Se puede hacer al momento o más tarde.
+const cop = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
+// "Pagó $49.000 de $49.000 · pagó todo" / "Pagó $4.900 de $49.000 · falta $44.100 al entregar"
+const moneyLine = (paid, total) => {
+  const p = Number(paid) || 0, t = Number(total) || 0;
+  if (!t) return `Pagó ${cop(p)}`;
+  return p >= t ? `Pagó ${cop(p)} de ${cop(t)} · pagó todo` : `Pagó ${cop(p)} de ${cop(t)} · falta ${cop(t - p)} al entregar`;
+};
+
 const handleAttachReceipt = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = req.body || {};
@@ -443,7 +451,7 @@ const handleAttachReceipt = async (req, res) => {
   if (check.ok) {
     const row = await decidePayment(appt.id, true, { attribution }).catch((e) => { console.error('[auto approve]', e.message); return null; });
     if (row) {
-      await notifyTelegram(`✅ Pago verificado solo · ${appt.client_name || ''} · ${appt.service || ''} · ${Number(read.monto).toLocaleString('es-CO')}`);
+      await notifyTelegram(`✅ Pago verificado solo · ${appt.client_name || ''} · ${appt.service || ''}\n${moneyLine(read.monto, appt.service_value)}`);
       return res.status(200).json({ ok: true, verified: true, status: 'aprobado', tracking_token: row.tracking_token, wa_sent: row.wa_sent });
     }
   }
@@ -451,7 +459,7 @@ const handleAttachReceipt = async (req, res) => {
   const wa = await sendReservaGratis(appt.client_phone, 'reserva_web_recibida', [
     String(appt.client_name || '').split(/\s+/)[0] || 'cliente', appt.service, whenText(appt), appt.confirmation_code,
   ]).catch(() => ({ sent: false }));
-  await notifyTelegram(`🧾 Comprobante por revisar · ${appt.client_name || ''} · ${appt.service || ''}\nMotivo: ${check.motivos.join('; ')}\nRevísalo en ${SITE_URL}/admin`);
+  await notifyTelegram(`🧾 Comprobante por revisar · ${appt.client_name || ''} · ${appt.service || ''}\n${read?.monto ? moneyLine(read.monto, appt.service_value) : `Anticipo esperado: ${cop(appt.deposit_amount)} (no se pudo leer el monto)`}\nMotivo: ${check.motivos.join('; ')}\nRevísalo en ${SITE_URL}/admin#pagos`);
   return res.status(200).json({ ok: true, verified: false, status: 'por_revisar', wa_sent: Boolean(wa?.sent) });
 };
 
@@ -593,20 +601,26 @@ const handlePaymentDecision = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { id, approve } = req.body || {};
   if (!id) return res.status(400).json({ error: 'Falta la cita' });
-  try { return res.status(200).json(await decidePayment(id, approve)); }
+  // Cuánto llegó de verdad (el cliente puede pagar más del anticipo, incluso todo)
+  const amount = Math.max(0, Math.min(50000000, parseInt(String(req.body?.amount ?? '').replace(/\D/g, ''), 10) || 0));
+  try { return res.status(200).json(await decidePayment(id, approve, {}, amount || null)); }
   catch (e) { return res.status(500).json({ error: e.message }); }
 };
 
 // Aprobar o rechazar un pago: WhatsApp al cliente y, al aprobar, la venta a Meta.
 // La usan el botón del panel y la verificación automática del comprobante.
-async function decidePayment(id, approve, extra = {}) {
+async function decidePayment(id, approve, extra = {}, amount = null) {
   const upd = approve
     ? { payment_status: 'aprobado', ...extra }
     : { payment_status: 'rechazado', status: 'cancelada', ...extra };
   if (approve) {
     // Enlace "Mi carro" listo para mandarlo en el mensaje de confirmación
-    const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token').eq('id', id).maybeSingle();
+    const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token, attribution, deposit_amount').eq('id', id).maybeSingle();
     if (!cur?.tracking_token) upd.tracking_token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
+    // Lo que pagó: lo que confirma el equipo, o lo que se leyó del comprobante, o el anticipo
+    const attr = upd.attribution || cur?.attribution || {};
+    const paid = amount || Number(attr.receipt?.monto) || Number(cur?.deposit_amount) || null;
+    if (paid) upd.attribution = { ...attr, paid_amount: paid };
   }
   const { data, error } = await supabaseAdmin.from('appointments').update(upd).eq('id', id).select().single();
   if (error) throw new Error(error.message);

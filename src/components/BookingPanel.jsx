@@ -257,6 +257,12 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                 {payReady && step < 3 && total > 0 && (
                   <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">Separas con {money(deposit)} · recogida y entrega gratis</p>
                 )}
+                {step === 3 && total > deposit && (
+                  <div className="-mt-1 mb-3 flex items-baseline justify-between rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <span className="text-[14px] text-neutral-600">Al recibir tu vehículo pagas</span>
+                    <span className="text-[16px] font-bold tabular-nums text-[#141210]">{money(total - deposit)}</span>
+                  </div>
+                )}
                 {step === lastStep && (
                   <p className="mb-3 text-center text-[12px] leading-snug text-neutral-500">Al reservar aceptas el tratamiento de tus datos para gestionar tu cita, según nuestra <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">política de privacidad</a>.</p>
                 )}
@@ -476,7 +482,7 @@ function PayStep({ pagos, deposit, pct, total, file, setFile }) {
   const [copied, setCopied] = useState("");
   const copy = (k, v) => { navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }); };
   const rows = [
-    { k: "monto", label: "Monto exacto a transferir", value: "$" + deposit.toLocaleString("es-CO"), copyValue: String(deposit) },
+    { k: "monto", label: `Monto a transferir (${pct} %)`, value: "$" + deposit.toLocaleString("es-CO"), copyValue: String(deposit) },
     pagos?.nequi && { k: "nequi", label: "Nequi", value: pagos.nequi },
     pagos?.breb && { k: "breb", label: "Llave Bre-B", value: pagos.breb },
     pagos?.bancolombia && { k: "bancolombia", label: "Bancolombia · cuenta de ahorros", value: pagos.bancolombia },
@@ -487,7 +493,7 @@ function PayStep({ pagos, deposit, pct, total, file, setFile }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-[14px] leading-relaxed text-emerald-900">
-        Tu reserva ya está guardada. Transfiere el <strong>{pct} %</strong> ({"$" + deposit.toLocaleString("es-CO")} de {"$" + total.toLocaleString("es-CO")}) y adjunta la foto del comprobante para confirmarla. El resto lo pagas al recibir tu vehículo.
+        Transfiere el <strong>{pct}&nbsp;%</strong> ({"$" + deposit.toLocaleString("es-CO")} de {"$" + total.toLocaleString("es-CO")}) y adjunta la foto del comprobante: con eso queda tu reserva.{total > deposit ? <> El resto, <strong>{"$" + (total - deposit).toLocaleString("es-CO")}</strong>, lo pagas al recibir tu vehículo. Si prefieres, puedes transferir el total.</> : null}
       </div>
       <ol className="space-y-1.5 text-[14px] text-neutral-700">
         <li><strong className="text-[#141210]">1.</strong> Copia el monto y la cuenta.</li>

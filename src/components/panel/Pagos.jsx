@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { money, firstName, whenLabel, isPickup, openWA, dayLabel, PAY } from "./lib";
+import { money, firstName, whenLabel, isPickup, openWA, dayLabel, PAY, paidOf, restOf } from "./lib";
 import { fmtHour, addDays, fmtDate } from "../../lib/agenda";
 import { Btn, Icon, Card, Chip, Segmented, Empty, useUI } from "./ui";
 import { decidePayment } from "./CitaSheet";
@@ -36,7 +36,7 @@ export default function Pagos({ data, today, onOpen, reload }) {
   const since = addDays(today, -29);
   const aprob30 = [...groups.auto, ...groups.mano].filter((a) => dayOf(a.paid_at || a.created_date) >= since);
   const auto30 = aprob30.filter(isAuto);
-  const recibido30 = aprob30.reduce((n, a) => n + (Number(a.deposit_amount) || 0), 0);
+  const recibido30 = aprob30.reduce((n, a) => n + paidOf(a), 0);
   const autoHoy = groups.auto.filter((a) => dayOf(a.paid_at) === today).length;
   const pctAuto = aprob30.length ? Math.round((auto30.length / aprob30.length) * 100) : null;
 
@@ -50,7 +50,7 @@ export default function Pagos({ data, today, onOpen, reload }) {
       {/* Resumen */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat dark label="Confirmados solos" value={auto30.length} sub={autoHoy ? `${autoHoy} hoy · últimos 30 días` : "últimos 30 días"} onClick={() => setTab("auto")} />
-        <Stat label="Anticipos recibidos" value={money(recibido30)} sub={`${aprob30.length} pagos · 30 días`} />
+        <Stat label="Pagos recibidos" value={money(recibido30)} sub={`${aprob30.length} pagos · 30 días`} />
         <Stat label="Por revisar" value={groups.revisar.length} sub={groups.revisar.length ? "necesitan tu ojo" : "todo al día"} warn={groups.revisar.length > 0} onClick={() => setTab("revisar")} />
         <Stat label="Sin revisión manual" value={pctAuto === null ? "—" : `${pctAuto} %`} sub="de los pagos se confirmaron solos" />
       </div>
@@ -85,7 +85,8 @@ export default function Pagos({ data, today, onOpen, reload }) {
                 <span className="block truncate text-[15px] font-semibold text-[#141210]">{a.client_name}</span>
                 <span className="block truncate text-[13px] text-[#6b645b]">{a.service} · {whenLabel(a, today)}</span>
                 <span className="mt-1 flex flex-wrap gap-1.5">
-                  <Chip className={PAY[a.payment_status]?.chip}>{money(a.deposit_amount)}</Chip>
+                  <Chip className={PAY[a.payment_status]?.chip}>{a.payment_status === "aprobado" ? `Pagó ${money(paidOf(a))}` : money(a.deposit_amount)}</Chip>
+                  {a.payment_status === "aprobado" && restOf(a) !== null && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">{restOf(a) > 0 ? `Falta ${money(restOf(a))}` : "Pagó todo"}</Chip>}
                   {tab === "mano" && a.paid_at && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">Confirmado {whenDone(a.paid_at, today)}</Chip>}
                 </span>
               </button>
@@ -146,6 +147,7 @@ function AutoCard({ a, today, onOpen, reload }) {
   };
   const checks = [
     ["Monto", r.monto ? `${money(r.monto)} (anticipo ${money(a.deposit_amount)})` : `anticipo ${money(a.deposit_amount)}`],
+    ["Al entregar", restOf(a) === null ? "según el valor del servicio" : restOf(a) > 0 ? `falta cobrar ${money(restOf(a))}` : "nada, pagó todo"],
     ["Cuenta del negocio", [r.banco, r.destino].filter(Boolean).join(" · ") || "coincide"],
     ["Fecha", r.fecha && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? fmtDate(r.fecha) : r.fecha || "reciente"],
     ["Comprobante único", r.referencia ? `Ref. ${r.referencia}` : "no repetido"],
@@ -158,7 +160,8 @@ function AutoCard({ a, today, onOpen, reload }) {
       <div className="flex gap-4 p-4">
         <Thumb a={a} onZoom={() => setZoom(true)} />
         <button onClick={() => onOpen(a)} className="min-w-0 flex-1 text-left">
-          <p className="font-heading text-[26px] font-extrabold leading-none tabular-nums text-[#141210]">{money(r.monto || a.deposit_amount)}</p>
+          <p className="font-heading text-[26px] font-extrabold leading-none tabular-nums text-[#141210]">{money(paidOf(a))}</p>
+          <p className="mt-1 text-[12px] font-semibold text-[#6b645b]">{restOf(a) === null ? "pagado" : restOf(a) > 0 ? `de ${money(a.service_value)} · falta ${money(restOf(a))}` : "pagó el servicio completo"}</p>
           <p className="mt-2 truncate text-[16px] font-semibold text-[#141210]">{a.client_name}</p>
           <p className="truncate text-[14px] text-[#6b645b]">{a.service}</p>
           <p className="text-[14px] text-[#6b645b]">{whenLabel(a, today)}{isPickup(a) ? " · recogida" : ""}</p>
@@ -187,9 +190,11 @@ function ReviewCard({ a, today, onOpen, reload }) {
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);
   const r = a.attribution?.receipt;
+  const [amount, setAmount] = useState(String(r?.monto || a.deposit_amount || ""));
+  const amt = parseInt(String(amount).replace(/\D/g, ""), 10) || 0;
   const go = async (ok) => {
     setBusy(true);
-    try { if (await decidePayment(a, ok, ui)) reload(); else setBusy(false); }
+    try { if (await decidePayment(a, ok, ui, ok ? amt || null : null)) reload(); else setBusy(false); }
     catch (e) { ui.toast(e.message, { tone: "error" }); setBusy(false); }
   };
   return (
@@ -212,7 +217,14 @@ function ReviewCard({ a, today, onOpen, reload }) {
         </div>
       )}
       <div className="border-t border-[#141210]/[0.06] px-4 pb-4 pt-3">
-        <p className="mb-3 text-[13px] text-[#6b645b]">Revisa en Nequi o Bancolombia que llegaron {money(a.deposit_amount)}.</p>
+        <label className="mb-3 block">
+          <span className="text-[13px] text-[#6b645b]">Revisa en Nequi o Bancolombia cuánto llegó (anticipo: {money(a.deposit_amount)}; si pagó todo, pon el total):</span>
+          <span className="mt-1.5 flex items-center gap-2">
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Monto que llegó"
+              className="h-11 w-40 rounded-xl bg-white px-3 text-[16px] font-semibold tabular-nums ring-1 ring-[#141210]/15 focus:outline-none focus:ring-2 focus:ring-[#D4A017]" />
+            {a.service_value ? <span className="text-[13px] text-[#6b645b]">{amt >= a.service_value ? "Pagó todo" : `Faltaría ${money(Math.max(0, a.service_value - amt))}`}</span> : null}
+          </span>
+        </label>
         <div className="flex gap-2">
           <Btn v="green" s="lg" className="flex-1" disabled={busy} onClick={() => go(true)}><Icon name="check" size={18} />{busy ? "Confirmando…" : "Sí llegó · Confirmar"}</Btn>
           <Btn v="soft" s="lg" disabled={busy} onClick={() => go(false)}>No llegó</Btn>
