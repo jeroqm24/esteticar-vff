@@ -8,6 +8,7 @@ import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
+import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf } from './_lib/cupos.js';
 import { loyaltyCard, loyaltyByPhone, phoneKey, isRedeemed, LOYALTY } from '../src/lib/loyalty.js';
 
 const supabaseAdmin = createClient(
@@ -141,12 +142,15 @@ const loadAgendaAppts = async () => {
   }
   return data || [];
 };
-const freeAt = async (date, time, hours) => {
-  const cfg = await getAgenda();
-  const [appts, blocks] = await Promise.all([loadAgendaAppts(), getBlocks()]);
-  const day = availability(cfg, { appts, blocks, services: SERVICES, fromDate: date, days: 1, needHours: hours, now: { date: '0000-00-00', hour: 0 } })[0];
-  const slot = day?.slots.find((x) => x.time.slice(0, 2) === String(time).padStart(5, '0').slice(0, 2));
-  return slot ? slot.free : 0;
+const freeAt = (date, time, hours, opts) => freeAtShared(supabaseAdmin, date, time, hours, opts);
+
+// Panel: ¿esta cita cabe? Devuelve el aviso si no cabe, o null.
+const panelSlotFull = async (a, excludeId) => {
+  const iso = toISODate(a.date, a.created_date);
+  const time = a.time || (hourOf(String(a.date || '').split(/a las/i)[1]) != null ? `${hourOf(String(a.date).split(/a las/i)[1])}:00` : null);
+  if (!iso || !time) return null; // sin fecha u hora clara no se puede comparar
+  const free = await freeAt(iso, time, hoursOf(a.service, a.duration_hours), { excludeId });
+  return free < 1 ? 'Ese horario ya está lleno (o el taller está cerrado): se cruzaría con otra cita.' : null;
 };
 
 // Cupos públicos: solo día, hora y cuántos puestos libres. Nunca datos de clientes.
@@ -312,6 +316,8 @@ const handlePublicBooking = async (req, res) => {
   const today = BOGOTA_TODAY();
   const max = new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10);
   if (date < today || date > max) return res.status(400).json({ error: 'Fecha no disponible' });
+  const nowB = nowBogota();
+  if (date === nowB.date && (hourOf(time) ?? 0) <= nowB.hour + 1) return res.status(409).json({ error: 'Esa hora ya pasó o está muy cerca. Elige otra, por favor.' });
 
   // Mismo formato que usa el bot ("jueves, 17 de diciembre de 2026 a las 9:00 a.m.") para recordatorios y admin
   const dateText = spanishDate(date, time);
@@ -372,6 +378,13 @@ const handlePublicBooking = async (req, res) => {
     console.error('WEB BOOKING ERROR:', error.message);
     return res.status(500).json({ error: 'No pudimos guardar la reserva' });
   }
+  // Dos personas pudieron tomar el último puesto en el mismo segundo: se queda quien llegó primero
+  try {
+    if (await overbookedAfterInsert(supabaseAdmin, inserted)) {
+      await supabaseAdmin.from('appointments').delete().eq('id', inserted.id);
+      return res.status(409).json({ error: 'Ese horario se acaba de ocupar. Elige otro, por favor.' });
+    }
+  } catch (e) { console.error('[book] verificación de cupo', e?.message); }
   try {
     const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
     const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
@@ -802,6 +815,17 @@ export default async function handler(req, res) {
     const ALLOWED = ['status', 'date', 'time', 'service', 'services', 'notes', 'traslado', 'pickup_option', 'pickup_price', 'total_amount', 'discount', 'client_name', 'client_phone', 'client_email', 'client_birthday', 'vehicle_type', 'vehicle_plate', 'duration_hours', 'origin', 'reminder_sent', 'price_display', 'delivery_at', 'stage', 'bay', 'tracking_token', 'placa', 'payment_status', 'address', 'service_value', 'sale_value'];
     const safe = Object.fromEntries(Object.entries(updates).filter(([k]) => ALLOWED.includes(k)));
     if (Object.keys(safe).length === 0) return res.status(400).json({ error: 'No valid fields' });
+    // Mover o cambiar el servicio de una cita: que no se cruce con otras (salvo que el admin confirme)
+    if (!req.body.force && ('date' in safe || 'time' in safe || 'service' in safe || 'duration_hours' in safe)) {
+      let q = supabaseAdmin.from('appointments').select('id, date, time, service, duration_hours, status, stage, created_date');
+      q = id ? q.eq('id', id) : q.eq('confirmation_code', confirmation_code);
+      const { data: cur } = await q.maybeSingle();
+      const next = cur && { ...cur, ...safe };
+      if (next && !/cancel/i.test(next.status || '') && next.stage !== 'entregado') {
+        const full = await panelSlotFull(next, cur.id);
+        if (full) return res.status(409).json({ full: true, error: full });
+      }
+    }
     let query = supabaseAdmin.from('appointments').update(safe);
     query = id ? query.eq('id', id) : query.eq('confirmation_code', confirmation_code);
     const { error } = await query;
@@ -816,6 +840,10 @@ export default async function handler(req, res) {
     const ALLOWED_INSERT = ['service','vehicle_type','date','time','price_display','confirmation_code','client_name','client_phone','client_email','client_birthday','traslado','cedula','placa','status','channel','created_date','origin','lead_type','reminder_sent','pickup_option','pickup_price','total_amount','discount','duration_hours','services','notes','delivery_at','stage','bay','tracking_token','attribution','service_value','address'];
     const row = Object.fromEntries(Object.entries(body).filter(([k, v]) => ALLOWED_INSERT.includes(k) && v != null));
     if (row.client_birthday && String(row.client_birthday).trim().length < 3) delete row.client_birthday;
+    if (!body.force && !/cancel/i.test(row.status || '')) {
+      const full = await panelSlotFull(row, null);
+      if (full) return res.status(409).json({ full: true, error: full });
+    }
     const { data: inserted, error: insertErr } = await supabaseAdmin
       .from('appointments')
       .insert(row)

@@ -29,6 +29,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [slotsKey, setSlotsKey] = useState(0); // cambia para volver a pedir los cupos
   const [result, setResult] = useState(null);
   const [paid, setPaid] = useState(false);
   const [skipped, setSkipped] = useState(false);
@@ -104,7 +105,12 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       setResult(res || {});
       if (payReady) setStep(3);
     } catch (e) {
-      setError(/ocupar|comprobante/.test(e?.message || "") ? e.message : "No pudimos guardar tu reserva. Revisa tu conexión e intenta de nuevo.");
+      const msg = e?.message || "";
+      if (/ocupar|hora ya pas/.test(msg)) {
+        // Ese cupo ya no está: volver al calendario con los cupos al día para elegir otro
+        setTime(""); setSlotsKey((k) => k + 1); setStep(1);
+      }
+      setError(/ocupar|comprobante|hora ya pas/.test(msg) ? msg : "No pudimos guardar tu reserva. Revisa tu conexión e intenta de nuevo.");
     } finally { setLoading(false); }
   };
 
@@ -196,7 +202,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                           ))}
                         </ul>
                       )}
-                      {services.length > 0 && <SlotPicker services={services} date={date} time={time} onPick={(d, t) => { setDate(d); setTime(t); }} />}
+                      {services.length > 0 && <SlotPicker key={slotsKey} services={services} date={date} time={time} onPick={(d, t) => { setDate(d); setTime(t); setError(""); }} />}
                     </div>
                   )}
 

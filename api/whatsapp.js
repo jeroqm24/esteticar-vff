@@ -6,7 +6,8 @@ import OpenAI, { toFile } from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
-import { toISODate } from '../src/lib/agenda.js';
+import { toISODate, hourOf, fmtHour } from '../src/lib/agenda.js';
+import { availabilityText, freeAt as freeAtShared, hoursOf } from './_lib/cupos.js';
 import { sendWhatsAppEvent } from './_lib/meta.js';
 
 const VERIFY_TOKEN  = process.env.WHATSAPP_VERIFY_TOKEN;
@@ -219,64 +220,10 @@ const getServiceDuration = (name) => {
   return key ? SERVICE_HOURS[key] : 2;
 };
 
-const extractHour = (dateStr) => {
-  if (!dateStr) return null;
-  const m = dateStr.match(/(\d{1,2}):(\d{2})/);
-  return m ? parseInt(m[1]) : null;
-};
-
+// Cupos reales: el mismo cálculo que la página y el panel (puestos, días cerrados, festivos, trabajos largos).
 const getAvailabilityInfo = async () => {
   try {
-    const { data } = await supabase
-      .from('appointments')
-      .select('*')
-      .not('status', 'in', '("cancelada","cancelled")');
-
-    const appts = data || [];
-    const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Bogota' }));
-    const slots = [];
-    let availableBlocks = 0;
-
-    for (let d = 1; d <= 7; d++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() + d);
-      const dow = date.getDay();
-      if (dow === 0) continue;       // sin domingos
-      if (isHoliday(date)) continue; // sin festivos
-
-      const isSat = dow === 6;
-      const dayEnd = isSat ? 14 : 17;
-      const dateStr = date.toLocaleDateString('es-CO', {
-        timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-      });
-      const dayName = dateStr.split(',')[0].toLowerCase();
-      const dayAppts = appts.filter(a => a.date?.toLowerCase().includes(dayName));
-
-      const morning = [], afternoon = [];
-      for (let h = 8; h < dayEnd; h++) {
-        if (h === 12) continue; // cierre al mediodía 12:00–12:59
-        let concurrent = 0;
-        for (const a of dayAppts) {
-          const start = extractHour(a.date) || extractHour(a.time);
-          if (start === null) continue;
-          const end = start + getServiceDuration(a.service);
-          if (h >= start && h < end) concurrent++;
-        }
-        if (concurrent < 3) {
-          if (h < 12) morning.push(h);
-          else afternoon.push(h);
-        }
-      }
-
-      if (morning.length || afternoon.length) {
-        const parts = [];
-        if (morning.length) { parts.push(`mañana desde las ${morning[0]}:00 a.m.`); availableBlocks++; }
-        if (afternoon.length) { parts.push(`tarde desde las ${afternoon[0]}:00 p.m.`); availableBlocks++; }
-        slots.push(`${dateStr}: ${parts.join(' o ')}`);
-      }
-    }
-
-    const text = slots.length > 0 ? slots.slice(0, 4).join(' | ') : 'agenda completa esta semana';
+    const { text, availableBlocks } = await availabilityText(supabaseAdmin, { days: 7, hours: 3 });
     return { text, availableBlocks };
   } catch {
     return { text: 'consultar disponibilidad directamente', availableBlocks: 10 };
@@ -1611,7 +1558,7 @@ export default async function handler(req, res) {
         messages: apiHistory,
       });
 
-      const rawReply = aiResponse.content[0]?.text || 'Disculpa, en este momento no puedo responder. Intenta de nuevo.';
+      let rawReply = aiResponse.content[0]?.text || 'Disculpa, en este momento no puedo responder. Intenta de nuevo.';
 
       // ── Log de costos ──
       const u = aiResponse.usage || {};
@@ -1646,6 +1593,25 @@ export default async function handler(req, res) {
       if (!booking && isConfirmationMessage(cleanReply(rawReply))) {
         booking = await extractBookingWithHaiku([...history, { role: 'assistant', content: rawReply }]);
         if (booking) booking.clientPhone = from;
+      }
+
+      // Antes de confirmar: que ese cupo siga libre en la agenda real (página + panel + otros chats).
+      // Si se cruza, no se guarda y el cliente recibe otras horas en lugar de la confirmación.
+      if (booking) {
+        try {
+          const iso = toISODate(booking.date, new Date().toISOString());
+          const h = hourOf(String(booking.date || '').split(/a las/i)[1] || '') ?? hourOf(booking.date || '');
+          if (iso && h != null) {
+            const free = await freeAtShared(supabaseAdmin, iso, `${String(h).padStart(2, '0')}:00`, hoursOf(booking.service));
+            if (free < 1) {
+              const { pretty: other } = await availabilityText(supabaseAdmin, { days: 7, hours: hoursOf(booking.service) }).catch(() => ({ pretty: '' }));
+              const nm = (booking.clientName || '').split(/\s+/)[0];
+              console.log('BOOKING BLOCKED: cupo lleno', iso, h, booking.service);
+              booking = null;
+              rawReply = `${nm ? nm + ', ' : ''}qué pena contigo: ese horario (${fmtHour(h)}) se acaba de ocupar y todavía no quedó agendado.${other ? ` Tengo libre: ${other}.` : ''} ¿Cuál te sirve?`;
+            }
+          }
+        } catch (e) { console.error('BOOKING SLOT CHECK ERROR:', e?.message); }
       }
 
       // Construir meta para Supabase

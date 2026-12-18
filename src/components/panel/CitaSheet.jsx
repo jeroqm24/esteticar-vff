@@ -437,20 +437,31 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
       duration_hours: hrs, notes: f.notes.trim() || null,
       price_display: value ? money(value) : null, service_value: value,
     };
+    // El servidor revisa los cupos con la agenda al día (otra persona pudo reservar hace un momento).
+    // Si se cruza, se pregunta antes de agendar igual.
+    const send = async (body) => {
+      try { return await api("/api/appointments", body(false)); }
+      catch (e) {
+        if (!e.full) throw e;
+        const ok = await ui.confirm({ title: "Ese horario ya está lleno", text: `A las ${fmtHour(f.hour)} no hay puesto libre para las ${hrs} h que toma este servicio: se cruzaría con otra cita. ¿Agendar igual?`, confirm: "Agendar igual", cancel: "Elegir otra hora" });
+        if (!ok) { const c = new Error(""); c.cancelled = true; throw c; }
+        return api("/api/appointments", body(true));
+      }
+    };
     try {
       if (isNew) {
-        await api("/api/appointments", { method: "POST", body: JSON.stringify({ ...row, status: "confirmada", channel: "manual", origin: "Agenda", created_date: new Date().toISOString() }) });
+        await send((force) => ({ method: "POST", body: JSON.stringify({ ...row, status: "confirmada", channel: "manual", origin: "Agenda", created_date: new Date().toISOString(), force }) }));
         ui.toast(`Cita agendada · ${dayLabel(f.date, today)}, ${fmtHour(f.hour)}`);
       } else {
         const moved = appt.iso !== f.date || appt.hour !== f.hour;
-        await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: appt.id, updates: row }) });
+        await send((force) => ({ method: "PATCH", body: JSON.stringify({ id: appt.id, updates: row, force }) }));
         ui.toast(moved ? `Cita movida a ${dayLabel(f.date, today).toLowerCase()}, ${fmtHour(f.hour)}` : "Cambios guardados");
         if (moved && f.client_phone && await ui.confirm({ title: "¿Avisarle del cambio?", text: "Se abre WhatsApp con la nueva fecha.", confirm: "Sí, avisar", cancel: "No" })) {
           openWA(f.client_phone, `Hola ${firstName(f.client_name)}, tu cita en Esteticar quedó para el ${longDate(f.date)} a las ${fmtHour(f.hour)}.`);
         }
       }
       onSaved();
-    } catch (e2) { ui.toast(e2.message, { tone: "error" }); setBusy(false); }
+    } catch (e2) { if (!e2.cancelled) ui.toast(e2.message, { tone: "error" }); setBusy(false); }
   };
 
   return (

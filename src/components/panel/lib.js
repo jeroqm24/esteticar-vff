@@ -80,7 +80,7 @@ export const CHANNEL = (a) => {
 export async function api(path, opts = {}) {
   const r = await fetch(path, { ...opts, headers: await adminHeaders() });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+  if (!r.ok) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.full = !!j.full; throw e; }
   return j;
 }
 
