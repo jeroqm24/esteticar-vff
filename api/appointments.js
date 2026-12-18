@@ -9,6 +9,7 @@ import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf } from './_lib/cupos.js';
+import { getPickupTeam, savePickupTeam, activeDrivers, pickupNote } from './_lib/equipo.js';
 import { loyaltyCard, loyaltyByPhone, phoneKey, isRedeemed, LOYALTY } from '../src/lib/loyalty.js';
 
 const supabaseAdmin = createClient(
@@ -336,6 +337,8 @@ const handlePublicBooking = async (req, res) => {
   const serviceValue = catalog.total || null;
   const deposit = serviceValue ? Math.round((serviceValue * pagos.deposit_pct) / 100) : null;
   const receipt = RECEIPT_RE.test(str(b.receipt_path, 120)) ? str(b.receipt_path, 120) : null;
+  // Sin comprobante del anticipo no hay reserva (si hay cuentas configuradas para pagarlo)
+  if (!receipt && deposit && (pagos.nequi || pagos.breb || pagos.bancolombia)) return res.status(400).json({ error: 'Falta el comprobante del anticipo' });
   const pickupLabel = str(b.traslado, 80);
   const needsAddress = /recog|entreg/i.test(pickupLabel) && !/traigo y recojo/i.test(pickupLabel);
 
@@ -386,8 +389,7 @@ const handlePublicBooking = async (req, res) => {
     }
   } catch (e) { console.error('[book] verificación de cupo', e?.message); }
   try {
-    const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
-    const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
+    const drivers = activeDrivers(await getPickupTeam(supabaseAdmin));
     await notifyManualBooking({ ...inserted, deposit_amount: deposit, receipt_path: receipt, address: needsAddress ? (str(b.address, 200) || null) : null }, drivers);
   } catch (_) {}
   // Tarjeta de fidelidad: el cliente la ve apenas reserva (esta reserva cuenta como sello por llegar)
@@ -610,10 +612,12 @@ async function decidePayment(id, approve, extra = {}) {
   if (error) throw new Error(error.message);
   const first = String(data.client_name || '').split(/\s+/)[0] || 'cliente';
   const pickup = /recog|entreg/i.test(data.traslado || '') && !/traigo y recojo/i.test(data.traslado || '');
+  // Seguridad en la recogida: quién va por el vehículo y qué debe revisar el cliente
+  const note = pickup ? pickupNote(await getPickupTeam(supabaseAdmin).catch(() => [])) : '';
   const wa = approve
     ? await sendReservaGratis(data.client_phone, 'reserva_web_confirmada', [
         first, data.service, whenText(data),
-        pickup && data.address ? `Recogemos en ${data.address}` : 'Te esperamos en Carrera 27 #48-26',
+        pickup && data.address ? `Recogemos en ${data.address}.${note ? ' ' + note : ''}` : 'Te esperamos en Carrera 27 #48-26',
         data.tracking_token ? `${SITE_URL}/mi-carro/${data.tracking_token}` : SITE_URL,
       ])
     : await sendReservaGratis(data.client_phone, 'reserva_web_pago_rechazado', [first, data.confirmation_code || '']);
@@ -633,7 +637,7 @@ async function decidePayment(id, approve, extra = {}) {
     if (meta.sent) upd2.attribution = { ...(data.attribution || {}), meta: { ...(data.attribution?.meta || {}), purchase_sent_at: now, purchase_source: meta.source } };
     if (Object.keys(upd2).length) await supabaseAdmin.from('appointments').update(upd2).eq('id', id);
   }
-  return { ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent) };
+  return { ...data, wa_sent: Boolean(wa?.sent), meta_sent: Boolean(meta.sent), pickup_note: note };
 }
 
 // Clientes: se arman con todas las citas (por celular) + la tabla clients.
@@ -771,6 +775,16 @@ export default async function handler(req, res) {
   if (req.query.action === 'hoy' || req.query.action === 'panel') return handleHoy(req, res);
   if (req.query.action === 'payment-decision') return handlePaymentDecision(req, res);
   if (req.query.action === 'team') return handleTeam(req, res, admin);
+  if (req.query.action === 'pickup') {
+    try {
+      if (req.method === 'PUT') {
+        const team = await savePickupTeam(supabaseAdmin, Array.isArray(req.body?.team) ? req.body.team.slice(0, 20) : []);
+        return res.status(200).json({ team, note: pickupNote(team) });
+      }
+      const team = await getPickupTeam(supabaseAdmin);
+      return res.status(200).json({ team, note: pickupNote(team) });
+    } catch (e) { return res.status(500).json({ error: e.message }); }
+  }
   if (req.query.action === 'clients') return handleClients(req, res);
   if (req.query.action === 'wa-setup') {
     const WABA_KEY = 'whatsapp_waba_id';
@@ -856,8 +870,7 @@ export default async function handler(req, res) {
 
     // Notificar Telegram — await para que Vercel no corte la función antes de que el fetch complete
     try {
-      const { data: cfg } = await supabaseAdmin.from('bot_config').select('pickup_team').single();
-      const drivers = (cfg?.pickup_team || []).filter(m => m.active).map(m => m.name);
+      const drivers = activeDrivers(await getPickupTeam(supabaseAdmin));
       await notifyManualBooking(inserted, drivers);
     } catch (_) {}
 

@@ -6,6 +6,7 @@ import { Btn, Icon, Avatar, Skeleton, UIProvider, useUI, inputCls } from "./ui";
 import Agenda from "./Agenda";
 import Pagos from "./Pagos";
 import Clientes from "./Clientes";
+import Chats from "./Chats";
 import Ventas from "./Ventas";
 import Ajustes from "./Ajustes";
 import { CitaSheet, CitaEditor } from "./CitaSheet";
@@ -16,6 +17,7 @@ import { CitaSheet, CitaEditor } from "./CitaSheet";
 const NAV = [
   ["agenda", "Agenda", "calendar"],
   ["pagos", "Pagos", "card"],
+  ["chats", "Chats", "chat"],
   ["clientes", "Clientes", "users"],
   ["ventas", "Ventas", "chart"],
   ["ajustes", "Ajustes", "gear"],
@@ -216,6 +218,7 @@ function Shell({ email }) {
 
         {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} />}
         {tab === "pagos" && <Pagos data={view$} today={today} onOpen={(a) => setOpenId(a.id)} reload={load} />}
+        {tab === "chats" && <Chats data={view$} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "clientes" && <Clientes data={view$} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
         {tab === "ventas" && <Ventas data={view$} today={today} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} />}

@@ -7,7 +7,7 @@ import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
-import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
+import { IconDefs, AppIcon, ICONS, card, SectionTag, TagIcon } from "./appkit";
 
 const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -138,7 +138,14 @@ export default function LandingV2() {
 
   const changeVehicle = (v) => { setVehicle(v); setCart([]); };
 
-  const navLinks = [["Precios", "#precios"], ["Cerámico −50 %", "#ceramico"], ["Resultados", "#resultados"], ["Garantía", "#garantia"], ["Ubicación", "#ubicacion"]];
+  // Menú estilo app: cada sección con su ícono y el color de su tipo (dorado = oferta, azul = info, verde = garantía)
+  const navLinks = [
+    ["Precios", "#precios", "tag", "bg-[#141210]/[0.07] text-[#141210]"],
+    ["Cerámico −50\u00a0%", "#ceramico", "gift", "bg-[#FBEFC9] text-[#6f5005]"],
+    ["Resultados", "#resultados", "camera", "bg-[#141210]/[0.07] text-[#141210]"],
+    ["Garantía", "#garantia", "shield", "bg-[#DFF1E6] text-[#17603a]"],
+    ["Ubicación", "#ubicacion", "pin", "bg-[#E4EDF8] text-[#234b78]"],
+  ];
 
   return (
     <div className="min-h-screen bg-white font-body text-[#2b2723] antialiased">
@@ -159,9 +166,12 @@ export default function LandingV2() {
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
             <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
           </a>
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Principal">
-            {navLinks.map(([l, h]) => (
-              <a key={h} href={h} className="text-[15px] font-medium text-[#4a443d] transition-colors hover:text-[#141210]">{l}</a>
+          <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Principal">
+            {navLinks.map(([l, h, icon, tone]) => (
+              <a key={h} href={h}
+                className="group inline-flex h-10 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-[14px] font-semibold text-[#2b2723] transition duration-200 ease-out hover:-translate-y-px hover:bg-white hover:text-[#141210] hover:shadow-[0_10px_22px_-14px_rgba(60,40,10,0.55)] hover:ring-1 hover:ring-[#141210]/[0.07] active:translate-y-0">
+                <span className={`grid h-8 w-8 place-items-center rounded-full ${tone}`}><TagIcon name={icon} size={16} /></span>{l}
+              </a>
             ))}
           </nav>
           <div className="flex items-center gap-2">
@@ -178,9 +188,12 @@ export default function LandingV2() {
           </div>
         </div>
         {menuOpen && (
-          <nav className="border-t border-[#141210]/[0.07] bg-white px-4 py-2 lg:hidden" aria-label="Menú móvil">
-            {navLinks.map(([l, h]) => (
-              <a key={h} href={h} onClick={() => setMenuOpen(false)} className="block py-3 text-[17px] font-semibold text-[#141210]">{l}</a>
+          <nav className="grid grid-cols-2 gap-2 border-t border-[#141210]/[0.07] bg-white px-4 py-3 lg:hidden" aria-label="Menú móvil">
+            {navLinks.map(([l, h, icon, tone], i) => (
+              <a key={h} href={h} onClick={() => setMenuOpen(false)}
+                className={`flex items-center gap-2.5 rounded-[16px] bg-white p-2.5 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/[0.07] shadow-[0_10px_22px_-18px_rgba(60,40,10,0.5)] active:scale-[0.98] ${i === navLinks.length - 1 && navLinks.length % 2 ? "col-span-2" : ""}`}>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${tone}`}><TagIcon name={icon} size={18} /></span>{l}
+              </a>
             ))}
           </nav>
         )}

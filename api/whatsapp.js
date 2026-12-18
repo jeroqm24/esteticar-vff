@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
 import { toISODate, hourOf, fmtHour } from '../src/lib/agenda.js';
 import { availabilityText, freeAt as freeAtShared, hoursOf } from './_lib/cupos.js';
+import { getPickupTeam, pickupNote } from './_lib/equipo.js';
 import { sendWhatsAppEvent } from './_lib/meta.js';
 
 const VERIFY_TOKEN  = process.env.WHATSAPP_VERIFY_TOKEN;
@@ -1188,6 +1189,33 @@ const notifyTeam = async (clientPhone, question, clientName, platform) => {
   }
 };
 
+// Reserva web vigente de este número (pagada o en revisión, sin entregar todavía)
+const activeWebBooking = async (from) => {
+  const p10 = String(from || '').replace(/\D/g, '').slice(-10);
+  if (p10.length < 10) return null;
+  const { data } = await supabaseAdmin.from('appointments')
+    .select('client_name, client_phone, service, date, confirmation_code, status, stage, channel, created_date')
+    .like('client_phone', `%${p10.slice(-7)}%`).eq('channel', 'web')
+    .order('created_date', { ascending: false }).limit(10);
+  return (data || []).find((a) => String(a.client_phone || '').replace(/\D/g, '').slice(-10) === p10
+    && !/cancel/i.test(a.status || '') && a.stage !== 'entregado') || null;
+};
+
+// Aviso por Telegram: un cliente con reserva web escribió
+const notifyWebClient = async (from, text, rsv) => {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const dash = `https://www.esteticarmanizales.com/admin?conv=${encodeURIComponent(from)}#chats`;
+  const msg = `💬 <b>Cliente con reserva web te escribió</b>\n👤 ${escHtml(rsv.client_name || 'Cliente')} · ${escHtml(rsv.confirmation_code || '')}\n🚗 ${escHtml(rsv.service || '')}\n📅 ${escHtml(rsv.date || '')}\n\n"${escHtml(String(text || '').slice(0, 800))}"\n\n📋 <a href="${dash}">Responder desde el panel</a>`;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) console.error('TELEGRAM web client ERROR:', JSON.stringify(j));
+  } catch (e) { console.error('TELEGRAM web client FETCH ERROR:', e.message); }
+};
+
 const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const notifyBooking = async (booking, from, platform, activeDrivers, trasladoFinal, leadType, remarketingStatus) => {
@@ -1457,6 +1485,11 @@ export default async function handler(req, res) {
           history.push({ role: 'user', content: text, timestamp: new Date().toISOString() });
           if (history.length > MAX_TURNS) history.splice(0, history.length - MAX_TURNS);
           await saveHistory(from, history, {});
+          // Cliente con reserva web: aunque el bot esté en pausa, el equipo se entera por Telegram
+          if (platform === 'whatsapp') {
+            const rsv = await activeWebBooking(from).catch(() => null);
+            if (rsv) await notifyWebClient(from, text, rsv);
+          }
           return res.status(200).send('OK');
         }
       }
@@ -1493,6 +1526,7 @@ export default async function handler(req, res) {
               .eq('confirmation_code', codeMatch[0].toUpperCase()).maybeSingle();
             const name = String(rsv?.client_name || '').trim().split(/\s+/)[0] || '';
             const pickup = /recog/i.test(rsv?.traslado || '') && rsv?.address;
+            const note = pickup ? pickupNote(await getPickupTeam(supabaseAdmin).catch(() => [])) : '';
             let reply = null;
             // Tarjeta de fidelidad (solo reservas por la página): cuántos sellos lleva
             let cardLine = '';
@@ -1507,7 +1541,7 @@ export default async function handler(req, res) {
               }
             } catch (_) {}
             if (rsv && !/cancel/i.test(rsv.status || '') && rsv.payment_status === 'aprobado') {
-              reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
+              reply = `Hola ${name}, tu reserva ${codeMatch[0].toUpperCase()} está confirmada ✅\n\n${rsv.service}\n${rsv.date}\n${pickup ? `Pasamos por tu vehículo a ${rsv.address}.${note ? `\n\n${note}` : ''}` : 'Te esperamos en Carrera 27 #48-26, Manizales.'}`
                 + (rsv.tracking_token ? `\n\nSigue tu vehículo y mira tu tarjeta aquí: https://www.esteticarmanizales.com/mi-carro/${rsv.tracking_token}` : '')
                 + cardLine
                 + '\n\nSi necesitas algo más, escríbenos por aquí.';
@@ -1521,6 +1555,27 @@ export default async function handler(req, res) {
               return res.status(200).send('OK');
             }
           } catch (e) { console.error('[reserva web]', e.message); }
+        }
+      }
+
+      // Cliente que ya reservó por la página: la IA no responde. El mensaje queda guardado,
+      // le llega al equipo por Telegram y se contesta desde el panel (pestaña Chats).
+      if (platform === 'whatsapp') {
+        const rsv = await activeWebBooking(from).catch(() => null);
+        if (rsv) {
+          const lastAck = [...history].reverse().find((m) => m.type === 'web_ack');
+          const ackOld = !lastAck || Date.now() - new Date(lastAck.timestamp).getTime() > 3 * 3600 * 1000;
+          const first = String(rsv.client_name || conv.client_name || '').trim().split(/\s+/)[0];
+          await notifyWebClient(from, text, rsv);
+          if (ackOld) {
+            const ack = `Hola${first ? ' ' + first : ''}, recibimos tu mensaje. En un momento te responde una persona de nuestro equipo.`;
+            history.push({ role: 'assistant', type: 'web_ack', content: ack, timestamp: new Date().toISOString() });
+            await saveHistory(from, history, {});
+            await sendMessage(from, ack);
+          } else {
+            await saveHistory(from, history, {});
+          }
+          return res.status(200).send('OK');
         }
       }
 

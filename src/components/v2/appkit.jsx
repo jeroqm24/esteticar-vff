@@ -124,6 +124,11 @@ const TAG_ICONS = {
 };
 
 // Etiqueta de sección (color + ícono + palabra), va encima del título
+/** Ícono de trazo suelto (los mismos de las etiquetas de sección) */
+export const TagIcon = ({ name, size = 16, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">{TAG_ICONS[name]}</svg>
+);
+
 export function SectionTag({ tone = "ink", icon = "info", children, className = "" }) {
   return (
     <p className={`inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-semibold ${TONES[tone].tag} ${className}`}>

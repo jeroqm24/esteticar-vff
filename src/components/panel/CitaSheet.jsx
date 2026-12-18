@@ -22,9 +22,9 @@ export async function decidePayment(a, approve, ui) {
   }
   const row = await api("/api/appointments?action=payment-decision", { method: "POST", body: JSON.stringify({ id: a.id, approve }) });
   if (!row.wa_sent) {
-    const where = isPickup(a) && a.address ? `Pasamos por tu vehículo a ${a.address}` : `Te esperamos en ${ADDRESS}`;
+    const where = isPickup(a) && a.address ? `Pasamos por tu vehículo a ${a.address}.${row.pickup_note ? `\n\n${row.pickup_note}` : ""}` : `Te esperamos en ${ADDRESS}.`;
     openWA(a.client_phone, approve
-      ? `Hola ${firstName(a.client_name)}, verificamos tu pago y tu reserva quedó confirmada.\n\n${a.service}\n${cap(fmtDate(a.iso))}, ${fmtHour(a.hour ?? 8)}\n${where}.${row.tracking_token ? `\n\nSigue tu vehículo aquí: ${SITE}/mi-carro/${row.tracking_token}` : ""}`
+      ? `Hola ${firstName(a.client_name)}, verificamos tu pago y tu reserva quedó confirmada.\n\n${a.service}\n${cap(fmtDate(a.iso))}, ${fmtHour(a.hour ?? 8)}\n${where}${row.tracking_token ? `\n\nSigue tu vehículo aquí: ${SITE}/mi-carro/${row.tracking_token}` : ""}`
       : `Hola ${firstName(a.client_name)}, no pudimos verificar el pago de tu reserva ${a.confirmation_code || ""}. ¿Nos envías de nuevo el comprobante por aquí?`);
   }
   ui.toast(approve

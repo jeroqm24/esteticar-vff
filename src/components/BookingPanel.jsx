@@ -32,7 +32,6 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [slotsKey, setSlotsKey] = useState(0); // cambia para volver a pedir los cupos
   const [result, setResult] = useState(null);
   const [paid, setPaid] = useState(false);
-  const [skipped, setSkipped] = useState(false);
   const [checking, setChecking] = useState(false);   // pantalla "verificando tu pago"
   const [verify, setVerify] = useState(null);        // respuesta de la verificación automática
 
@@ -46,11 +45,10 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const deposit = Math.round((total * pct) / 100);
   const payReady = !!(pagos && (pagos.nequi || pagos.breb || pagos.bancolombia)) && deposit > 0;
   const lastStep = payReady ? 3 : 2;
-  const confirmed = !!result && (!payReady || paid || skipped);
+  const confirmed = !!result && (!payReady || paid);
 
   const dataOk = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 10 && (pickup === "shop" || address.trim().length > 5);
   const canNext = step === 1 ? services.length > 0 && date && time : step === 2 ? dataOk : !!file;
-  const waReceipt = `https://wa.me/573156071041?text=${encodeURIComponent(`Hola Esteticar, mi reserva es la ${result?.confirmation_code || ""}. Aquí va el comprobante del anticipo.`)}`;
 
   const uploadReceipt = async () => {
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
@@ -62,25 +60,16 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     return j.path;
   };
 
+  // Sin comprobante no hay reserva: primero se sube el comprobante y luego se crea la reserva con él.
   const sendReceipt = async () => {
     setLoading(true); setError("");
-    try {
-      const receipt_path = await uploadReceipt();
-      setChecking(true);
-      const started = Date.now();
-      const r = await fetch("/api/appointments?action=attach-receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: result.confirmation_code, phone, receipt_path }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "attach");
-      // Dejar ver la animación completa aunque la respuesta llegue rápido
-      await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started))));
-      setVerify(j);
-      setPaid(true);
-    } catch {
-      setError("No pudimos subir el comprobante. Intenta otra vez o envíalo por WhatsApp.");
-    } finally { setLoading(false); setChecking(false); }
+    let receipt_path;
+    try { receipt_path = await uploadReceipt(); }
+    catch { setError("No pudimos subir el comprobante. Revisa tu conexión e intenta otra vez."); setLoading(false); return; }
+    await submit(receipt_path);
   };
 
-  const submit = async () => {
+  const submit = async (receipt_path = null) => {
     setLoading(true); setError("");
     const a = getAttribution();
     const attribution = {
@@ -93,7 +82,6 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     attribution.channel = channelOf(attribution);
     const serviceNames = services.map((s) => s.name).join(" + ");
     try {
-      const receipt_path = null;
       const res = await db.appointments.book({
         service_ids: services.map((s) => s.id), service: serviceNames,
         vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
@@ -103,7 +91,21 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       });
       track("Schedule", { value: total, content_name: serviceNames, num_items: services.length, content_ids: services.map((s) => s.id) }, { phone, name });
       setResult(res || {});
-      if (payReady) setStep(3);
+      if (receipt_path && res?.confirmation_code) {
+        // Verificación automática del comprobante (la reserva ya quedó guardada con él)
+        setChecking(true);
+        const started = Date.now();
+        let j = {};
+        try {
+          const r = await fetch("/api/appointments?action=attach-receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: res.confirmation_code, phone, receipt_path }) });
+          j = await r.json().catch(() => ({}));
+        } catch { j = {}; }
+        // Dejar ver la animación completa aunque la respuesta llegue rápido
+        await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started))));
+        setVerify(j);
+        setPaid(true);
+        setChecking(false);
+      }
     } catch (e) {
       const msg = e?.message || "";
       if (/ocupar|hora ya pas/.test(msg)) {
@@ -114,13 +116,13 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     } finally { setLoading(false); }
   };
 
-  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setSkipped(false); setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
+  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
   const close = () => { if (confirmed) reset(); onClose(); };
   const next = () => {
     if (!canNext) return;
     if (step === 1) setStep(2);
-    else if (step === 2) submit();       // aquí queda guardada la reserva
-    else sendReceipt();                  // paso 3: comprobante
+    else if (step === 2) { if (payReady) setStep(3); else submit(); } // con anticipo: primero el pago
+    else sendReceipt();                  // paso 3: comprobante + reserva
   };
 
   const input = "h-14 w-full rounded-xl border border-black/[0.12] bg-white px-4 text-[16px] text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900";
@@ -142,7 +144,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             <div className="border-b border-black/[0.08] bg-white px-5 pb-4 pt-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#9A7009]">{checking ? "Un momento" : confirmed ? "Reserva recibida" : step === 3 ? `Reserva ${result?.confirmation_code || ""} · último paso` : `Paso ${step} de ${lastStep}`}</p>
+                  <p className="text-[13px] font-semibold text-[#9A7009]">{checking ? "Un momento" : confirmed ? "Reserva recibida" : `Paso ${step} de ${lastStep}`}</p>
                   <h3 className="mt-1 font-heading text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#141210]">
                     {checking ? "Verificando tu pago" : confirmed ? (verify?.verified ? "¡Dinero recibido!" : paid ? "Estamos revisando tu pago" : !payReady ? "¡Listo! Ya tienes tu cupo." : "Reserva registrada") : titles[step - 1]}
                   </h3>
@@ -176,7 +178,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                     {result?.confirmation_code && <p className="mt-3 text-[13px] text-neutral-500">Código: <strong className="tabular-nums text-[#141210]">{result.confirmation_code}</strong></p>}
                   </div>
                   <p className="text-[15px] leading-relaxed text-neutral-600">
-                    {paid ? "Recibimos tu comprobante. Lo revisamos y te escribimos por WhatsApp para confirmarte. " : skipped ? `Tu reserva quedó registrada. Para confirmarla, envía el comprobante del anticipo (${money(deposit)}) por WhatsApp con tu código. ` : "Te escribimos por WhatsApp para confirmarte. "}
+                    {paid ? "Recibimos tu comprobante. Lo revisamos y te escribimos por WhatsApp para confirmarte. " : "Te escribimos por WhatsApp para confirmarte. "}
                     Allí también te llega el enlace para seguir tu vehículo desde el celular.
                   </p>
                   {result?.loyalty && <LoyaltyCard card={result.loyalty} coming={result.loyalty.pending} />}
@@ -255,21 +257,17 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                 {payReady && step < 3 && total > 0 && (
                   <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">Separas con {money(deposit)} · recogida y entrega gratis</p>
                 )}
-                {step === 3 && (
-                  <a href={waReceipt} target="_blank" rel="noopener noreferrer"
-                    className="mb-3 block text-center text-[14px] font-semibold text-[#14804a] underline underline-offset-4">¿Prefieres? Envía el comprobante por WhatsApp</a>
-                )}
-                {step === 2 && (
+                {step === lastStep && (
                   <p className="mb-3 text-center text-[12px] leading-snug text-neutral-500">Al reservar aceptas el tratamiento de tus datos para gestionar tu cita, según nuestra <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">política de privacidad</a>.</p>
                 )}
                 {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-red-700">{error}</p>}
                 <div className="flex gap-3">
-                  {step === 2 && (
-                    <button onClick={() => setStep(step - 1)} className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
+                  {step >= 2 && (
+                    <button onClick={() => { setStep(step - 1); setError(""); }} className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
                   )}
                   <button onClick={next} disabled={!canNext || loading}
                     className={`h-14 flex-1 rounded-full text-[16px] font-bold transition-opacity disabled:opacity-30 ${step === lastStep ? "bg-[#D4A017] text-black hover:bg-[#E3B12A]" : "bg-[#141210] text-white hover:bg-[#2a2622]"}`}>
-                    {loading ? "Enviando…" : step === 1 ? "Continuar" : step === 2 ? (payReady ? "Reservar y pagar el 10 %" : "Reservar") : "Enviar comprobante"}
+                    {loading ? "Enviando…" : step === 1 ? "Continuar" : step === 2 ? (payReady ? "Continuar al pago" : "Reservar") : "Enviar y reservar"}
                   </button>
                 </div>
               </div>

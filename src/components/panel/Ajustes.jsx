@@ -37,6 +37,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
         </div>
         <div className="space-y-3">
           <Paginas />
+          <Recogida />
           <Cuentas pagos={data.pagos || {}} run={run} />
           <Equipo email={email} />
           <Section title="Cuenta">
@@ -182,6 +183,65 @@ function Cuentas({ pagos, run }) {
         <Field label="Anticipo (%)" hint="Hoy: 10 %"><input className={inputCls} inputMode="numeric" value={p.deposit_pct} onChange={set("deposit_pct")} /></Field>
       </div>
       <Btn v="gold" className="mt-4 w-full" onClick={() => run(() => api("/api/appointments?action=payment-info", { method: "PUT", body: JSON.stringify(p) }), "Cuentas guardadas")}>Guardar cuentas</Btn>
+    </Section>
+  );
+}
+
+// Quién va por los vehículos: su nombre sale en el mensaje de confirmación de cada recogida.
+function Recogida() {
+  const ui = useUI();
+  const [st, setSt] = useState(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api("/api/appointments?action=pickup").then(setSt).catch(() => setSt({ team: [], note: "" })); }, []);
+  const save = async (team, ok) => {
+    setBusy(true);
+    try { setSt(await api("/api/appointments?action=pickup", { method: "PUT", body: JSON.stringify({ team }) })); ui.toast(ok); }
+    catch (e) { ui.toast(e.message, { tone: "error" }); }
+    setBusy(false);
+  };
+  const team = st?.team || [];
+  const makeMain = (n) => save(team.map((m) => ({ ...m, main: m.name === n, active: m.name === n ? true : m.active })), `Ahora recoge ${n}`);
+  const remove = async (m) => {
+    if (!(await ui.confirm({ title: `¿Quitar a ${m.name}?`, text: "Dejará de aparecer en los mensajes de recogida.", confirm: "Quitar", danger: true }))) return;
+    save(team.filter((x) => x.name !== m.name), "Persona quitada");
+  };
+  const add = () => {
+    const n = name.trim();
+    if (n.length < 2 || team.some((m) => m.name.toLowerCase() === n.toLowerCase())) return;
+    save([...team, { name: n, active: true, main: !team.some((m) => m.main) }], `${n} agregado`);
+    setName("");
+  };
+  return (
+    <Section title="Quién recoge los vehículos" text="La persona marcada sale en el mensaje que confirma cada recogida, para que el cliente sepa a quién entregarle el vehículo.">
+      {!st ? <Skeleton className="h-20" /> : (
+        <>
+          <ul className="space-y-1.5">
+            {team.map((m) => (
+              <li key={m.name} className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${m.main ? "bg-[#FBEFC9] ring-1 ring-[#D4A017]/30" : "bg-[#F7F5F0]"}`}>
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-semibold text-[#141210]">{m.name}</span>
+                  <span className="text-[12px] text-[#6b645b]">{m.main ? "Es quien recoge los vehículos" : "Del equipo"}</span>
+                </span>
+                <span className="flex shrink-0 gap-1.5">
+                  {!m.main && <Btn v="soft" s="sm" disabled={busy} onClick={() => makeMain(m.name)}>Que recoja él</Btn>}
+                  <Btn v="dangerSoft" s="sm" disabled={busy} onClick={() => remove(m)}><Icon name="trash" size={15} /></Btn>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {st.note && (
+            <div className="mt-4 rounded-2xl bg-[#EFF8F2] p-3.5 ring-1 ring-[#17603a]/10">
+              <p className="text-[12px] font-semibold text-[#17603a]">Así le llega al cliente</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-[#141210]">{st.note}</p>
+            </div>
+          )}
+          <div className="mt-4 flex gap-2 border-t border-[#141210]/[0.06] pt-4">
+            <input className={inputCls} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+            <Btn v="soft" disabled={busy || name.trim().length < 2} onClick={add}><Icon name="plus" size={16} />Agregar</Btn>
+          </div>
+        </>
+      )}
     </Section>
   );
 }
