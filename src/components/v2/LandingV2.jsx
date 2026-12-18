@@ -22,10 +22,11 @@ const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Mani
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
+// Ficha técnica: etiqueta, dato y detalle (como la ficha de un carro de alta gama)
 const HERO_PERKS = [
-  ["truck", "Recogida gratis", "en Manizales"],
-  ["shield", "Garantía escrita", "hasta $5.000.000"],
-  ["phone", "Lo sigues en vivo", "desde el celular"],
+  ["Recogida", "Gratis", "y entrega en Manizales"],
+  ["Garantía", "$5.000.000", "respaldo por escrito"],
+  ["Seguimiento", "En vivo", "desde tu celular"],
 ];
 
 const ANNOUNCEMENTS = [
@@ -182,18 +183,15 @@ export default function LandingV2() {
               Lavado, corrección de pintura, cerámico e interiores con precios publicados.
               Reservas en 1 minuto y nosotros vamos por tu vehículo.
             </p>
-            {/* Franja de confianza, como las tiendas: ícono de línea, dato corto */}
-            <ul className="mt-7 grid max-w-[36rem] grid-cols-3 border-y border-[#141210]/10">
-              {HERO_PERKS.map(([icon, b, t]) => {
-                const Icon = I[icon];
-                return (
-                  <li key={b} className="flex flex-col gap-1.5 border-l border-[#141210]/10 px-3 py-3.5 first:border-l-0 first:pl-0 sm:flex-row sm:items-center sm:gap-2.5 sm:px-4">
-                    <Icon className="shrink-0 text-[#9A7009]" />
-                    <span className="text-[13px] leading-tight text-[#5a534b] sm:text-[14px]"><strong className="block font-semibold text-[#141210]">{b}</strong>{t}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <dl className="mt-8 grid max-w-[36rem] grid-cols-3 border-t border-[#141210]/15">
+              {HERO_PERKS.map(([label, value, detail]) => (
+                <div key={label} className="border-l border-[#141210]/10 pl-4 pt-4 first:border-l-0 first:pl-0 sm:pl-6">
+                  <dt className="text-[12px] font-medium text-[#6b635a] sm:text-[13px]">{label}</dt>
+                  <dd className="mt-1 font-heading text-[20px] font-bold leading-none tracking-[-0.03em] text-[#141210] tabular-nums sm:text-[26px]">{value}</dd>
+                  <dd className="mt-1.5 text-[12px] leading-snug text-[#6b635a] sm:text-[13px]">{detail}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
                 Reservar ahora <I.arrow />
