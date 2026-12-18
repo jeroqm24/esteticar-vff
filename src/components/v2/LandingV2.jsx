@@ -22,12 +22,24 @@ const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Mani
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
-// Ficha técnica: etiqueta, dato y detalle (como la ficha de un carro de alta gama)
+// Validadores de la portada: íconos dibujados a la medida sobre placa oscura
+const BADGE_ICONS = {
+  key: <><circle cx="8" cy="15.5" r="4" /><path d="M10.9 12.6 19 4.5M15.5 8l2.2 2.2M13.4 10.1l1.8 1.8" /></>,
+  shield: <><path d="M12 3.2 19 6v5.4c0 4.3-2.9 7.8-7 9.4-4.1-1.6-7-5.1-7-9.4V6l7-2.8Z" /><path d="m8.9 12.1 2.2 2.2 4.1-4.3" /></>,
+  live: <><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6" /><path d="M10.8 18h2.4" /><circle cx="12" cy="10.4" r="1.5" fill="currentColor" stroke="none" /><path d="M9.4 7.9a3.6 3.6 0 0 1 5.2 0M14.6 12.9a3.6 3.6 0 0 1-5.2 0" /></>,
+};
 const HERO_PERKS = [
-  ["Recogida", "Gratis", "y entrega en Manizales"],
-  ["Garantía", "$5.000.000", "respaldo por escrito"],
-  ["Seguimiento", "En vivo", "desde tu celular"],
+  ["key", "Recogida gratis", "y entrega en Manizales"],
+  ["shield", "Garantía escrita", "hasta $5.000.000"],
+  ["live", "Lo sigues en vivo", "desde tu celular"],
 ];
+function Badge({ icon }) {
+  return (
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-[#141210] text-[#D4A017] shadow-[inset_0_0_0_1px_rgba(212,160,23,0.28),0_8px_18px_-10px_rgba(20,18,16,0.7)]">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
+    </span>
+  );
+}
 
 const ANNOUNCEMENTS = [
   "Beneficios exclusivos reservando por esta página",
@@ -183,15 +195,16 @@ export default function LandingV2() {
               Lavado, corrección de pintura, cerámico e interiores con precios publicados.
               Reservas en 1 minuto y nosotros vamos por tu vehículo.
             </p>
-            <dl className="mt-8 grid max-w-[36rem] grid-cols-3 border-t border-[#141210]/15">
-              {HERO_PERKS.map(([label, value, detail]) => (
-                <div key={label} className="border-l border-[#141210]/10 pl-4 pr-2 pt-4 first:border-l-0 first:pl-0 sm:pl-6 sm:pr-4">
-                  <dt className="text-[12px] font-medium text-[#6b635a] sm:text-[13px]">{label}</dt>
-                  <dd className="mt-1 font-heading text-[20px] font-bold leading-none tracking-[-0.03em] text-[#141210] tabular-nums sm:text-[26px]">{value}</dd>
-                  <dd className="mt-1.5 text-[12px] leading-snug text-[#6b635a] sm:text-[13px]">{detail}</dd>
-                </div>
+            <ul className="mt-8 grid max-w-[38rem] grid-cols-3 gap-4 sm:gap-6">
+              {HERO_PERKS.map(([icon, title, detail]) => (
+                <li key={title} className="flex flex-col gap-3.5">
+                  <Badge icon={icon} />
+                  <p className="text-[13px] leading-snug text-[#6b635a] sm:text-[14px]">
+                    <strong className="block font-semibold text-[#141210]">{title}</strong>{detail}
+                  </p>
+                </li>
               ))}
-            </dl>
+            </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
                 Reservar ahora <I.arrow />
@@ -382,36 +395,55 @@ export default function LandingV2() {
           </div>
         </section>
 
-        {/* Cómo funciona: lista, no tarjetas */}
+        {/* Cómo funciona: línea de tiempo */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <H2>Así reservas</H2>
-          <ol className="mt-10 grid border-t border-[#141210]/10 md:grid-cols-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <H2>Así reservas</H2>
+            <p className="text-[15px] text-[#6b635a]">Toma un minuto. Sin llamadas ni filas.</p>
+          </div>
+          <ol className="mt-12 grid gap-0 md:grid-cols-3 md:gap-8">
             {[
               ["Eliges", "Mira precios y agrega lo que tu vehículo necesita."],
               ["Agendas", "Escoges día y hora y separas con solo el 10 %. Lo traes tú o lo recogemos gratis en tu casa u oficina."],
               ["Recibes", "Sigues tu vehículo desde el celular, te avisamos cuando esté listo y pagas el resto como prefieras."],
-            ].map(([t, d], i) => (
-              <li key={t} className="border-b border-[#141210]/10 py-7 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">
-                <p className="font-heading text-[15px] font-bold tabular-nums text-[#9A7009]">Paso {i + 1}</p>
-                <p className="mt-2 font-heading text-[24px] font-extrabold tracking-[-0.02em] text-[#141210]">{t}</p>
-                <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
+            ].map(([t, d], i, all) => (
+              <li key={t} className="relative flex gap-5 pb-10 last:pb-0 md:block md:pb-0">
+                {i < all.length - 1 && (
+                  <span aria-hidden="true" className="absolute left-[22px] top-12 bottom-0 w-px bg-gradient-to-b from-[#D4A017]/60 to-[#141210]/10 md:left-14 md:right-[-2rem] md:top-[22px] md:bottom-auto md:h-px md:w-auto md:bg-gradient-to-r" />
+                )}
+                <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#141210] font-heading text-[16px] font-bold tabular-nums text-[#D4A017] shadow-[inset_0_0_0_1px_rgba(212,160,23,0.3)]">{i + 1}</span>
+                <div className="md:mt-6">
+                  <p className="font-heading text-[22px] font-extrabold tracking-[-0.02em] text-[#141210] sm:text-[24px]">{t}</p>
+                  <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#5a534b]">{d}</p>
+                </div>
               </li>
             ))}
           </ol>
+          <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
+            <p className="text-[14px] text-[#6b635a] sm:ml-2">Recogida gratis y garantía escrita en todos los servicios.</p>
+          </div>
         </section>
 
         {/* Reseñas: al perfil real */}
         <section className="border-y border-[#141210]/[0.08] bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-              {GOOGLE_RATING && <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="20" height="20" />)}</span>}
-              <p className="mt-3 max-w-2xl font-heading text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210] [text-wrap:balance] sm:text-[26px]">
-                {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
-                  ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
-                  : "¿Todavía lo estás pensando? Lee lo que dicen nuestros clientes en Google."}
-              </p>
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-start gap-4 sm:items-center sm:gap-5">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_0_0_1px_rgba(20,18,16,0.08),0_10px_24px_-14px_rgba(20,18,16,0.45)]">
+                <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              </span>
+              <div>
+                {GOOGLE_RATING && <span className="flex text-[#E0A800]">{[0, 1, 2, 3, 4].map((i) => <I.star key={i} width="18" height="18" />)}</span>}
+                <p className="max-w-2xl font-heading text-[21px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210] [text-wrap:balance] sm:text-[24px]">
+                  {GOOGLE_RATING && GOOGLE_REVIEW_COUNT
+                    ? `${GOOGLE_RATING.toLocaleString("es-CO")} de 5 en ${GOOGLE_REVIEW_COUNT} reseñas de Google`
+                    : "¿Todavía lo estás pensando?"}
+                </p>
+                {!(GOOGLE_RATING && GOOGLE_REVIEW_COUNT) && <p className="mt-1 text-[15px] text-[#6b635a]">Lee lo que dicen de nosotros quienes ya nos trajeron su vehículo.</p>}
+              </div>
             </div>
-            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={`h-12 shrink-0 whitespace-nowrap px-6 text-[15px] ${btnDark}`}>
+            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
+              className={`h-12 shrink-0 whitespace-nowrap rounded-full border border-[#141210]/20 px-6 text-[15px] font-semibold text-[#141210] hover:border-[#141210]/60 inline-flex items-center gap-2 ${press}`}>
               Ver reseñas en Google <I.arrow />
             </a>
           </div>
