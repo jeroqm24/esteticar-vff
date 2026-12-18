@@ -185,7 +185,7 @@ export default function LandingV2() {
             </p>
             <dl className="mt-8 grid max-w-[36rem] grid-cols-3 border-t border-[#141210]/15">
               {HERO_PERKS.map(([label, value, detail]) => (
-                <div key={label} className="border-l border-[#141210]/10 pl-4 pt-4 first:border-l-0 first:pl-0 sm:pl-6">
+                <div key={label} className="border-l border-[#141210]/10 pl-4 pr-2 pt-4 first:border-l-0 first:pl-0 sm:pl-6 sm:pr-4">
                   <dt className="text-[12px] font-medium text-[#6b635a] sm:text-[13px]">{label}</dt>
                   <dd className="mt-1 font-heading text-[20px] font-bold leading-none tracking-[-0.03em] text-[#141210] tabular-nums sm:text-[26px]">{value}</dd>
                   <dd className="mt-1.5 text-[12px] leading-snug text-[#6b635a] sm:text-[13px]">{detail}</dd>
