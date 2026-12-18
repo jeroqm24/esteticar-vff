@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
-import BookingPanel from "../BookingPanel";
+import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
 import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
 import { EXPLAIN } from "./explain";
@@ -141,7 +141,7 @@ function ServiceView({ id }) {
     <div className="min-h-[100dvh] bg-white font-body text-[#2b2723] antialiased">
       <IconDefs />
       {/* Encabezado mínimo: sin menú, un solo objetivo */}
-      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button type="button" onClick={goBack}
@@ -150,7 +150,7 @@ function ServiceView({ id }) {
             </button>
             <span aria-hidden="true" className="hidden h-6 w-px bg-[#141210]/15 min-[360px]:block" />
             <Link to="/" aria-label="Ir al inicio de Esteticar" className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009]">
-              <img src="/logo-hero.webp" alt="Esteticar" className="h-7 w-auto min-[360px]:h-9" />
+              <img src="/logo-hero.webp" alt="Esteticar" width="504" height="160" className="h-7 w-auto min-[360px]:h-9" />
             </Link>
           </div>
           <button onClick={reserve} className={`h-11 px-4 text-[14px] min-[360px]:px-5 min-[360px]:text-[15px] ${btnDark}`}>Reservar</button>
@@ -373,7 +373,7 @@ function ServiceView({ id }) {
       </footer>
 
       {/* Botón fijo en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 sm:hidden">
         {slotText && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {slotText}</p>}
         <div className="flex gap-2">
         <DirectionsButton onPick={(app) => track("FindLocation", { app })} />

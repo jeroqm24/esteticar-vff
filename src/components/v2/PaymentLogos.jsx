@@ -16,15 +16,15 @@ export default function PaymentLogos({ size = "lg", className = "" }) {
   const h = sm ? "h-4" : "h-5 sm:h-6";
   return (
     <ul aria-label="Medios de pago" className={`${sm ? "flex flex-wrap gap-2" : "grid max-w-[520px] grid-cols-2 gap-2 sm:grid-cols-4"} ${className}`}>
-      <Tile label="Nequi" sm={sm}><img src="/pagos/nequi.svg" alt="" className={`${h} w-auto`} /></Tile>
+      <Tile label="Nequi" sm={sm}><img src="/pagos/nequi.svg" alt="" width="104" height="33" className={`${h} w-auto`} /></Tile>
       <Tile label="Daviplata" sm={sm}>
         <span className={`font-heading font-extrabold tracking-[-0.02em] text-[#141210] ${sm ? "text-[14px]" : "text-[16px] sm:text-[17px]"}`}>Daviplata</span>
       </Tile>
-      <Tile label="Bre-B" sm={sm}><img src="/pagos/breb.png" alt="" className={`${sm ? "h-6" : "h-8 sm:h-9"} w-auto rounded-md`} /></Tile>
+      <Tile label="Bre-B" sm={sm}><img src="/pagos/breb.png" alt="" width="558" height="279" className={`${sm ? "h-6" : "h-8 sm:h-9"} w-auto rounded-md`} /></Tile>
       <Tile label="Tarjeta débito y crédito: Visa y Mastercard" sm={sm}>
         <span className={`flex items-center gap-2`}>
-          <img src="/pagos/visa.svg" alt="" className={`${sm ? "h-3" : "h-3.5 sm:h-4"} w-auto`} />
-          <img src="/pagos/mastercard.svg" alt="" className={`${sm ? "h-5" : "h-6 sm:h-7"} w-auto`} />
+          <img src="/pagos/visa.svg" alt="" width="1000" height="325" className={`${sm ? "h-3" : "h-3.5 sm:h-4"} w-auto`} />
+          <img src="/pagos/mastercard.svg" alt="" width="1000" height="618" className={`${sm ? "h-5" : "h-6 sm:h-7"} w-auto`} />
         </span>
       </Tile>
     </ul>

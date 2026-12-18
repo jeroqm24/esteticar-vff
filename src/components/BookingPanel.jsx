@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { db } from "../lib/storage";
 import LoyaltyCard from "./v2/LoyaltyCard";
 import { supabase } from "../lib/supabase";
@@ -130,6 +130,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const titles = ["¿Qué día te queda bien?", "¿A nombre de quién?", "Paga el 10 % y confirma"];
 
   return (
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {isOpen && (
         <>
@@ -282,6 +283,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         </>
       )}
     </AnimatePresence>
+    </MotionConfig>
   );
 }
 

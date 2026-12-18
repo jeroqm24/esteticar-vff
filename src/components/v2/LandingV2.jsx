@@ -1,15 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigationType } from "react-router-dom";
-import { createClient } from "@supabase/supabase-js";
 import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
-import BookingPanel from "../BookingPanel";
+import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
 import { IconDefs, AppIcon, ICONS, card, SectionTag, TagIcon } from "./appkit";
 
-const _supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 // ─── Prueba social ────────────────────────────────────────────────
 // Llenar SOLO con los datos reales del perfil de Google. En null no se muestran cifras.
@@ -56,7 +54,6 @@ export default function LandingV2() {
   const [vehicle, setVehicle] = useState(back?.vehicle || "car"); // car | truck | moto
   const [bookingOpen, setBookingOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [annIdx, setAnnIdx] = useState(0);
   const [toast, setToast] = useState(null);
   const [showAll, setShowAll] = useState(!!back?.showAll);
   const nextSlot = useNextSlot(2);
@@ -65,12 +62,10 @@ export default function LandingV2() {
     const key = "ev_sid";
     let sid = sessionStorage.getItem(key);
     if (!sid) { sid = `w_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; sessionStorage.setItem(key, sid); }
-    _supabase.from("page_views").insert({ session_id: sid, referrer: document.referrer || "direct" }).then(() => {});
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => setAnnIdx((i) => (i + 1) % ANNOUNCEMENTS.length), 5000);
-    return () => clearInterval(t);
+    // La visita se registra cuando el teléfono queda libre, sin frenar la primera pintura
+    const ref = document.referrer || "direct";
+    const go = () => import("../../lib/supabase").then(({ supabase }) => supabase.from("page_views").insert({ session_id: sid, referrer: ref })).catch(() => {});
+    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2000);
   }, []);
 
   useEffect(() => {
@@ -154,17 +149,13 @@ export default function LandingV2() {
       </a>
 
       {/* Barra de anuncios */}
-      <div className="bg-[#141210] text-[#efe9df]">
-        <p key={annIdx} className="mx-auto max-w-7xl px-4 py-2.5 text-center text-[13px] font-medium animate-fade-in">
-          {ANNOUNCEMENTS[annIdx]}
-        </p>
-      </div>
+      <AnnouncementBar />
 
       {/* Encabezado */}
-      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#141210]/[0.07] bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
-            <img src="/logo-hero.webp" alt="Esteticar" className="h-10 w-auto sm:h-9" />
+            <img src="/logo-hero.webp" alt="Esteticar" width="504" height="160" className="h-10 w-auto sm:h-9" />
           </a>
           <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Principal">
             {navLinks.map(([l, h, icon, tone]) => (
@@ -242,7 +233,7 @@ export default function LandingV2() {
           <figure className="relative order-1 overflow-hidden rounded-[22px] bg-[#1a1714] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
             <img src="/hero-taller-moto.webp" srcSet={srcSetOf("/hero-taller-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
               alt="Moto Triumph negra y camioneta negra en un taller de detailing, con productos y paño de microfibra" width="1400" height="1167"
-              fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover object-[50%_25%] lg:aspect-[6/5] lg:object-[50%_55%]" />
+              fetchPriority="high" className="aspect-[4/3] w-full object-cover object-[50%_25%] lg:aspect-[6/5] lg:object-[50%_55%]" />
           </figure>
         </section>
 
@@ -426,7 +417,7 @@ export default function LandingV2() {
             <figure className="relative overflow-hidden rounded-[24px] shadow-[0_30px_60px_-34px_rgba(20,14,6,0.6)]">
               <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1200&q=70&auto=format&fit=crop" alt="Pulido de un carro con máquina rotativa" loading="lazy" decoding="async"
                 className="loaded aspect-[4/3] w-full -scale-x-100 object-cover lg:aspect-[5/6]" />
-              <figcaption className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white/95 p-3 shadow-[0_12px_30px_-12px_rgba(20,14,6,0.45)] backdrop-blur sm:inset-x-auto sm:left-4 sm:bottom-4">
+              <figcaption className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white p-3 shadow-[0_12px_30px_-12px_rgba(20,14,6,0.45)] sm:inset-x-auto sm:left-4 sm:bottom-4">
                 <AppIcon name="shield" size="sm" />
                 <div className="pr-2">
                   <p className="font-heading text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210] tabular-nums">$5.000.000</p>
@@ -505,9 +496,7 @@ export default function LandingV2() {
             </div>
             {/* Mapa: alto fijo (Google lo dibuja mal si arranca con tamaño variable) y la dirección debajo, sin taparlo */}
             <div className="flex flex-col overflow-hidden rounded-[24px] bg-white ring-1 ring-[#234b78]/10 shadow-[0_24px_50px_-30px_rgba(20,40,80,0.45)]">
-              <iframe title="Mapa de Esteticar en Manizales" width="100%" height="320" referrerPolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=16&output=embed"
-                className="block h-[320px] w-full border-0 sm:h-[380px] lg:h-[400px]" />
+              <LazyMap />
               <div className="flex items-center gap-3 p-4">
                 <AppIcon name="pin" size="sm" />
                 <div className="min-w-0">
@@ -547,7 +536,7 @@ export default function LandingV2() {
       </footer>
 
       {/* Barra fija inferior en celular */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-white px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 sm:hidden">
         {nextSlot && cart.length === 0 && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>}
         <div className="flex gap-2">
           <DirectionsButton onPick={(app) => track("FindLocation", { app })} />
@@ -576,6 +565,44 @@ export default function LandingV2() {
         onRemoveService={remove}
         vehicleType={vehicle}
       />
+    </div>
+  );
+}
+
+// Anuncio rotativo aparte: cambiar el texto cada 5 s no vuelve a dibujar toda la página
+function AnnouncementBar() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % ANNOUNCEMENTS.length); }, 5000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="bg-[#141210] text-[#efe9df]">
+      <p key={i} className="mx-auto max-w-7xl px-4 py-2.5 text-center text-[13px] font-medium animate-fade-in">{ANNOUNCEMENTS[i]}</p>
+    </div>
+  );
+}
+
+// Mapa de Google: pesa mucho, así que se carga solo cuando el cliente se acerca a esa parte.
+// El alto es fijo desde el inicio (si arranca con otro tamaño, Google lo dibuja pequeño).
+function LazyMap() {
+  const ref = React.useRef(null);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || show) return;
+    if (!("IntersectionObserver" in window)) { setShow(true); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setShow(true); io.disconnect(); } }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [show]);
+  return (
+    <div ref={ref} className="h-[320px] w-full bg-[#E9EEF4] sm:h-[380px] lg:h-[400px]">
+      {show && (
+        <iframe title="Mapa de Esteticar en Manizales" width="100%" height="100%" referrerPolicy="no-referrer-when-downgrade"
+          src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=16&output=embed"
+          className="block h-full w-full border-0" />
+      )}
     </div>
   );
 }

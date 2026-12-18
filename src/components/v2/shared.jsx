@@ -101,7 +101,7 @@ export function ServiceThumb({ s, w = 400, className = "", labels = false }) {
         <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
           <img src={p.src} alt="" loading="lazy" decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
           {labels && (
-            <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+            <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
               <span className="text-[#D4A017]">{i + 1}</span> {p.label}
             </span>
           )}
