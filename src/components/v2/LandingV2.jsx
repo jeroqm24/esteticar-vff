@@ -327,6 +327,11 @@ export default function LandingV2() {
                       ) : (
                         <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
                       )}
+                      {(!s.cotizacion || (ceramic && s.webPrice)) && (
+                        <p className="-mt-1 text-right text-[12px] font-bold leading-tight tabular-nums text-[#8a650a]">
+                          <span className="font-medium text-[#6b635a]">Separas con</span> <span className="block min-[420px]:inline">{fmt(Math.round((ceramic ? s.webPrice : priceFor(s)) * 0.1))}</span>
+                        </p>
+                      )}
                       <button onClick={() => (added ? remove(s.id) : add(s))}
                         aria-label={added ? `Quitar ${s.name}` : s.cotizacion ? `Cotizar ${s.name}` : `Agregar ${s.name}`}
                         className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold ${press} ${added
