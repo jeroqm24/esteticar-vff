@@ -23,36 +23,50 @@ const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Esteticar+Mani
 const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
 const POPULAR = ["tratamiento-3en1-maquina", "lavada-esencial-carro", "lavada-esencial-moto"];
 
-// Validadores de la portada: íconos dibujados a la medida sobre placa oscura
-// Íconos amigables a dos tonos (mismo estilo de los dibujos de "Así de fácil reservas")
+// Validadores de la portada: íconos con volumen (degradado, brillo y sombra), mismo estilo de "Así de fácil reservas"
+const PerkDefs = () => (
+  <svg width="0" height="0" className="absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="pk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F7D35A" /><stop offset=".55" stopColor="#D4A017" /><stop offset="1" stopColor="#B58508" /></linearGradient>
+      <linearGradient id="pk-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4a433b" /><stop offset=".5" stopColor="#1f1b17" /><stop offset="1" stopColor="#141210" /></linearGradient>
+      <linearGradient id="pk-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".6" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+    </defs>
+  </svg>
+);
 const BADGE_ICONS = {
   key: <>
-    <path d="M3.5 21.5v-4q0-2 2-2.6l3.2-1 3.6-3.6q1-1 2.5-1h6.4q1.5 0 2.5 1l3.6 3.6q2 .6 2 2.6v4q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5Z" fill="#141210" />
-    <path d="M11.5 14.6l2.6-2.6q.6-.6 1.4-.6h2.3v3.2Zm8.3-3.2h2.4q.8 0 1.4.6l2.6 2.6h-6.4Z" fill="#F7F5F0" />
-    <rect x="25.5" y="16.4" width="2.6" height="1.8" rx=".6" fill="#D4A017" />
-    <circle cx="9.5" cy="23.5" r="3.4" fill="#141210" stroke="#F1E8D4" strokeWidth="1.6" /><circle cx="22.5" cy="23.5" r="3.4" fill="#141210" stroke="#F1E8D4" strokeWidth="1.6" />
-    <path d="M16 8.6s-3.4-3-3.4-5.6a3.4 3.4 0 0 1 6.8 0c0 2.6-3.4 5.6-3.4 5.6Z" fill="#D4A017" stroke="#141210" strokeWidth="1.3" strokeLinejoin="round" transform="translate(0 1)" />
+    <path d="M3 22.5v-4.2q0-2.2 2.2-2.8l3.4-1 3.6-3.6q1.1-1.1 2.7-1.1h6.6q1.6 0 2.7 1.1l3.6 3.6q2.2.6 2.2 2.8v4.2q0 1.5-1.5 1.5H4.5Q3 24 3 22.5Z" fill="url(#pk-ink)" />
+    <path d="M11.8 15l2.5-2.5q.6-.6 1.5-.6h2v3.1Zm8-3.1h2.1q.9 0 1.5.6l2.5 2.5h-6.1Z" fill="#E8EEF2" />
+    <path d="M6 17.6q10-1.4 20-.6" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="1.2" strokeLinecap="round" />
+    <rect x="25.6" y="17.2" width="2.6" height="1.7" rx=".6" fill="#F7D35A" />
+    <circle cx="9.5" cy="24" r="3.3" fill="#0c0a09" /><circle cx="9.5" cy="24" r="1.4" fill="#cfc8bc" />
+    <circle cx="22.5" cy="24" r="3.3" fill="#0c0a09" /><circle cx="22.5" cy="24" r="1.4" fill="#cfc8bc" />
+    <path d="M16 9.6s-3.6-3.1-3.6-5.9a3.6 3.6 0 0 1 7.2 0c0 2.8-3.6 5.9-3.6 5.9Z" fill="url(#pk-gold)" />
+    <circle cx="16" cy="3.7" r="1.4" fill="#fff" />
   </>,
   shield: <>
-    <path d="M16 3.5 26 7.5v7.2c0 6.4-4.3 10.9-10 13-5.7-2.1-10-6.6-10-13V7.5Z" fill="#D4A017" stroke="#141210" strokeWidth="2" strokeLinejoin="round" />
-    <path d="m11.6 15.6 3.1 3.1 6-6.3" fill="none" stroke="#141210" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M16 2.5 27 6.8v7.8c0 7-4.7 11.9-11 14.2C9.7 26.5 5 21.6 5 14.6V6.8Z" fill="url(#pk-gold)" />
+    <path d="M16 2.5 27 6.8v4.4C22 9.6 10 9.6 5 11.2V6.8Z" fill="url(#pk-shine)" opacity=".7" />
+    <path d="m11.2 15.6 3.4 3.4 6.4-6.7" fill="none" stroke="#141210" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
   </>,
   live: <>
-    <rect x="9" y="3" width="14" height="26" rx="3.6" fill="#141210" />
-    <rect x="11" y="6.5" width="10" height="17.5" rx="1.6" fill="#fff" />
-    <circle cx="16" cy="15.2" r="5" fill="#14804a" opacity=".18" /><circle cx="16" cy="15.2" r="2.6" fill="#14804a" />
-    <rect x="14" y="25.6" width="4" height="1.4" rx=".7" fill="#F7F5F0" />
+    <rect x="8.5" y="2.5" width="15" height="27" rx="4" fill="url(#pk-ink)" />
+    <rect x="10.5" y="6" width="11" height="19" rx="2" fill="#fff" />
+    <path d="M12.6 21.5c2-1 2.2-4.6 4.6-5.2 1.6-.4 2.2-1.6 2.4-3" fill="none" stroke="#D9C79E" strokeWidth="1.3" strokeDasharray="1.6 1.6" strokeLinecap="round" />
+    <circle cx="19.6" cy="11.6" r="3.2" fill="#14804a" opacity=".2" /><circle cx="19.6" cy="11.6" r="1.7" fill="#14804a" />
+    <circle cx="12.8" cy="21.6" r="1.6" fill="url(#pk-gold)" />
+    <rect x="9" y="3" width="14" height="8" rx="3.5" fill="url(#pk-shine)" opacity=".25" />
   </>,
 };
 const HERO_PERKS = [
   ["key", "Recogida gratis", "y entrega en Manizales"],
   ["shield", "Garantía escrita", "hasta $5.000.000"],
-  ["live", "Lo sigues en vivo", "desde tu celular"],
+  ["live", "Míralo en vivo", "desde tu celular"],
 ];
 function Badge({ icon }) {
   return (
-    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#F1E8D4] ring-1 ring-[#D4A017]/20">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
+    <span className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[18px] bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] shadow-[inset_0_1px_0_#fff,0_10px_22px_-12px_rgba(107,74,8,0.55)] ring-1 ring-[#D4A017]/25">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">{BADGE_ICONS[icon]}</svg>
     </span>
   );
 }
@@ -224,12 +238,13 @@ export default function LandingV2() {
             <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
-            <ul className="mt-8 grid max-w-[36rem] grid-cols-3 gap-3 sm:gap-6">
+            <PerkDefs />
+            <ul className="mt-8 grid max-w-[36rem] grid-cols-3 divide-x divide-[#141210]/[0.07] rounded-[24px] bg-white py-5 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]">
               {HERO_PERKS.map(([icon, title, detail]) => (
-                <li key={title} className="flex flex-col items-center gap-3 text-center">
+                <li key={title} className="flex flex-col items-center gap-3 px-1.5 text-center sm:px-3">
                   <Badge icon={icon} />
-                  <p className="text-[13px] leading-snug text-[#6b635a] sm:text-[14px]">
-                    <strong className="block font-semibold text-[#141210]">{title}</strong>{detail}
+                  <p className="text-[12.5px] leading-snug text-[#6b635a] sm:text-[14px]">
+                    <strong className="block text-[13px] font-semibold text-[#141210] sm:text-[15px]">{title}</strong>{detail}
                   </p>
                 </li>
               ))}
