@@ -211,22 +211,14 @@ export default function LandingV2() {
               </a>
             )}
           </div>
-          <figure className="order-1 lg:order-2">
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-              {[
-                ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", "Carro", "Toyota Land Cruiser Prado"],
-                ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Moto", "Porcelanizado"],
-              ].map(([before, after, alt, kind, note]) => (
-                <div key={kind}>
-                  <BeforeAfter before={before} after={after} alt={alt} eager sizes="(min-width: 1024px) 26vw, 50vw"
-                    className="aspect-[4/5] w-full rounded-[18px] shadow-[0_20px_44px_-22px_rgba(60,40,10,0.5)] lg:aspect-[4/5]" />
-                  <p className="mt-2.5 text-[13px] leading-snug text-[#6b635a] sm:text-[14px]">
-                    <strong className="block font-semibold text-[#141210]">{kind}</strong>{note}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <figcaption className="mt-2 text-[13px] text-[#6b635a]">Fotos reales de nuestro taller. Arrastra para comparar.</figcaption>
+          <figure className="relative order-1 overflow-hidden rounded-[22px] bg-[#050505] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
+            <img src="/hero-carro-moto.webp" srcSet={srcSetOf("/hero-carro-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
+              alt="Camioneta de alta gama y motocicleta negras sobre fondo oscuro" width="1400" height="1050"
+              fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover lg:aspect-[6/5]" />
+            <figcaption className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-5 text-[13px] font-medium text-white/70 sm:px-7 sm:pt-6 sm:text-[14px]">
+              <span>Carros y camionetas</span>
+              <span>Motos</span>
+            </figcaption>
           </figure>
         </section>
 
