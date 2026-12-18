@@ -92,7 +92,7 @@ export function channelOf(a = {}) {
   return "Directo";
 }
 
-const ALLOWED = new Set(["Contact", "AddToCart", "InitiateCheckout", "Schedule", "Lead", "ViewContent"]);
+const ALLOWED = new Set(["Contact", "AddToCart", "InitiateCheckout", "Schedule", "Lead", "ViewContent", "FindLocation"]);
 
 /**
  * Envía un evento estándar a Meta por navegador y servidor con el mismo event_id.

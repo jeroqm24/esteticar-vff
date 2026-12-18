@@ -4,7 +4,7 @@ import { SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "../BookingPanel";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot } from "./shared";
+import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
 
 // Página de aterrizaje por servicio, para anuncios de Meta (una por servicio).
 // Lo que hacen las páginas de anuncios que más convierten:
@@ -307,14 +307,17 @@ function ServiceView({ id }) {
       {/* Botón fijo en celular */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
         {slotText && <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {slotText}</p>}
-        <button onClick={reserve} className={`h-[58px] w-full flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
+        <div className="flex gap-2">
+        <DirectionsButton onPick={(app) => track("FindLocation", { app })} />
+        <button onClick={reserve} className={`h-[58px] min-w-0 flex-1 flex-col !gap-0 leading-tight shadow-[0_12px_26px_-12px_rgba(154,112,9,0.7)] ${btnGold}`}>
           {price > 0 ? (
             <>
-              <span className="text-[16px] font-bold tabular-nums">Separa tu cupo con {fmt(Math.round(price * 0.1))}</span>
-              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? "Desde" : "Valor total"} {fmt(price)} · el resto al recibirlo</span>
+              <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con {fmt(Math.round(price * 0.1))}</span>
+              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? "Desde" : "Valor total"} {fmt(price)}<span className="hidden min-[400px]:inline"> · el resto al recibirlo</span></span>
             </>
           ) : <span className="text-[16px] font-bold">Reservar · a cotizar</span>}
         </button>
+        </div>
       </div>
 
       <BookingPanel isOpen={open} onClose={() => setOpen(false)} services={cartItem ? [cartItem] : []}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
@@ -210,5 +210,54 @@ export function WebPerks({ cta, onCta, id = "beneficios" }) {
         )}
       </div>
     </section>
+  );
+}
+
+// ─── Cómo llegar (barra fija del celular) ─────────────────────────
+export const MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=Esteticar+Manizales+Carrera+27+%2348-26";
+export const WAZE_URL = "https://waze.com/ul?q=Carrera%2027%20%2348-26%20Manizales%20Caldas&navigate=yes";
+
+const PinIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M12 21.2s-6.6-5.6-6.6-11A6.6 6.6 0 0 1 12 3.6a6.6 6.6 0 0 1 6.6 6.6c0 5.4-6.6 11-6.6 11Z" /><circle cx="12" cy="10.2" r="2.4" />
+  </svg>
+);
+
+/** Botón "Llegar" para la barra fija: abre una mini hoja con Waze y Google Maps. */
+export function DirectionsButton({ onPick }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    const out = (e) => box.current && !box.current.contains(e.target) && setOpen(false);
+    window.addEventListener("keydown", esc);
+    document.addEventListener("pointerdown", out);
+    return () => { window.removeEventListener("keydown", esc); document.removeEventListener("pointerdown", out); };
+  }, [open]);
+  const pick = (app) => { onPick?.(app); setOpen(false); };
+  const opt = "flex h-14 w-full items-center justify-between rounded-[16px] px-4 text-[16px] font-semibold";
+  return (
+    <div ref={box} className="contents">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Cómo llegar a Esteticar"
+        className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-white text-[#141210] ring-1 ring-[#141210]/12 ${press}`}>
+        <PinIcon className="text-[#141210]" />
+        <span className="text-[11px] font-semibold leading-none">Llegar</span>
+      </button>
+      {open && (
+        <>
+          <div role="dialog" aria-label="Cómo llegar" className="absolute inset-x-3 bottom-full mb-2 rounded-[22px] bg-[#FDFCF9] p-3 shadow-[0_24px_50px_-18px_rgba(20,18,16,0.55)] ring-1 ring-[#141210]/[0.08] animate-fade-in">
+            <div className="px-1 pb-3 pt-1">
+              <p className="font-heading text-[17px] font-extrabold text-[#141210]">Cómo llegar</p>
+              <p className="text-[14px] text-[#5a534b]">Carrera 27 #48-26, Manizales</p>
+            </div>
+            <div className="grid gap-2">
+              <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" onClick={() => pick("waze")} className={`${opt} bg-[#141210] text-white ${press}`}>Abrir en Waze <I.arrow /></a>
+              <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => pick("google_maps")} className={`${opt} bg-[#141210]/[0.06] text-[#141210] ${press}`}>Abrir en Google Maps <I.arrow /></a>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

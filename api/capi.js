@@ -23,7 +23,7 @@ const supabaseAdmin = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_R
   ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
   : null;
 
-const WEB_EVENTS = new Set(['Contact', 'AddToCart', 'InitiateCheckout', 'Schedule', 'Lead', 'ViewContent']);
+const WEB_EVENTS = new Set(['Contact', 'AddToCart', 'InitiateCheckout', 'Schedule', 'Lead', 'ViewContent', 'FindLocation']);
 const LEAD_EVENTS = new Set(['Contact', 'InitiateCheckout', 'Schedule', 'Lead']);
 const ALLOWED_ORIGINS = /^https:\/\/(www\.)?esteticarmanizales\.com$|^https:\/\/esteticar-vff[a-z0-9-]*\.vercel\.app$|^http:\/\/localhost(:\d+)?$/;
 
