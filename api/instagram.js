@@ -147,7 +147,10 @@ async function handleRefresh(req, res) {
       }).eq('ig_user_id', row.ig_user_id);
       // Asegura que la cuenta siga suscrita a los mensajes
       const sub = await subscribeMessages(data.access_token);
-      results.push({ ig_user_id: row.ig_user_id, ok: true, expires_at: expiresAt, subscribed: sub.ok });
+      if (!sub.ok) {
+        await notifyTelegram(`⚠️ <b>Instagram</b>: la conexión sigue vigente, pero Meta no está enviando los mensajes directos.\n\nDetalle de Meta: ${String(sub.error).slice(0, 300)}\n\nPara arreglarlo, abre este enlace y entra con el Instagram de Esteticar:\n${RECONNECT_URL}`);
+      }
+      results.push({ ig_user_id: row.ig_user_id, ok: true, expires_at: expiresAt, subscribed: sub.ok, sub_error: sub.ok ? undefined : sub.error });
     } else {
       results.push({ ig_user_id: row.ig_user_id, ok: false, error: data.error?.message || 'sin respuesta' });
     }
