@@ -94,7 +94,7 @@ export default function LandingV2() {
   useEffect(() => {
     const h = window.location.hash;
     if (!h && back?.y) {
-      const t = setTimeout(() => window.scrollTo(0, back.y), 60);
+      const t = setTimeout(() => window.scrollTo({ top: back.y, left: 0, behavior: "instant" }), 60);
       return () => clearTimeout(t);
     }
     if (!h) return;

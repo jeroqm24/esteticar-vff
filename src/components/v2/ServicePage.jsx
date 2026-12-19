@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
@@ -76,7 +76,8 @@ function ServiceView({ id }) {
   // Volver: a la página anterior si vino de la web; si entró directo (anuncio), a la lista de servicios
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/#precios"));
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  // Abre arriba al instante, como una página nueva (sin deslizar)
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, []);
 
   const price = !service ? 0 : service.cotizacion ? 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};

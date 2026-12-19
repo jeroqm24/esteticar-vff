@@ -6,7 +6,7 @@ import React, { useEffect } from "react";
 const WA = "https://wa.me/573156071041?text=" + encodeURIComponent("Hola Esteticar, quiero consultar o actualizar mis datos personales.");
 
 export default function Privacidad() {
-  useEffect(() => { document.title = "Política de privacidad · Esteticar Manizales"; window.scrollTo(0, 0); }, []);
+  useEffect(() => { document.title = "Política de privacidad · Esteticar Manizales"; window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, []);
   return (
     <main className="min-h-dvh bg-[#F7F5F0] px-5 py-12 font-body text-[#141210]">
       <article className="mx-auto max-w-[680px]">
