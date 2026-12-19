@@ -78,7 +78,10 @@ const FULL = {
 
 export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, onDetails }) {
   const moto = vehicle === "moto";
-  const list = COMBOS.filter((c) => c.category === (moto ? "moto" : "car"));
+  const all = COMBOS.filter((c) => c.category === (moto ? "moto" : "car"));
+  // El recomendado (el que más ahorra) siempre en la mitad
+  const rest = all.filter((c) => !c.recommended);
+  const list = [rest[0], ...all.filter((c) => c.recommended), ...rest.slice(1)].filter(Boolean);
   const extra = (c) => priceFor(c) - c.price; // camioneta: el mismo recargo en el combo y por separado
   const maxSave = Math.max(...list.map((c) => c.regular - c.price));
   const track = useRef(null);

@@ -63,7 +63,7 @@ const UNSPLASH = {
   "limpieza-motor": "1771340742493-52fbd5476ccb",
   "porcelanizado": "1761934658038-d0e6792378b1",
   "recubrimiento-ceramico": "1708805282706-f44730b7e527",
-  "lavada-esencial-moto": "1775799802568-049d6b4e5244",
+  "lavada-esencial-moto": "1578474005126-89909099fed6",
   "tratamiento-3en1-manual-moto": "1578066992363-475c6758174d",
   "tratamiento-3en1-maquina-moto": "1636761358756-ef34b4ef036a",
   "brillado-tanque-moto": "1775899367747-968ac8ce82a7",
@@ -73,10 +73,7 @@ const UNSPLASH = {
   "recubrimiento-ceramico-moto": "1570716767971-97931a502269",
 };
 const unsplash = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
-// Fotos propias del taller que reemplazan la de stock
-const OWN_THUMB = { "lavada-esencial-moto": "/svc/lavada-esencial-moto-600.webp" };
 export const thumbOf = (s, w = 400) => {
-  if (OWN_THUMB[s?.id]) return OWN_THUMB[s.id];
   const id = UNSPLASH[s?.id];
   return id ? unsplash(id, w) : photoOf(s)[1];
 };
