@@ -21,7 +21,7 @@ import { Delivery } from "./HowTo";
 // Titulares con promesa concreta (el anuncio debe decir lo mismo). Lo demás sale del catálogo.
 const COPY = {
   "recubrimiento-ceramico": { h1: "Recubrimiento cerámico a mitad de precio", promise: "Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.", photo: "ceramic",
-    bullets: ["Protección hasta por 5 años", "Brillo profundo y efecto hidrofóbico: el agua y el polvo resbalan", "Más resistencia contra químicos, rayos UV y micro-rayones", "El valor final depende del tipo y tamaño del vehículo; te lo confirmamos al revisarlo"] },
+    bullets: ["Protección hasta por 5 años", "Brillo profundo y efecto hidrofóbico: el agua y el polvo resbalan", "Más resistencia contra químicos, rayos UV y micro-rayones", "Precio fijo: carro $1.400.000 y camioneta $1.650.000, sin sorpresas"] },
   "recubrimiento-ceramico-moto": { h1: "Recubrimiento cerámico para tu moto", promise: "Protección de alta gama contra UV, químicos y micro-rayones hasta por 5 años.", photo: "moto" },
   "tratamiento-3en1-maquina": { h1: "Quita los micro-rayones y recupera el brillo en un día", promise: "Descontaminamos, corregimos con pulidora orbital y sellamos la pintura. Listo el mismo día.", photo: "paint",
     bullets: ["Descontaminación con arcilla", "Corrección con pulidora orbital de doble acción", "Quita swirls y micro-rayones", "Sellado protector final"] },
@@ -47,8 +47,8 @@ const FAQS = (s) => {
   const own = [];
   if (s.id.startsWith("recubrimiento-ceramico")) own.push(["¿Cuánto dura la protección?", "Hasta 5 años, según el uso y el cuidado que le des. Te explicamos cómo lavarlo para que dure al máximo."]);
   if (s.id.startsWith("porcelanizado")) own.push(["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."]);
-  if (s.cotizacion) own.push([s.webPrice ? "¿Por qué dice «desde»?" : "¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
-  if (s.truckSurcharge) own.push(["¿Cuesta más en camioneta?", `Sí, ${fmt(s.truckSurcharge)} más. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
+  if (s.cotizacion) own.push(["¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
+  if (s.truckSurcharge) own.push(["¿Cuesta más en camioneta?", `Sí, ${fmt(s.truckSurcharge)} más${s.webPrice ? " por ser más grande" : ""}. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
   own.push(["¿Cuánto se demora?", `${s.time.replace("-", " a ")}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
   return [
     ...own,
@@ -78,7 +78,7 @@ function ServiceView({ id }) {
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const price = !service ? 0 : service.cotizacion ? service.webPrice || 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
+  const price = !service ? 0 : service.cotizacion ? 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};
   const bullets = copy.bullets || bulletsFrom(service?.description);
   const ex = service && EXPLAIN[service.id];
@@ -90,7 +90,7 @@ function ServiceView({ id }) {
     .filter((r) => r.category === service.category && r.id !== service.id && !r.hidden)
     .sort((a, b) => rank(b) - rank(a))
     .slice(0, 4);
-  const cartItem = service && { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) };
+  const cartItem = service && { ...service, price, priceDisplay: service.cotizacion ? "Precio por confirmar" : fmt(price) };
 
   // Título y descripción de la pestaña (también ayuda a la vista previa del enlace)
   useEffect(() => {
@@ -123,9 +123,9 @@ function ServiceView({ id }) {
     <div>
       {ceramic ? (
         <>
-          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Antes desde <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(CERAMIC_PROMO.before)}</span></p>
+          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Antes <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(price * 2)}</span> · −50 % web</p>
           <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
-            <span className={`mr-2 align-middle text-[16px] font-semibold tracking-normal ${dark ? "text-white/70" : "text-[#6b635a]"}`}>Desde</span>{fmt(service.webPrice || CERAMIC_PROMO.now)}
+            {fmt(price)}
           </p>
         </>
       ) : service.cotizacion ? (
@@ -175,7 +175,7 @@ function ServiceView({ id }) {
             <div className={`mt-6 p-5 sm:p-6 ${card}`}>
               {!isMoto && service.truckSurcharge ? (
                 <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#F7F5F0] p-1">
-                  {[[false, "Carro"], [true, `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
+                  {[[false, "Carro"], [true, ceramic ? "Camioneta" : `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
                     <button key={l} role="tab" aria-selected={truck === v} onClick={() => setTruck(v)}
                       className={`h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${truck === v ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b]"}`}>{l}</button>
                   ))}
@@ -336,7 +336,7 @@ function ServiceView({ id }) {
                   <div className="px-2 pb-2 pt-3 sm:px-2.5">
                     <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#141210]">{r.name}</p>
                     <p className="mt-1 text-[14px] font-bold tabular-nums text-[#141210]">
-                      {r.webPrice ? `Desde ${fmt(r.webPrice)}` : r.cotizacion ? "A cotizar" : fmt(r.price)}
+                      {r.cotizacion ? "A cotizar" : fmt(r.price)}
                     </p>
                     <p className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#8a650a]">Ver detalles <I.chevron width="14" height="14" /></p>
                   </div>
@@ -381,7 +381,7 @@ function ServiceView({ id }) {
           {price > 0 ? (
             <>
               <span className="text-[15px] font-bold tabular-nums min-[380px]:text-[16px]">Separa tu cupo con el 10 %</span>
-              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{ceramic || service.cotizacion ? `Desde ${fmt(Math.round(price * 0.1))}` : `${fmt(Math.round(price * 0.1))} de ${fmt(price)}`}<span className="hidden min-[375px]:inline"> · el resto al recibirlo</span></span>
+              <span className="text-[12px] font-medium tabular-nums text-[#141210]/70">{service.cotizacion ? `Desde ${fmt(Math.round(price * 0.1))}` : `${fmt(Math.round(price * 0.1))} de ${fmt(price)}`}<span className="hidden min-[375px]:inline"> · el resto al recibirlo</span></span>
             </>
           ) : <span className="text-[16px] font-bold">Reservar · a cotizar</span>}
         </button>

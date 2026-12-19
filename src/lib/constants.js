@@ -197,10 +197,10 @@ export const CAR_SERVICES = [
     id: "recubrimiento-ceramico",
     category: "car",
     name: "Recubrimiento Cerámico",
-    price: 0,
-    webPrice: 1400000, // promo web −50 %: "desde"; el valor final se ajusta al ver el vehículo
-    priceDisplay: "Bajo cotización",
-    cotizacion: true,
+    price: 1400000, // precio web fijo (−50 %): carro $1.400.000, camioneta $1.650.000
+    truckSurcharge: 250000,
+    webPrice: 1400000, // marca la promo web −50 % (el precio regular es el doble)
+    priceDisplay: "$1.400.000",
     time: "2 días",
     durationHours: 16,
     description: "Protección de alta gama con tecnología avanzada. Brillo profundo y dureza superior contra químicos, rayos UV y micro-rayones hasta por 5 años.",

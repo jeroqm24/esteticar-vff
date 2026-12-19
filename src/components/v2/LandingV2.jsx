@@ -32,7 +32,7 @@ const HERO_PERKS = [
 const ANNOUNCEMENTS = [
   "Beneficios exclusivos reservando por esta página",
   "Reservando aquí: recogida y entrega gratis en Manizales",
-  `Recubrimiento cerámico a mitad de precio: desde ${fmt(CERAMIC_PROMO.now)}`,
+  `Recubrimiento cerámico a mitad de precio: ${fmt(CERAMIC_PROMO.now)}`,
   "Separa tu cupo con solo el 10 %",
 ];
 
@@ -125,9 +125,9 @@ export default function LandingV2() {
 
   const add = (service, { open = false } = {}) => {
     // Lo que va con cotización también se reserva aquí: el cerámico al precio de la promo, lo demás con precio por confirmar
-    const price = service.cotizacion ? (isCeramic(service) && service.webPrice ? service.webPrice : 0) : priceFor(service);
+    const price = service.cotizacion ? 0 : priceFor(service);
     if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price, content_ids: [service.id] });
-    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: service.cotizacion ? (price ? `Desde ${fmt(price)}` : "Precio por confirmar") : fmt(price) }]));
+    setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: service.cotizacion ? "Precio por confirmar" : fmt(price) }]));
     setToast(`${service.name} agregado`);
     if (open) {
       const items = inCart(service.id) ? cart.length : cart.length + 1;
@@ -283,15 +283,18 @@ export default function LandingV2() {
               <p className="mt-3 max-w-md text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
                 Hasta 5 años de protección y brillo de concesionario.
               </p>
-              <div className={`mt-6 p-5 ${card}`}>
-                <p className="text-[15px] text-[#6b635a]">
-                  Antes desde <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(CERAMIC_PROMO.before)}</span>
-                </p>
-                <p className="mt-1 font-heading text-[32px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums min-[400px]:text-[40px] sm:text-[48px]">
-                  <span className="mr-2 align-middle text-[16px] font-semibold tracking-normal text-[#6b635a]">Desde</span>{fmt(CERAMIC_PROMO.now)}
-                </p>
-                <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">El valor final depende del vehículo. Solo reservando en la web.</p>
-              </div>
+              <ul className={`mt-6 divide-y divide-[#141210]/[0.07] px-5 ${card}`}>
+                {[["Carro", CERAMIC_PROMO.now, CERAMIC_PROMO.before], ["Camioneta", CERAMIC_PROMO.truckNow, CERAMIC_PROMO.truckBefore]].map(([label, now, before]) => (
+                  <li key={label} className="flex items-center justify-between gap-3 py-4">
+                    <span className="text-[16px] font-semibold text-[#141210]">{label}</span>
+                    <span className="text-right">
+                      <span className="block text-[13px] tabular-nums text-[#857d73] line-through decoration-[#D4A017] sm:mr-2 sm:inline sm:text-[14px]">{fmt(before)}</span>
+                      <span className="font-heading text-[26px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums min-[400px]:text-[30px] sm:text-[34px]">{fmt(now)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">Precio fijo, sin sorpresas. Solo reservando en la web.</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <button onClick={quoteCeramic} className={`h-14 w-full px-5 text-[15px] sm:w-auto sm:px-7 sm:text-[16px] ${btnDark}`}>
                   Reservar con descuento <I.arrow />
@@ -312,7 +315,7 @@ export default function LandingV2() {
               <div>
                 <SectionTag tone="ink" icon="list" className="mb-3">Catálogo</SectionTag>
                 <H2>Servicios y precios</H2>
-                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Camioneta: +$10.000.</p>
+                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Elige tu vehículo y ves el precio exacto.</p>
               </div>
               <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-[#E6E1D7] p-1">
                 {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
@@ -348,15 +351,15 @@ export default function LandingV2() {
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       {ceramic ? (
                         <p className="text-right leading-tight">
-                          <span className="block text-[12px] text-[#857d73] line-through tabular-nums">{fmt(CERAMIC_PROMO.before)}</span>
-                          <span className="block text-[12px] text-[#6b635a] sm:inline sm:text-[16px] sm:font-bold sm:text-[#141210]">Desde </span><span className="text-[16px] font-bold tabular-nums text-[#141210]">{fmt(CERAMIC_PROMO.now)}</span>
+                          <span className="block text-[12px] text-[#857d73] line-through tabular-nums">{fmt(priceFor(s) * 2)}</span>
+                          <span className="text-[16px] font-bold tabular-nums text-[#141210]">{fmt(priceFor(s))}</span>
                         </p>
                       ) : (
                         <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
                       )}
-                      {(!s.cotizacion || (ceramic && s.webPrice)) && (
+                      {!s.cotizacion && (
                         <p className="-mt-1 text-right text-[12px] font-bold leading-tight tabular-nums text-[#8a650a]">
-                          <span className="font-medium text-[#6b635a]">Separas con</span> <span className="block min-[420px]:inline">{fmt(Math.round((ceramic ? s.webPrice : priceFor(s)) * 0.1))}</span>
+                          <span className="font-medium text-[#6b635a]">Separas con</span> <span className="block min-[420px]:inline">{fmt(Math.round(priceFor(s) * 0.1))}</span>
                         </p>
                       )}
                       <button onClick={() => (added ? remove(s.id) : add(s))}
