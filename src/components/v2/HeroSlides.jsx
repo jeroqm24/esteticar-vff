@@ -99,7 +99,7 @@ export default function HeroSlides() {
         <figure className="relative h-full w-full shrink-0 snap-start" aria-label={`2 de ${total}`}>
           <img src="/hero-taller-moto.webp" srcSet={srcSetOf("/hero-taller-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
             alt="Moto Triumph negra y camioneta negra en un taller de detailing, con productos y paño de microfibra" width="1400" height="1167"
-            loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_55%]" />
+            loading="lazy" decoding="async" fetchPriority="low" className="loaded h-full w-full object-cover object-[50%_55%]" />
         </figure>
       </div>
 

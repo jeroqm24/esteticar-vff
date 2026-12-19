@@ -20,7 +20,7 @@ export default function PaymentLogos({ size = "lg", className = "" }) {
       <Tile label="Daviplata" sm={sm}>
         <span className={`font-heading font-extrabold tracking-[-0.02em] text-[#141210] ${sm ? "text-[14px]" : "text-[16px] sm:text-[17px]"}`}>Daviplata</span>
       </Tile>
-      <Tile label="Bre-B" sm={sm}><img src="/pagos/breb.png" alt="" width="558" height="279" className={`${sm ? "h-6" : "h-8 sm:h-9"} w-auto rounded-md`} /></Tile>
+      <Tile label="Bre-B" sm={sm}><img src="/pagos/breb.webp" alt="" width="180" height="90" loading="lazy" decoding="async" className={`loaded ${sm ? "h-6" : "h-8 sm:h-9"} w-auto rounded-md`} /></Tile>
       <Tile label="Tarjeta débito y crédito: Visa y Mastercard" sm={sm}>
         <span className={`flex items-center gap-2`}>
           <img src="/pagos/visa.svg" alt="" width="1000" height="325" className={`${sm ? "h-3" : "h-3.5 sm:h-4"} w-auto`} />
