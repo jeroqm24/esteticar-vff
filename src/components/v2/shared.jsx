@@ -110,7 +110,8 @@ const COMBO_PHOTOS = {
 };
 const comboSteps = (s) => (COMBO_PHOTOS[s.id] || s.items.slice(0, 3).map((id) => [id, shortOf(id)])).map(([id, label]) => {
   const it = SERVICES.find((x) => x.id === id);
-  return { label, desc: it?.description || "", src: `/svc/${id}-600.webp`, srcSet: `/svc/${id}-600.webp 600w, /svc/${id}-1200.webp 1200w` };
+  const f = svcFile(id);
+  return { label, desc: it?.description || "", src: `/svc/${f}-600.webp`, srcSet: `/svc/${f}-600.webp 600w, /svc/${f}-1200.webp 1200w` };
 });
 export const processOf = (s, w = 800) => (s?.combo ? comboSteps(s) : PROCESS[s?.id]?.map(([label, id, desc]) => ({ label, desc, src: unsplash(id, w) })));
 
@@ -120,8 +121,11 @@ const setOf = (src) => (/images\.unsplash\.com/.test(src) ? [480, 800, 1200].map
 
 // Foto principal de cada servicio guardada en nuestro servidor (600 y 1200 px): carga mucho más rápido que desde Unsplash.
 // Si cambias una foto en UNSPLASH o PROCESS, vuelve a generar public/svc/<id>-600.webp y -1200.webp.
+// El celular guarda estas fotos mucho tiempo: si cambias una, guárdala con otro nombre y anótalo aquí (y en index.html).
+const SVC_FILE = { "lavada-esencial-moto": "lavada-esencial-moto-b" };
+function svcFile(id) { return SVC_FILE[id] || id; }
 const HERO_LOCAL = new Set(["brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"]);
-const heroOf = (id) => HERO_LOCAL.has(id) ? { src: `/svc/${id}-1200.webp`, srcSet: `/svc/${id}-600.webp 600w, /svc/${id}-1200.webp 1200w` } : null;
+const heroOf = (id) => { if (!HERO_LOCAL.has(id)) return null; const f = svcFile(id); return { src: `/svc/${f}-1200.webp`, srcSet: `/svc/${f}-600.webp 600w, /svc/${f}-1200.webp 1200w` }; };
 
 // priority: la foto principal de la página (carga primero, sin esperar)
 export function ServiceThumb({ s, w = 400, className = "", labels = false, priority = false }) {
