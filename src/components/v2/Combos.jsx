@@ -19,8 +19,7 @@ function ComboCard({ c, price, regular, added, onWant, onDetails }) {
       ? "bg-[#FDFBF6] text-[#141210] shadow-[0_40px_80px_-30px_rgba(212,160,23,0.55)] ring-2 ring-[#D4A017] lg:-my-4 lg:py-3.5"
       : "bg-white/[0.06] text-white ring-1 ring-white/[0.12]"}`}>
       {hot && (
-        <span className="absolute -top-[17px] left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FBE08A_0%,#E5B323_55%,#C8940E_100%)] py-1.5 pl-2.5 pr-3.5 font-heading text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#141210] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_12px_26px_-10px_rgba(212,160,23,0.9)] ring-[3px] ring-[#141210]">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7.5l4.5 3.8L12 4.5l4.5 6.8L21 7.5l-1.8 10.2H4.8L3 7.5Zm2 12h14v1.8H5v-1.8Z" /></svg>
+        <span className="absolute -top-[17px] left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FBE08A_0%,#E5B323_55%,#C8940E_100%)] py-1.5 px-4 font-heading text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#141210] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_12px_26px_-10px_rgba(212,160,23,0.9)] ring-[3px] ring-[#141210]">
           Recomendado
         </span>
       )}
@@ -99,13 +98,13 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(212,160,23,0.22)_0%,transparent_70%),radial-gradient(40%_40%_at_90%_100%,rgba(212,160,23,0.10)_0%,transparent_70%)]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
+          <div className="max-w-2xl lg:max-w-none">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1.5 text-[13px] font-bold text-[#141210]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 2-2V5h14v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v2H5v-2a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z" /></svg>
               Oferta solo en la página web
             </p>
             <h2 id="combos-t" className="mt-4 font-heading text-[36px] font-extrabold leading-[1.02] tracking-[-0.035em] [text-wrap:balance] sm:text-[52px]">
-              Combos Esteticar. <span className="text-[#E9C766]">Más servicio, menos precio.</span>
+              Combos Esteticar.<span className="block text-[#E9C766] lg:whitespace-nowrap">Más servicio, menos precio.</span>
             </h2>
             <p className="mt-3 text-[17px] leading-relaxed text-white/70">Como en el cine: juntos te salen más baratos. Ahorra hasta <strong className="font-bold tabular-nums text-white">{fmt(maxSave)}</strong>.</p>
           </div>
