@@ -93,14 +93,20 @@ const PROCESS = {
 export const processOf = (s, w = 800) => PROCESS[s?.id]?.map(([label, id, desc]) => ({ label, desc, src: unsplash(id, w) }));
 
 // Miniatura de un servicio: una foto, o el collage de etapas (grande a la izquierda, dos a la derecha).
-export function ServiceThumb({ s, w = 400, className = "", labels = false }) {
+// Fotos de Unsplash en el tamaño justo para cada pantalla
+const setOf = (src) => (/images\.unsplash\.com/.test(src) ? [480, 800, 1200].map((x) => `${src.replace(/w=\d+/, `w=${x}`)} ${x}w`).join(", ") : srcSetOf(src));
+
+// priority: la foto principal de la página (carga primero, sin esperar)
+export function ServiceThumb({ s, w = 400, className = "", labels = false, priority = false }) {
   const steps = processOf(s, w);
-  if (!steps) return <img src={thumbOf(s, w)} alt="" loading="lazy" decoding="async" className={`loaded object-cover ${className}`} />;
+  const load = priority ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" };
+  if (!steps) return <img src={thumbOf(s, w)} srcSet={priority ? setOf(thumbOf(s, w)) : undefined} sizes={priority ? "(min-width: 1024px) 48vw, 100vw" : undefined} alt="" {...load} decoding="async" className={`loaded object-cover ${className}`} />;
   return (
     <div className={`grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-[2px] bg-white ${className}`} aria-hidden="true">
       {steps.map((p, i) => (
         <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
-          <img src={p.src} alt="" loading="lazy" decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
+          <img src={p.src} srcSet={priority ? setOf(p.src) : undefined} sizes={priority ? (i === 0 ? "(min-width: 1024px) 27vw, 56vw" : "(min-width: 1024px) 21vw, 44vw") : undefined}
+            alt="" {...(priority && i === 0 ? load : { loading: priority ? "eager" : "lazy" })} decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
           {labels && (
             <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
               <span className="text-[#D4A017]">{i + 1}</span> {p.label}

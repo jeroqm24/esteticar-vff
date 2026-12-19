@@ -162,7 +162,7 @@ function ServiceView({ id }) {
         {/* Hero: mismo mensaje del anuncio */}
         <section className="mx-auto grid max-w-6xl gap-8 px-4 pb-14 pt-6 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pb-20 lg:pt-12">
           <figure className="lg:order-2">
-            <ServiceThumb s={service} w={1200} labels className="aspect-[4/3] w-full overflow-hidden rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
+            <ServiceThumb s={service} w={1200} labels priority className="aspect-[4/3] w-full overflow-hidden rounded-[20px] shadow-[0_24px_60px_-24px_rgba(60,40,10,0.45)]" />
           </figure>
           <div className="lg:order-1">
             <SectionTag tone="gold" icon="gift">
