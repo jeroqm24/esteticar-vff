@@ -6,7 +6,7 @@ import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
-import { IconDefs, AppIcon, ICONS, card, SectionTag, TagIcon } from "./appkit";
+import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
 
 
 // ─── Prueba social ────────────────────────────────────────────────
@@ -57,6 +57,21 @@ export default function LandingV2() {
   const [toast, setToast] = useState(null);
   const [showAll, setShowAll] = useState(!!back?.showAll);
   const nextSlot = useNextSlot(2);
+  const [activeSec, setActiveSec] = useState(null);
+
+  // Resalta en el menú la sección que la persona está viendo
+  useEffect(() => {
+    const ids = ["precios", "ceramico", "resultados", "garantia", "ubicacion"];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length || !("IntersectionObserver" in window)) return;
+    const seen = new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
+      setActiveSec(ids.find((id) => seen.get(id)) || null);
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const key = "ev_sid";
@@ -133,14 +148,17 @@ export default function LandingV2() {
 
   const changeVehicle = (v) => { setVehicle(v); setCart([]); };
 
-  // Menú estilo app: cada sección con su ícono y el color de su tipo (dorado = oferta, azul = info, verde = garantía)
+  // Menú limpio tipo app de domicilios: solo texto, la oferta con su etiqueta dorada
   const navLinks = [
-    ["Precios", "#precios", "tag", "bg-[#141210]/[0.07] text-[#141210]"],
-    ["Cerámico −50\u00a0%", "#ceramico", "gift", "bg-[#FBEFC9] text-[#6f5005]"],
-    ["Resultados", "#resultados", "camera", "bg-[#141210]/[0.07] text-[#141210]"],
-    ["Garantía", "#garantia", "shield", "bg-[#DFF1E6] text-[#17603a]"],
-    ["Ubicación", "#ubicacion", "pin", "bg-[#E4EDF8] text-[#234b78]"],
+    ["Precios", "#precios"],
+    ["Cerámico", "#ceramico", "−50\u00a0%"],
+    ["Resultados", "#resultados"],
+    ["Garantía", "#garantia"],
+    ["Ubicación", "#ubicacion"],
   ];
+  const offerTag = (t) => (
+    <span className="rounded-[6px] bg-[#D4A017] px-1.5 py-[3px] text-[11px] font-bold leading-none tabular-nums text-[#141210]">{t}</span>
+  );
 
   return (
     <div className="min-h-screen bg-white font-body text-[#2b2723] antialiased">
@@ -157,13 +175,16 @@ export default function LandingV2() {
           <a href="#" aria-label="Esteticar, inicio" className="flex items-center">
             <img src="/logo-hero.webp" alt="Esteticar" width="504" height="160" className="h-10 w-auto sm:h-9" />
           </a>
-          <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Principal">
-            {navLinks.map(([l, h, icon, tone]) => (
-              <a key={h} href={h}
-                className="group inline-flex h-10 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-[14px] font-semibold text-[#2b2723] transition duration-200 ease-out hover:-translate-y-px hover:bg-white hover:text-[#141210] hover:shadow-[0_10px_22px_-14px_rgba(60,40,10,0.55)] hover:ring-1 hover:ring-[#141210]/[0.07] active:translate-y-0">
-                <span className={`grid h-8 w-8 place-items-center rounded-full ${tone}`}><TagIcon name={icon} size={16} /></span>{l}
-              </a>
-            ))}
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
+            {navLinks.map(([l, h, tag]) => {
+              const on = activeSec === h.slice(1);
+              return (
+                <a key={h} href={h} aria-current={on ? "location" : undefined}
+                  className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold tracking-[-0.01em] transition-colors duration-200 ease-out active:scale-[0.97] ${on ? "bg-[#141210]/[0.07] text-[#141210]" : "text-[#5a534b] hover:bg-[#141210]/[0.04] hover:text-[#141210]"}`}>
+                  {l}{tag && offerTag(tag)}
+                </a>
+              );
+            })}
           </nav>
           <div className="flex items-center gap-2">
             <button onClick={openBooking} className={`relative h-11 px-5 text-[14px] ${btnDark}`}>
@@ -179,13 +200,18 @@ export default function LandingV2() {
           </div>
         </div>
         {menuOpen && (
-          <nav className="grid grid-cols-2 gap-2 border-t border-[#141210]/[0.07] bg-white px-4 py-3 lg:hidden" aria-label="Menú móvil">
-            {navLinks.map(([l, h, icon, tone], i) => (
-              <a key={h} href={h} onClick={() => setMenuOpen(false)}
-                className={`flex items-center gap-2.5 rounded-[16px] bg-white p-2.5 text-[15px] font-semibold text-[#141210] ring-1 ring-[#141210]/[0.07] shadow-[0_10px_22px_-18px_rgba(60,40,10,0.5)] active:scale-[0.98] ${i === navLinks.length - 1 && navLinks.length % 2 ? "col-span-2" : ""}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${tone}`}><TagIcon name={icon} size={18} /></span>{l}
-              </a>
-            ))}
+          <nav className="border-t border-[#141210]/[0.07] bg-white px-2 pb-3 pt-1 lg:hidden" aria-label="Menú móvil">
+            <ul className="divide-y divide-[#141210]/[0.06]">
+              {navLinks.map(([l, h, tag]) => (
+                <li key={h}>
+                  <a href={h} onClick={() => setMenuOpen(false)}
+                    className="flex h-14 items-center justify-between rounded-[12px] px-3 text-[16px] font-semibold text-[#141210] active:bg-[#141210]/[0.05]">
+                    <span className="flex items-center gap-2">{l}{tag && offerTag(tag)}</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[#141210]/35" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
         )}
       </header>
