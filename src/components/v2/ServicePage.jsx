@@ -45,6 +45,7 @@ const FAQS = (s) => {
   const vehicle = s.category === "moto" ? "tu moto" : "tu carro";
   const long = (s.durationHours || 0) >= 8;
   const own = [];
+  if (s.combo) own.push(["¿Por qué el combo sale más barato?", "Porque hacemos todo en una sola visita. Es una oferta solo para quienes reservan en esta página web: por WhatsApp o en el taller no aplica."]);
   if (s.id.startsWith("recubrimiento-ceramico")) own.push(["¿Cuánto dura la protección?", "Hasta 5 años, según el uso y el cuidado que le des. Te explicamos cómo lavarlo para que dure al máximo."]);
   if (s.id.startsWith("porcelanizado")) own.push(["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."]);
   if (s.cotizacion) own.push(["¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
@@ -69,6 +70,8 @@ function ServiceView({ id }) {
   const service = SERVICES.find((s) => s.id === id && (s.category === "car" || s.category === "moto"));
   const isMoto = service?.category === "moto";
   const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
+  const combo = !!service?.combo; // combos: oferta solo en la web, con el precio por separado tachado
+  const comboParts = combo ? service.items.map((x) => SERVICES.find((s) => s.id === x)).filter(Boolean) : [];
   const [truck, setTruck] = useState(false);
   const [open, setOpen] = useState(false);
   const seen = useRef(null);
@@ -81,14 +84,14 @@ function ServiceView({ id }) {
 
   const price = !service ? 0 : service.cotizacion ? 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
   const copy = (service && COPY[service.id]) || {};
-  const bullets = copy.bullets || bulletsFrom(service?.description);
+  const bullets = copy.bullets || (combo ? [...comboParts.map((p) => p.name), "Oferta solo en la página web"] : bulletsFrom(service?.description));
   const ex = service && EXPLAIN[service.id];
   const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
   const steps = processOf(service, 900);
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
   // Otros del mismo tipo: primero los destacados, sin repetir el actual
   const related = !service ? [] : SERVICES
-    .filter((r) => r.category === service.category && r.id !== service.id && !r.hidden)
+    .filter((r) => r.category === service.category && r.id !== service.id && !r.hidden && !r.combo)
     .sort((a, b) => rank(b) - rank(a))
     .slice(0, 4);
   const cartItem = service && { ...service, price, priceDisplay: service.cotizacion ? "Precio por confirmar" : fmt(price) };
@@ -122,7 +125,13 @@ function ServiceView({ id }) {
 
   const priceBlock = (dark = false) => (
     <div>
-      {ceramic ? (
+      {combo ? (
+        <>
+          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Por separado <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(service.regular + (truck ? service.truckSurcharge || 0 : 0))}</span></p>
+          <p className="mt-1 font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(service.regular - service.price)} ({Math.round((1 - service.price / service.regular) * 100)} %)</p>
+        </>
+      ) : ceramic ? (
         <>
           <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Antes <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(price * 2)}</span> · −50 % web</p>
           <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
@@ -166,12 +175,12 @@ function ServiceView({ id }) {
           </figure>
           <div className="lg:order-1">
             <SectionTag tone="gold" icon="gift">
-              Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida gratis"}
+              {combo ? "Oferta solo en la página web" : <>Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida gratis"}</>}
             </SectionTag>
             <h1 className="mt-4 font-heading text-[36px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[52px]">
-              {copy.h1 || `${service.name} en Manizales`}
+              {copy.h1 || (combo ? service.name : `${service.name} en Manizales`)}
             </h1>
-            <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || service.description}</p>
+            <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || (combo ? service.tagline : service.description)}</p>
 
             <div className={`mt-6 p-5 sm:p-6 ${card}`}>
               {!isMoto && service.truckSurcharge ? (

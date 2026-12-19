@@ -5,6 +5,7 @@ import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
 import HeroSlides from "./HeroSlides";
+import Combos from "./Combos";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
 import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
@@ -62,7 +63,7 @@ export default function LandingV2() {
 
   // Resalta en el menú la sección que la persona está viendo
   useEffect(() => {
-    const ids = ["precios", "ceramico", "resultados", "garantia", "ubicacion"];
+    const ids = ["combos", "precios", "ceramico", "resultados", "garantia", "ubicacion"];
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
     if (!els.length || !("IntersectionObserver" in window)) return;
     const seen = new Map();
@@ -109,7 +110,7 @@ export default function LandingV2() {
   const isTruck = vehicle === "truck";
   const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
   const catalog = useMemo(
-    () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car"))
+    () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car") && !s.combo)
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
@@ -151,6 +152,7 @@ export default function LandingV2() {
 
   // Menú limpio tipo app de domicilios: solo texto, la oferta con su etiqueta dorada
   const navLinks = [
+    ["Combos", "#combos"],
     ["Precios", "#precios"],
     ["Cerámico", "#ceramico", "−50\u00a0%"],
     ["Resultados", "#resultados"],
@@ -262,6 +264,10 @@ export default function LandingV2() {
 
         {/* Así de fácil reservas: justo después de la portada */}
         <HowTo />
+
+        {/* Combos estilo cine: oferta solo en la web */}
+        <Combos vehicle={vehicle} onVehicle={changeVehicle} priceFor={priceFor} inCart={inCart}
+          onWant={(c) => add(c, { open: true })} onDetails={rememberSpot} />
 
         {/* Beneficios exclusivos de la web: grande y visible */}
         <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />

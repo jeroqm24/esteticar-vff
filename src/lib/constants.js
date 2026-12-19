@@ -303,7 +303,43 @@ export const MOTO_SERVICES = [
 ];
 
 // Combined for easy access
-export const SERVICES = [...CAR_SERVICES, ...MOTO_SERVICES];
+// ─── COMBOS (oferta solo en la página web) ────────────────────────
+// Varios servicios juntos a un precio menor, como los combos del cine. "regular" es la suma por separado.
+// time: suma de horas de taller de los servicios incluidos (la agenda reserva ese tiempo).
+const COMBO_DEFS = [
+  { id: "combo-brillo", category: "car", name: "Combo Brillo", price: 179000, truckSurcharge: 10000, time: "1 día",
+    items: ["lavada-esencial-carro", "brillado-maquina", "descontaminacion-vidrios"],
+    tagline: "Lavado, brillo a máquina y vidrios impecables." },
+  { id: "combo-como-nuevo", category: "car", name: "Combo Como Nuevo", price: 499000, truckSurcharge: 10000, time: "2 días", recommended: true,
+    items: ["tratamiento-3en1-maquina", "lavado-cojineria", "descontaminacion-vidrios"],
+    tagline: "Pintura corregida y sellada, sillas limpias y vidrios sin manchas." },
+  { id: "combo-concesionario", category: "car", name: "Combo Concesionario", price: 799000, truckSurcharge: 10000, time: "3-4 días",
+    items: ["tratamiento-3en1-maquina", "mantenimiento-interior-alfombrado", "restauracion-farolas", "limpieza-motor", "lavado-chasis"],
+    tagline: "Por fuera, por dentro y por debajo, como salió del concesionario." },
+  { id: "combo-brillo-moto", category: "moto", name: "Combo Brillo Moto", price: 135000, time: "5-6 horas",
+    items: ["lavada-esencial-moto", "brillado-tanque-moto", "brillado-farolas-moto"],
+    tagline: "Lavado completo, tanque brillante y farolas claras." },
+  { id: "combo-como-nueva-moto", category: "moto", name: "Combo Como Nueva Moto", price: 319000, time: "6-7 horas", recommended: true,
+    items: ["tratamiento-3en1-manual-moto", "brillado-farolas-moto", "descontaminacion-tuberia"],
+    tagline: "Pintura descontaminada, corregida y sellada, con tubería y farolas." },
+  { id: "combo-full-moto", category: "moto", name: "Combo Full Moto", price: 369000, time: "7-8 horas",
+    items: ["tratamiento-3en1-maquina-moto", "brillado-farolas-moto", "descontaminacion-tuberia"],
+    tagline: "Corrección a máquina para el brillo más profundo, con tubería y farolas." },
+];
+const BASE = [...CAR_SERVICES, ...MOTO_SERVICES];
+export const COMBOS = COMBO_DEFS.map((c) => {
+  const parts = c.items.map((id) => BASE.find((s) => s.id === id)).filter(Boolean);
+  const regular = parts.reduce((t, s) => t + s.price, 0);
+  return {
+    ...c, combo: true, regular, webOnly: true,
+    priceDisplay: "$" + c.price.toLocaleString("es-CO"),
+    durationHours: parts.reduce((t, s) => t + (s.durationHours || 0), 0),
+    description: `${c.tagline} Incluye: ${parts.map((s) => s.name).join(", ")}.`,
+    why: "Todo en una sola visita y a menor precio que por separado. Oferta solo reservando en la página web.",
+  };
+});
+
+export const SERVICES = [...BASE, ...COMBOS];
 
 // ─── PICKUP OPTIONS (Fixed pricing logic) ────────────────────────────────
 // El cliente trae y recoge = GRATIS

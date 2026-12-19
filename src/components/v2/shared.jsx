@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { AppIcon, card, SectionTag, ICONS } from "./appkit";
+import { SERVICES } from "../../lib/constants";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
@@ -90,7 +91,28 @@ const PROCESS = {
     ["Sella", "1508974239320-0a029497e820", "Sellado protector: el agua resbala y el brillo se mantiene."],
   ],
 };
-export const processOf = (s, w = 800) => PROCESS[s?.id]?.map(([label, id, desc]) => ({ label, desc, src: unsplash(id, w) }));
+// Nombre corto de cada servicio dentro de un combo (etiqueta sobre la foto)
+const SHORT = {
+  "lavada-esencial-carro": "Lavada", "brillado-maquina": "Brillado", "descontaminacion-vidrios": "Vidrios", "tratamiento-3en1-maquina": "3 en 1",
+  "lavado-cojineria": "Cojinería", "mantenimiento-interior-alfombrado": "Interior", "restauracion-farolas": "Farolas", "limpieza-motor": "Motor",
+  "lavado-chasis": "Chasis", "lavada-esencial-moto": "Lavada", "brillado-tanque-moto": "Tanque", "brillado-farolas-moto": "Farolas",
+  "tratamiento-3en1-manual-moto": "3 en 1", "tratamiento-3en1-maquina-moto": "3 en 1", "descontaminacion-tuberia": "Tubería",
+};
+export const shortOf = (id) => SHORT[id] || SERVICES.find((s) => s.id === id)?.name || id;
+// Combos: tres fotos de nuestro servidor, elegidas para que ninguna foto grande se repita entre combos
+const COMBO_PHOTOS = {
+  "combo-brillo": [["lavada-esencial-carro", "Lavada"], ["brillado-maquina", "Brillado"], ["descontaminacion-vidrios", "Vidrios"]],
+  "combo-como-nuevo": [["tratamiento-3en1-manual", "3 en 1"], ["mantenimiento-interior-cojineria", "Cojinería"], ["recubrimiento-ceramico", "Sellado"]],
+  "combo-concesionario": [["tratamiento-3en1-maquina", "3 en 1"], ["mantenimiento-interior-alfombrado", "Interior"], ["restauracion-farolas", "Farolas"]],
+  "combo-brillo-moto": [["lavada-esencial-moto", "Lavada"], ["brillado-tanque-moto", "Tanque"], ["brillado-farolas-moto", "Farolas"]],
+  "combo-como-nueva-moto": [["porcelanizado-moto", "3 en 1"], ["descontaminacion-tuberia", "Tubería"], ["recubrimiento-ceramico-moto", "Sellado"]],
+  "combo-full-moto": [["tratamiento-3en1-maquina-moto", "3 en 1"], ["brillado-farolas-moto", "Farolas"], ["descontaminacion-tuberia", "Tubería"]],
+};
+const comboSteps = (s) => (COMBO_PHOTOS[s.id] || s.items.slice(0, 3).map((id) => [id, shortOf(id)])).map(([id, label]) => {
+  const it = SERVICES.find((x) => x.id === id);
+  return { label, desc: it?.description || "", src: `/svc/${id}-600.webp`, srcSet: `/svc/${id}-600.webp 600w, /svc/${id}-1200.webp 1200w` };
+});
+export const processOf = (s, w = 800) => (s?.combo ? comboSteps(s) : PROCESS[s?.id]?.map(([label, id, desc]) => ({ label, desc, src: unsplash(id, w) })));
 
 // Miniatura de un servicio: una foto, o el collage de etapas (grande a la izquierda, dos a la derecha).
 // Fotos de Unsplash en el tamaño justo para cada pantalla
@@ -111,7 +133,7 @@ export function ServiceThumb({ s, w = 400, className = "", labels = false, prior
     <div className={`grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-[2px] bg-white ${className}`} aria-hidden="true">
       {steps.map((p, i) => (
         <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
-          <img src={hero && i === 0 ? hero.src : p.src} srcSet={priority ? (hero && i === 0 ? hero.srcSet : setOf(p.src)) : undefined} sizes={priority ? (i === 0 ? (hero ? "(min-width: 1024px) 48vw, 100vw" : "(min-width: 1024px) 27vw, 56vw") : "(min-width: 1024px) 21vw, 44vw") : undefined}
+          <img src={hero && i === 0 ? hero.src : p.src} srcSet={p.srcSet || (priority ? (hero && i === 0 ? hero.srcSet : setOf(p.src)) : undefined)} sizes={p.srcSet && !priority ? (i === 0 ? "(min-width: 1024px) 18vw, 50vw" : "(min-width: 1024px) 14vw, 40vw") : priority ? (i === 0 ? (hero ? "(min-width: 1024px) 48vw, 100vw" : "(min-width: 1024px) 27vw, 56vw") : "(min-width: 1024px) 21vw, 44vw") : undefined}
             alt="" {...(priority && i === 0 ? load : { loading: priority ? "eager" : "lazy" })} decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
           {labels && (
             <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
