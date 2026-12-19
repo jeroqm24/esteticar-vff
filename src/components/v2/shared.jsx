@@ -73,7 +73,10 @@ const UNSPLASH = {
   "recubrimiento-ceramico-moto": "1570716767971-97931a502269",
 };
 const unsplash = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
+// Fotos propias del taller que reemplazan la de stock
+const OWN_THUMB = { "lavada-esencial-moto": "/svc/lavada-esencial-moto-600.webp" };
 export const thumbOf = (s, w = 400) => {
+  if (OWN_THUMB[s?.id]) return OWN_THUMB[s.id];
   const id = UNSPLASH[s?.id];
   return id ? unsplash(id, w) : photoOf(s)[1];
 };

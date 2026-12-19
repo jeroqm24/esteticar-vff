@@ -18,15 +18,15 @@ function ComboCard({ c, price, regular, added, onWant, onDetails }) {
     <li data-hot={hot || undefined} className={`relative flex w-[84%] max-w-[380px] shrink-0 snap-center flex-col rounded-[26px] p-2.5 sm:w-[360px] lg:w-auto lg:max-w-none ${hot
       ? "bg-[#FDFBF6] text-[#141210] shadow-[0_40px_80px_-30px_rgba(212,160,23,0.55)] ring-2 ring-[#D4A017] lg:-my-4 lg:py-3.5"
       : "bg-white/[0.06] text-white ring-1 ring-white/[0.12]"}`}>
+      {hot && (
+        <span className="absolute -top-[17px] left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FBE08A_0%,#E5B323_55%,#C8940E_100%)] py-1.5 pl-2.5 pr-3.5 font-heading text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#141210] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_12px_26px_-10px_rgba(212,160,23,0.9)] ring-[3px] ring-[#141210]">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7.5l4.5 3.8L12 4.5l4.5 6.8L21 7.5l-1.8 10.2H4.8L3 7.5Zm2 12h14v1.8H5v-1.8Z" /></svg>
+          Recomendado
+        </span>
+      )}
       <div className="relative">
         <ServiceThumb s={c} w={600} labels className="aspect-[16/10] w-full overflow-hidden rounded-[18px]" />
         <span className="absolute left-2.5 top-2.5 rounded-[8px] bg-[#D4A017] px-2 py-1 font-heading text-[14px] font-extrabold leading-none tabular-nums text-[#141210] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.6)]">−{pct} %</span>
-        {hot && (
-          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#141210] px-2.5 py-1 text-[12px] font-bold text-[#F1CF6A] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.6)]">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" /></svg>
-            Recomendado
-          </span>
-        )}
       </div>
 
       <div className="flex flex-1 flex-col px-2.5 pb-2 pt-4 sm:px-3">
@@ -50,6 +50,7 @@ function ComboCard({ c, price, regular, added, onWant, onDetails }) {
             <p className="font-heading text-[38px] font-extrabold leading-none tracking-[-0.035em] tabular-nums">{fmt(price)}</p>
             <p className={`pb-1 text-[14px] font-bold tabular-nums ${hot ? "text-[#8a650a]" : "text-[#E9C766]"}`}>Ahorras {fmt(save)}</p>
           </div>
+          {hot && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#141210] px-3 py-1 text-[12.5px] font-bold text-[#F1CF6A]">El combo con el que más ahorras</p>}
           <button type="button" onClick={onWant}
             className={`mt-4 h-[52px] w-full text-[16px] ${hot ? btnGold : `inline-flex items-center justify-center gap-2 rounded-full font-semibold ${added ? "bg-white/20 text-white" : "bg-white text-[#141210] hover:bg-[#F7F5F0]"} ${press}`}`}>
             {added ? <><I.check /> Agregado</> : <>Lo quiero <I.arrow /></>}
@@ -116,7 +117,7 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
         </div>
 
         <ul ref={track}
-          className="-mx-4 mt-9 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-5 lg:py-4 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
+          className="-mx-4 mt-9 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 pt-6 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-5 lg:py-6 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
           {list.map((c) => (
             <ComboCard key={c.id} c={c} price={priceFor(c)} regular={c.regular + extra(c)} added={inCart(c.id)}
               onWant={() => onWant(c)} onDetails={onDetails} />
