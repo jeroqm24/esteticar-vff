@@ -19,6 +19,8 @@ const money = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
 
 export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType }) {
   const [step, setStep] = useState(1);
+  // Si quita todos los servicios, vuelve al inicio
+  useEffect(() => { if (!services.length && step > 1) setStep(1); }, [services.length, step]);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [name, setName] = useState("");
@@ -187,23 +189,27 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                 </div>
               ) : (
                 <>
+                  {/* Tus servicios: siempre a la vista, con basurera para quitar cualquiera en cualquier paso */}
+                  {services.length > 0 && (
+                    <ul className={`divide-y divide-black/[0.06] rounded-2xl bg-white ring-1 ring-black/[0.08] ${step === 1 ? "" : "mb-5"}`} aria-label="Tus servicios">
+                      {services.map((s) => (
+                        <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 pl-4 pr-1.5">
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-semibold text-neutral-900">{s.name}</p>
+                            <p className="text-[14px] tabular-nums text-neutral-600">{s.priceDisplay}</p>
+                          </div>
+                          <button type="button" onClick={() => onRemoveService(s.id)} aria-label={`Eliminar ${s.name}`} title="Eliminar"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#141210]/[0.04] text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600 active:scale-95 active:bg-red-100 active:text-red-600">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7M6 7l1 12.2A2 2 0 0 0 9 21h6a2 2 0 0 0 2-1.8L18 7" /></svg>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {step === 1 && (
-                    <div className="space-y-6">
-                      {services.length === 0 ? (
+                    <div className="mt-6 space-y-6 first:mt-0">
+                      {services.length === 0 && (
                         <p className="rounded-2xl border border-dashed border-black/15 py-10 text-center text-[16px] text-neutral-500">Aún no has elegido un servicio.</p>
-                      ) : (
-                        <ul className="divide-y divide-black/[0.06] rounded-2xl bg-white ring-1 ring-black/[0.08]">
-                          {services.map((s) => (
-                            <li key={s.id} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
-                              <div className="min-w-0">
-                                <p className="truncate text-[15px] font-semibold text-neutral-900">{s.name}</p>
-                                <p className="text-[14px] text-neutral-600">{s.priceDisplay}</p>
-                              </div>
-                              <button onClick={() => onRemoveService(s.id)} aria-label={`Quitar ${s.name}`}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-500">✕</button>
-                            </li>
-                          ))}
-                        </ul>
                       )}
                       {services.length > 0 && <SlotPicker key={slotsKey} services={services} date={date} time={time} onPick={(d, t) => { setDate(d); setTime(t); setError(""); }} />}
                     </div>

@@ -52,6 +52,9 @@ export default function HeroSlides() {
     if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   };
 
+  const prev = () => go((idx - 1 + total) % total);
+  const next = () => go((idx + 1) % total);
+
   useEffect(() => {
     const el = track.current;
     if (!el) return;
@@ -76,7 +79,7 @@ export default function HeroSlides() {
         {/* 1. Tarjeta de fidelidad */}
         <a href="#precios" aria-label={`1 de ${total}: Reserva en la web y recibe tu tarjeta Esteticar`}
           className="relative h-full w-full shrink-0 snap-start overflow-hidden bg-[radial-gradient(90%_80%_at_78%_78%,rgba(212,160,23,0.28)_0%,rgba(212,160,23,0.06)_45%,transparent_70%),linear-gradient(160deg,#1c1814_0%,#100d0b_100%)] text-white">
-          <div className="relative z-10 max-w-[78%] p-5 sm:p-8 lg:p-9">
+          <div className="relative z-10 max-w-[78%] p-5 sm:p-8 lg:py-9 lg:pl-[76px]">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-2.5 py-1 text-[11px] font-bold text-[#141210] sm:text-[12px]">
               <Gift className="h-3.5 w-3.5" /> Solo reservando en la web
             </p>
@@ -96,24 +99,26 @@ export default function HeroSlides() {
         <figure className="relative h-full w-full shrink-0 snap-start" aria-label={`2 de ${total}`}>
           <img src="/hero-taller-moto.webp" srcSet={srcSetOf("/hero-taller-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
             alt="Moto Triumph negra y camioneta negra en un taller de detailing, con productos y paño de microfibra" width="1400" height="1167"
-            className="h-full w-full object-cover object-[50%_55%]" />
+            loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_55%]" />
         </figure>
       </div>
 
-      {/* Indicadores */}
+      {/* Indicadores (en celular, con flechas pequeñas a los lados) */}
       <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-[#141210]/55 px-2 py-1.5">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-[#141210]/60 p-1 lg:gap-1.5 lg:px-2 lg:py-1.5">
+          <button type="button" onClick={prev} aria-label="Anterior" className="grid h-7 w-7 place-items-center rounded-full text-white active:bg-white/15 lg:hidden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
           {Array.from({ length: total }, (_, i) => (
             <button key={i} type="button" onClick={() => go(i)} aria-label={`Ver ${i + 1} de ${total}`} aria-current={idx === i}
               className={`h-1.5 rounded-full transition-all duration-300 ease-out ${idx === i ? "w-5 bg-white" : "w-1.5 bg-white/45"}`} />
           ))}
+          <button type="button" onClick={next} aria-label="Siguiente" className="grid h-7 w-7 place-items-center rounded-full text-white active:bg-white/15 lg:hidden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
         </div>
       </div>
 
-      {/* Flechas en computador */}
-      {[["prev", 0, "left-3", "M15 6l-6 6 6 6"], ["next", 1, "right-3", "M9 6l6 6-6 6"]].map(([k, target, pos, d]) => (
-        <button key={k} type="button" onClick={() => go(target)} aria-label={k === "prev" ? "Anterior" : "Siguiente"}
-          className={`absolute top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white text-[#141210] shadow-[0_10px_24px_-10px_rgba(20,14,6,0.6)] transition-opacity duration-200 lg:grid ${pos} ${idx === target ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      {/* Flechas en computador: las dos siempre visibles */}
+      {[["Anterior", prev, "left-4", "M15 6l-6 6 6 6"], ["Siguiente", next, "right-4", "M9 6l6 6-6 6"]].map(([label, fn, pos, d]) => (
+        <button key={label} type="button" onClick={fn} aria-label={label}
+          className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-[#141210] shadow-[0_10px_24px_-10px_rgba(20,14,6,0.6)] transition-transform duration-200 ease-out hover:scale-105 active:scale-95 lg:grid ${pos}`}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
         </button>
       ))}
