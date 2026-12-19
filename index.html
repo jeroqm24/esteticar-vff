@@ -263,6 +263,18 @@
     <!-- ═══════════════════════════════════════════════════════════
          PRELOAD PERFORMANCE
     ═══════════════════════════════════════════════════════════ -->
+    <!-- Página de un servicio: su foto principal se pide de una vez, en el tamaño justo -->
+    <script>
+      (function () {
+        var m = location.pathname.match(/^\/servicios\/([a-z0-9-]+)\/?$/), ids = ["brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"];
+        if (!m || ids.indexOf(m[1]) < 0) return;
+        var l = document.createElement("link"), b = "/svc/" + m[1];
+        l.rel = "preload"; l.as = "image"; l.href = b + "-1200.webp"; l.setAttribute("fetchpriority", "high");
+        l.setAttribute("imagesrcset", b + "-600.webp 600w, " + b + "-1200.webp 1200w");
+        l.setAttribute("imagesizes", "(min-width: 1024px) 48vw, 100vw");
+        document.head.appendChild(l);
+      })();
+    </script>
     <link rel="preconnect" href="https://images.unsplash.com" />
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

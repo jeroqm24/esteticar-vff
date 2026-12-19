@@ -96,16 +96,22 @@ export const processOf = (s, w = 800) => PROCESS[s?.id]?.map(([label, id, desc])
 // Fotos de Unsplash en el tamaño justo para cada pantalla
 const setOf = (src) => (/images\.unsplash\.com/.test(src) ? [480, 800, 1200].map((x) => `${src.replace(/w=\d+/, `w=${x}`)} ${x}w`).join(", ") : srcSetOf(src));
 
+// Foto principal de cada servicio guardada en nuestro servidor (600 y 1200 px): carga mucho más rápido que desde Unsplash.
+// Si cambias una foto en UNSPLASH o PROCESS, vuelve a generar public/svc/<id>-600.webp y -1200.webp.
+const HERO_LOCAL = new Set(["brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"]);
+const heroOf = (id) => HERO_LOCAL.has(id) ? { src: `/svc/${id}-1200.webp`, srcSet: `/svc/${id}-600.webp 600w, /svc/${id}-1200.webp 1200w` } : null;
+
 // priority: la foto principal de la página (carga primero, sin esperar)
 export function ServiceThumb({ s, w = 400, className = "", labels = false, priority = false }) {
   const steps = processOf(s, w);
   const load = priority ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" };
-  if (!steps) return <img src={thumbOf(s, w)} srcSet={priority ? setOf(thumbOf(s, w)) : undefined} sizes={priority ? "(min-width: 1024px) 48vw, 100vw" : undefined} alt="" {...load} decoding="async" className={`loaded object-cover ${className}`} />;
+  const hero = priority ? heroOf(s?.id) : null;
+  if (!steps) return <img src={hero?.src || thumbOf(s, w)} srcSet={priority ? hero?.srcSet || setOf(thumbOf(s, w)) : undefined} sizes={priority ? "(min-width: 1024px) 48vw, 100vw" : undefined} alt="" {...load} decoding="async" className={`loaded object-cover ${className}`} />;
   return (
     <div className={`grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-[2px] bg-white ${className}`} aria-hidden="true">
       {steps.map((p, i) => (
         <div key={p.label} className={`relative overflow-hidden ${i === 0 ? "row-span-2" : ""}`}>
-          <img src={p.src} srcSet={priority ? setOf(p.src) : undefined} sizes={priority ? (i === 0 ? "(min-width: 1024px) 27vw, 56vw" : "(min-width: 1024px) 21vw, 44vw") : undefined}
+          <img src={hero && i === 0 ? hero.src : p.src} srcSet={priority ? (hero && i === 0 ? hero.srcSet : setOf(p.src)) : undefined} sizes={priority ? (i === 0 ? (hero ? "(min-width: 1024px) 48vw, 100vw" : "(min-width: 1024px) 27vw, 56vw") : "(min-width: 1024px) 21vw, 44vw") : undefined}
             alt="" {...(priority && i === 0 ? load : { loading: priority ? "eager" : "lazy" })} decoding="async" className="loaded absolute inset-0 h-full w-full object-cover" />
           {labels && (
             <span className="absolute bottom-1.5 left-1.5 whitespace-nowrap rounded-[5px] bg-[#141210]/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
