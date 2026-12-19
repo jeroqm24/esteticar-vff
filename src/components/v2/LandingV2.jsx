@@ -4,6 +4,7 @@ import { BRAND, SERVICES } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
+import HeroSlides from "./HeroSlides";
 import HowTo, { Delivery } from "./HowTo";
 import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
 import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
@@ -255,12 +256,8 @@ export default function LandingV2() {
               </a>
             )}
           </div>
-          {/* Taller de detailing real: moto y carro en proceso, con productos y microfibra. Foto: Rodrigo Rodrigues (WOLF ART), Unsplash */}
-          <figure className="relative order-1 overflow-hidden rounded-[22px] bg-[#1a1714] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] lg:order-2">
-            <img src="/hero-taller-moto.webp" srcSet={srcSetOf("/hero-taller-moto.webp")} sizes="(min-width: 1024px) 50vw, 100vw"
-              alt="Moto Triumph negra y camioneta negra en un taller de detailing, con productos y paño de microfibra" width="1400" height="1167"
-              fetchPriority="high" className="aspect-[4/3] w-full object-cover object-[50%_25%] lg:aspect-[6/5] lg:object-[50%_55%]" />
-          </figure>
+          {/* Portada deslizable: tarjeta de fidelidad web + foto del taller */}
+          <HeroSlides />
         </section>
 
         {/* Así de fácil reservas: justo después de la portada */}

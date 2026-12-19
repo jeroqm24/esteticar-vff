@@ -274,30 +274,53 @@ function Search({ data, today, onClose, onOpen, onNew }) {
     else if (e.key === "Enter" && res[i]) onOpen(res[i]);
   };
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/35 px-3 pt-[10vh] backdrop-blur-[2px]" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-[24px] bg-white shadow-2xl animate-[sheetUp_.18s_ease-out]" role="dialog" aria-label="Buscar">
-        <label className="flex items-center gap-3 border-b border-[#141210]/[0.07] px-4">
-          <Icon name="search" size={20} className="text-[#8a8278]" />
-          <input ref={ref} value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={key}
-            placeholder="Nombre, placa, celular o código" className="h-14 flex-1 bg-transparent text-[16px] outline-none" />
-          <kbd className="rounded-md bg-[#F7F5F0] px-1.5 text-[11px] font-semibold text-[#8a8278]">Esc</kbd>
-        </label>
-        <ul className="max-h-[55vh] overflow-y-auto p-2">
-          {!q && <li className="px-3 pb-1 pt-2 text-[12px] font-semibold text-[#8a8278]">Citas de hoy</li>}
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/45 px-3 pt-[9vh] backdrop-blur-[3px]" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-[26px] bg-white shadow-[0_40px_90px_-30px_rgba(20,14,6,0.6),0_0_0_1px_rgba(20,18,16,0.06)] animate-[sheetUp_.18s_ease-out]" role="dialog" aria-label="Buscar">
+        <div className="p-2.5 pb-0">
+          <label className="flex h-14 items-center gap-3 rounded-[18px] bg-[#F7F5F0] pl-4 pr-2 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-[#D4A017]/50">
+            <Icon name="search" size={20} className="shrink-0 text-[#141210]" />
+            <input ref={ref} value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={key} style={{ boxShadow: "none" }}
+              placeholder="Nombre, placa o celular" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[16px] font-medium text-[#141210] outline-none placeholder:font-normal placeholder:text-[#8a8278]" />
+            {q ? (
+              <button onClick={() => { setQ(""); setI(0); ref.current?.focus(); }} aria-label="Borrar búsqueda" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#141210]/[0.07] text-[#141210]"><Icon name="x" size={15} /></button>
+            ) : (
+              <button onClick={onClose} className="h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold text-[#6b645b] hover:bg-[#141210]/[0.05]">Cerrar</button>
+            )}
+          </label>
+        </div>
+        <ul className="max-h-[55vh] overflow-y-auto p-2.5">
+          {!q && <li className="flex items-baseline justify-between px-2 pb-1.5 pt-1.5 text-[13px] font-semibold text-[#141210]">Citas de hoy <span className="text-[12px] font-medium tabular-nums text-[#8a8278]">{res.length || ""}</span></li>}
           {res.map((a, k) => (
             <li key={a.id}>
-              <button onMouseEnter={() => setI(k)} onClick={() => onOpen(a)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${k === i ? "bg-[#F7F5F0]" : ""}`}>
-                <Avatar name={a.client_name} size={34} />
+              <button onMouseEnter={() => setI(k)} onClick={() => onOpen(a)} className={`flex w-full items-center gap-3 rounded-[16px] px-2.5 py-2.5 text-left transition-colors ${k === i ? "bg-[#F7F5F0]" : ""}`}>
+                <Avatar name={a.client_name} size={38} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold text-[#141210]">{a.client_name || "Cliente"}</span><span className="block truncate text-[13px] text-[#6b645b]">{a.service} · {prettyPhone(a.client_phone)}</span></span>
-                <span className="shrink-0 text-right text-[12px] text-[#8a8278]">{dayLabel(a.iso, today)}<br />{fmtHour(a.hour ?? 8)}</span>
+                <span className="shrink-0 text-right"><span className="block text-[14px] font-semibold tabular-nums text-[#141210]">{fmtHour(a.hour ?? 8)}</span><span className="block text-[12px] text-[#8a8278]">{dayLabel(a.iso, today)}</span></span>
               </button>
             </li>
           ))}
-          {q && !res.length && <li className="px-3 py-6 text-center text-[14px] text-[#8a8278]">No encontramos citas con “{q}”.</li>}
-          <li className="mt-1 border-t border-[#141210]/[0.06] pt-1">
-            <button onClick={onNew} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[14px] font-semibold text-[#141210] hover:bg-[#F7F5F0]"><Icon name="plus" size={18} />Nueva cita<kbd className="ml-auto rounded-md bg-[#F7F5F0] px-1.5 text-[11px] text-[#8a8278]">N</kbd></button>
+          {!q && !res.length && (
+            <li className="flex items-center gap-3 rounded-[16px] px-2.5 py-3 text-[14px] text-[#6b645b]">
+              <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-[#F7F5F0] text-[#8a8278]"><Icon name="calendar" size={18} /></span>
+              Hoy no hay citas todavía.
+            </li>
+          )}
+          {q && !res.length && (
+            <li className="px-3 py-7 text-center"><p className="text-[15px] font-semibold text-[#141210]">Sin resultados para “{q}”</p><p className="mt-1 text-[13px] text-[#8a8278]">Prueba con la placa o los últimos 4 números del celular.</p></li>
+          )}
+          <li className="mt-1.5 border-t border-[#141210]/[0.06] pt-1.5">
+            <button onClick={onNew} className="flex w-full items-center gap-3 rounded-[16px] px-2.5 py-2.5 text-left transition-colors hover:bg-[#F7F5F0] active:scale-[0.99]">
+              <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-[#141210] text-[#D4A017]"><Icon name="plus" size={18} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-[#141210]">Nueva cita</span><span className="block text-[13px] text-[#6b645b]">Agendar a un cliente</span></span>
+              <kbd className="hidden rounded-md bg-[#F7F5F0] px-1.5 py-0.5 font-body text-[11px] font-semibold text-[#8a8278] lg:inline">N</kbd>
+            </button>
           </li>
         </ul>
+        <div className="hidden items-center gap-4 border-t border-[#141210]/[0.06] bg-[#FBFAF7] px-5 py-2.5 text-[12px] text-[#8a8278] lg:flex">
+          <span><kbd className="rounded bg-white px-1 font-body ring-1 ring-[#141210]/10">↑</kbd> <kbd className="rounded bg-white px-1 font-body ring-1 ring-[#141210]/10">↓</kbd> moverte</span>
+          <span><kbd className="rounded bg-white px-1 font-body ring-1 ring-[#141210]/10">Enter</kbd> abrir</span>
+          <span><kbd className="rounded bg-white px-1 font-body ring-1 ring-[#141210]/10">Esc</kbd> cerrar</span>
+        </div>
       </div>
     </div>
   );
