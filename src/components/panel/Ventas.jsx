@@ -21,27 +21,27 @@ export default function Ventas({ data, today, onOpen }) {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-3 lg:mb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ventas</h1>
-          <p className="text-[14px] text-[#6b645b]">Cuánto entra y de dónde llegan los clientes.</p>
+          <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ventas</h1>
+          <p className="hidden text-[14px] text-[#6b645b] lg:block">Cuánto entra y de dónde llegan los clientes.</p>
         </div>
-        <Segmented value={range} onChange={setRange} options={[["hoy", "Hoy"], ["d7", "7 días"], ["d30", "30 días"]]} />
+        <Segmented className="flex [&>button]:flex-1 lg:inline-flex" value={range} onChange={setRange} options={[["hoy", "Hoy"], ["d7", "7 días"], ["d30", "30 días"]]} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Ingresos" value={shortMoney(s.ingresos)} sub={`${s.ventas || 0} ventas · ver cuáles`} accent onClick={() => show("Ventas", "ventas")} />
-        <Kpi label="Citas nuevas" value={s.citas || 0} sub={`${s.reservas || 0} desde la página · ver cuáles`} onClick={() => show("Citas nuevas", "citas")} />
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
+        <Kpi label="Ingresos" value={shortMoney(s.ingresos)} sub={`${s.ventas || 0} ventas`} accent onClick={() => show("Ventas", "ventas")} />
+        <Kpi label="Citas nuevas" value={s.citas || 0} sub={`${s.reservas || 0} por la página`} onClick={() => show("Citas nuevas", "citas")} />
         <Kpi label="Ticket promedio" value={shortMoney(s.ticket)} sub="por venta" />
-        <Kpi label="Conversión de la página" value={`${String(s.conversion ?? 0).replace(".", ",")} %`} sub={`${(s.visits || 0).toLocaleString("es-CO")} visitas`} />
+        <Kpi label="Conversión" value={`${String(s.conversion ?? 0).replace(".", ",")} %`} sub={`${(s.visits || 0).toLocaleString("es-CO")} visitas`} />
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card className="p-5">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card className="p-4 lg:p-5">
           <Title hint={range === "hoy" ? "hoy" : range === "d7" ? "7 días" : "30 días"}>Embudo de la página</Title>
           <Funnel onPick={show} steps={[["Visitas", s.visits || 0], ["Reservaron", s.reservas || 0, "reservas"], ["Enviaron comprobante", s.comprobantes || 0, "comprobantes"], ["Pago aprobado", s.aprobadas || 0, "aprobadas"]]} />
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 lg:p-5">
           <Title hint="citas · ventas · ingresos">Por origen</Title>
           {!origen.length && <p className="text-[14px] text-[#8a8278]">Aún no hay datos en este periodo.</p>}
           <ul className="space-y-3.5">
@@ -60,9 +60,9 @@ export default function Ventas({ data, today, onOpen }) {
         </Card>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card className="p-5"><Title hint="14 días">Ingresos por día</Title><Bars series={st.series || []} k="ingresos" fmt={money} /></Card>
-        <Card className="p-5"><Title hint="14 días">Visitas a la página</Title><Bars series={st.series || []} k="visitas" fmt={(v) => `${v} visitas`} /></Card>
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card className="p-4 lg:p-5"><Title hint="14 días">Ingresos por día</Title><Bars series={st.series || []} k="ingresos" fmt={money} /></Card>
+        <Card className="p-4 lg:p-5"><Title hint="14 días">Visitas a la página</Title><Bars series={st.series || []} k="visitas" fmt={(v) => `${v} visitas`} /></Card>
       </div>
       <Sheet open={!!detail} onClose={() => setDetail(null)} title={detail?.title || ""} subtitle={detail ? `${detailList.length} ${detailList.length === 1 ? "cita" : "citas"} · ${periodo}. Toca una para verla, editarla o eliminarla.` : ""}>
         {detailList.length ? (
@@ -81,7 +81,7 @@ const Kpi = ({ label, value, sub, accent, onClick }) => {
   const body = (
     <>
       <p className={`flex items-center justify-between text-[13px] font-medium ${accent ? "font-semibold text-white" : "text-[#6b645b]"}`}>{label}{onClick && <Icon name="right" size={15} className="opacity-60" />}</p>
-      <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
+      <p className={`mt-2 font-heading text-[24px] font-extrabold leading-none tabular-nums sm:text-[30px] ${accent ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
       <p className={`mt-2 text-[12px] ${accent ? "text-white/75" : "text-[#8a8278]"}`}>{sub}</p>
     </>
   );

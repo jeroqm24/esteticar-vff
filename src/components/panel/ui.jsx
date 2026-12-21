@@ -33,6 +33,7 @@ const P = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   refresh: "M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6",
+  send: "M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z",
   more: "M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
   restore: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
 };
@@ -84,10 +85,25 @@ export const Segmented = ({ value, onChange, options, className = "" }) => (
   <div role="tablist" className={`inline-flex rounded-full bg-[#141210]/[0.06] p-1 ${className}`}>
     {options.map(([k, label, icon]) => (
       <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-        className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition ${value === k ? "bg-white text-[#141210] shadow-sm" : "text-[#6b645b] hover:text-[#141210]"}`}>
+        className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] lg:h-8 lg:px-3.5 font-semibold transition ${value === k ? "bg-white text-[#141210] shadow-sm" : "text-[#6b645b] hover:text-[#141210]"}`}>
         {icon && <Icon name={icon} size={15} />}{label}
       </button>
     ))}
+  </div>
+);
+
+/** Filtros. Celular: fichas sueltas que se deslizan de borde a borde. Computador: el control de siempre. */
+export const FilterTabs = ({ value, onChange, options, className = "" }) => (
+  <div className={className}>
+    <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
+      {options.map(([k, label, n]) => (
+        <button key={k} role="tab" aria-selected={value === k} onClick={(e) => { onChange(k); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }}
+          className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition active:scale-[0.97] ${value === k ? "bg-[#141210] text-white" : "bg-white text-[#4a443d] ring-1 ring-inset ring-[#141210]/10"}`}>
+          {label}{n !== undefined && <span className={`tabular-nums ${value === k ? "text-[#F1CF6A]" : "text-[#8a8278]"}`}>{n}</span>}
+        </button>
+      ))}
+    </div>
+    <Segmented className="!hidden lg:!inline-flex" value={value} onChange={onChange} options={options.map(([k, label, n]) => [k, n === undefined ? label : `${label} · ${n}`])} />
   </div>
 );
 
@@ -120,15 +136,15 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, wide =
       <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
         className={`absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-[#F7F5F0] shadow-2xl outline-none animate-[sheetUp_.22s_cubic-bezier(.2,.8,.2,1)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:rounded-none md:rounded-l-[26px] md:animate-[sheetIn_.22s_cubic-bezier(.2,.8,.2,1)] ${wide ? "md:max-w-[560px]" : "md:max-w-[460px]"}`}>
         <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-[#141210]/15 md:hidden" />
-        <header className="flex items-start gap-3 px-5 pb-3 pt-3 md:pt-6">
+        <header className="flex items-start gap-3 px-4 pb-3 pt-3 md:px-5 md:pt-6">
           <div className="min-w-0 flex-1">
             {typeof title === "string" ? <h2 className="font-heading text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[#141210]">{title}</h2> : title}
             {subtitle && <p className="mt-0.5 text-[14px] text-[#6b645b]">{subtitle}</p>}
           </div>
           <Btn v="soft" s="iconSm" onClick={onClose} aria-label="Cerrar"><Icon name="x" size={18} /></Btn>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">{children}</div>
-        {footer && <footer className="border-t border-[#141210]/[0.07] bg-[#F7F5F0] px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">{footer}</footer>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-5">{children}</div>
+        {footer && <footer className="border-t border-[#141210]/[0.07] bg-[#F7F5F0] px-4 md:px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">{footer}</footer>}
       </section>
     </div>
   );

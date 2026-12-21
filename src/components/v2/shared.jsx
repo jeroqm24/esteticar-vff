@@ -206,7 +206,7 @@ export function BeforeAfter({ before, after, alt, className = "", eager = false,
 
 export function H2({ children, className = "", light = false }) {
   return (
-    <h2 className={`font-heading text-[30px] font-extrabold leading-[1.06] tracking-[-0.025em] [text-wrap:balance] sm:text-[42px] ${light ? "text-white" : "text-[#141210]"} ${className}`}>
+    <h2 className={`font-heading text-[25px] font-extrabold leading-[1.1] tracking-[-0.025em] [text-wrap:balance] sm:text-[42px] sm:leading-[1.06] ${light ? "text-white" : "text-[#141210]"} ${className}`}>
       {children}
     </h2>
   );
@@ -223,27 +223,27 @@ export const WEB_PERKS = [
 
 export function WebPerks({ cta, onCta, id = "beneficios" }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-20 bg-[#F7F5F0] py-14 lg:py-20">
+    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-20 bg-[#F7F5F0] py-9 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <SectionTag tone="gold" icon="gift">Solo reservando en esta página</SectionTag>
-        <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[32px] font-extrabold leading-[1.04] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[46px]">
+        <h2 id={`${id}-t`} className="mt-3 max-w-3xl font-heading text-[25px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[46px]">
           Reservar aquí te sale mejor.
         </h2>
-        <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-[#5a534b]">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4">
+        <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-[#5a534b] sm:mt-3 sm:text-[17px]">Mismo taller y misma garantía. Esto va por nuestra cuenta.</p>
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4">
           {WEB_PERKS.map(([big, t, d, icon]) => (
-            <li key={t} className={`flex items-center gap-4 p-4 sm:p-5 ${card}`}>
-              <AppIcon name={icon} />
+            <li key={t} className={`flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5 ${card}`}>
+              <AppIcon name={icon} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="font-heading text-[24px] font-extrabold leading-none tracking-[-0.03em] text-[#9A7009] tabular-nums sm:text-[28px]">{big}</p>
-                <p className="mt-2 text-[16px] font-semibold leading-snug text-[#141210] sm:text-[17px]">{t}</p>
-                <p className="mt-0.5 text-[14px] leading-relaxed text-[#5a534b]">{d}</p>
+                <p className="font-heading text-[22px] font-extrabold leading-none tracking-[-0.03em] text-[#9A7009] tabular-nums sm:text-[28px]">{big}</p>
+                <p className="mt-1.5 text-[15px] font-semibold leading-snug text-[#141210] sm:mt-2 sm:text-[17px]">{t}</p>
+                <p className="mt-0.5 text-[14px] leading-snug text-[#5a534b] sm:leading-relaxed">{d}</p>
               </div>
             </li>
           ))}
         </ul>
         {cta && (
-          <button onClick={onCta} className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
+          <button onClick={onCta} className={`mt-4 h-12 w-full px-8 text-[16px] sm:mt-8 sm:h-14 sm:w-auto ${btnGold}`}>{cta} <I.arrow /></button>
         )}
       </div>
     </section>

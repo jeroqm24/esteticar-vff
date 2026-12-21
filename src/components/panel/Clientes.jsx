@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { fmtDate } from "../../lib/agenda";
-import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL, openWA, inviteWeb } from "./lib";
+import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL, openWA, inviteWeb, memo } from "./lib";
 
-import { Btn, Icon, Card, Avatar, Sheet, Empty, Skeleton, Segmented, useUI } from "./ui";
+import { Btn, Icon, Card, Avatar, Sheet, Empty, Skeleton, FilterTabs, useUI } from "./ui";
 import LoyaltyCard from "../v2/LoyaltyCard";
 
 export default function Clientes({ data, onOpen, onNew, reload }) {
   const ui = useUI();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => memo.clients || null);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("recientes");
   const [sel, setSel] = useState(null);
-  const load = () => api("/api/appointments?action=clients").then((j) => setList(j.clients || [])).catch((e) => { ui.toast(e.message, { tone: "error" }); setList([]); });
+  const load = () => api("/api/appointments?action=clients").then((j) => setList((memo.clients = j.clients || []))).catch((e) => { ui.toast(e.message, { tone: "error" }); setList((l) => l || []); });
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = useMemo(() => {
@@ -43,17 +43,17 @@ export default function Clientes({ data, onOpen, onNew, reload }) {
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Clientes</h1>
+      <div className="mb-4 lg:mb-5">
+        <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">Clientes</h1>
         <p className="text-[14px] text-[#6b645b]">{list ? `${list.length} personas han agendado con ustedes` : "Cargando…"}</p>
       </div>
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="relative flex-1">
           <Icon name="search" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8a8278]" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, celular o placa"
-            className="h-11 w-full rounded-full border border-[#141210]/10 bg-white pl-10 pr-4 text-[15px] outline-none focus:border-[#D4A017] focus:ring-4 focus:ring-[#D4A017]/15" />
+            className="h-11 w-full rounded-full border border-[#141210]/10 bg-white pl-10 pr-4 text-[16px] outline-none lg:text-[15px] focus:border-[#D4A017] focus:ring-4 focus:ring-[#D4A017]/15" />
         </label>
-        <Segmented className="max-w-full self-start overflow-x-auto [scrollbar-width:none]" value={sort} onChange={setSort} options={[["recientes", "Recientes"], ["tarjeta", "Con tarjeta"], ["visitas", "Más visitas"], ["valor", "Más compran"]]} />
+        <FilterTabs value={sort} onChange={setSort} options={[["recientes", "Recientes"], ["tarjeta", "Con tarjeta"], ["visitas", "Más visitas"], ["valor", "Más compran"]]} />
       </div>
 
       {!list ? (

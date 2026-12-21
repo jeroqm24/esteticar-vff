@@ -221,34 +221,34 @@ export default function LandingV2() {
 
       <main id="contenido">
         {/* Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-16 lg:pt-14">
+        <section className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-5 px-4 pb-8 pt-4 sm:gap-10 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-16 lg:pt-14">
           <div className="order-2 lg:order-1">
             <p className="text-[14px] font-semibold text-[#8a650a]">Detailing en Manizales</p>
-            <h1 className="mt-4 font-heading text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
+            <h1 className="mt-1.5 font-heading text-[31px] font-extrabold leading-[1.04] sm:mt-4 tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[56px] lg:text-[62px]">
               Tu vehículo, como el día que lo estrenaste.
             </h1>
-            <p className="mt-5 max-w-[34rem] text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
+            <p className="mt-2.5 max-w-[34rem] text-[16px] sm:mt-5 sm:text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
               Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
             <IconDefs />
-            <ul className="mt-8 grid max-w-[36rem] grid-cols-3 divide-x divide-[#141210]/[0.07] rounded-[24px] bg-white py-5 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]">
+            <ul className="mt-4 grid max-w-[36rem] grid-cols-3 divide-x divide-[#141210]/[0.07] rounded-[20px] bg-white py-3 sm:mt-8 sm:rounded-[24px] sm:py-5 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]">
               {HERO_PERKS.map(([icon, title, detail]) => (
-                <li key={title} className="flex flex-col items-center gap-3 px-1.5 text-center sm:px-3">
-                  <AppIcon name={icon} />
+                <li key={title} className="flex flex-col items-center gap-1.5 px-1.5 text-center sm:gap-3 sm:px-3">
+                  <AppIcon name={icon} size="sm" />
                   <p className="text-[12.5px] leading-snug text-[#6b635a] sm:text-[14px]">
                     <strong className="block text-[13px] font-semibold text-[#141210] sm:text-[15px]">{title}</strong>{detail}
                   </p>
                 </li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-8 hidden gap-3 sm:flex sm:items-center">
               <a href="#precios" className={`h-14 px-7 text-[16px] ${btnDark}`}>
                 Reservar ahora <I.arrow />
               </a>
               <p className="text-[14px] text-[#6b635a] sm:ml-2">Separas con el 10 %.</p>
             </div>
             {nextSlot && (
-              <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[#14804a]"><LiveDot /> Próximo cupo: {nextSlot}</p>
+              <p className="mt-4 hidden items-center gap-2 text-[15px] font-semibold text-[#14804a] sm:flex"><LiveDot /> Próximo cupo: {nextSlot}</p>
             )}
             {GOOGLE_RATING && GOOGLE_REVIEW_COUNT && (
               <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-[15px]">
@@ -273,9 +273,9 @@ export default function LandingV2() {
         <WebPerks cta="Elegir mi servicio" onCta={() => document.getElementById("precios")?.scrollIntoView({ behavior: "smooth" })} />
 
         {/* Promoción cerámico: banner de promo estilo app */}
-        <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:pt-20">
+        <section id="ceramico" className="scroll-mt-20 mx-auto max-w-7xl px-4 pt-9 sm:px-6 lg:pt-20">
           <div className="grid grid-cols-1 items-center gap-2 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-3 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:p-4">
-            <div className="relative min-h-[250px] overflow-hidden rounded-[22px] lg:min-h-[440px]">
+            <div className="relative min-h-[170px] overflow-hidden rounded-[22px] lg:min-h-[440px]">
               <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
                 className="loaded absolute inset-0 h-full w-full object-cover" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-[12px] bg-white py-1.5 pl-1.5 pr-3 text-[13px] font-bold text-[#141210] shadow-[0_10px_24px_-10px_rgba(20,14,6,0.5)]">
@@ -283,30 +283,30 @@ export default function LandingV2() {
                 −50 % solo en la web
               </span>
             </div>
-            <div className="px-3 pb-5 pt-5 lg:py-8 lg:pl-0 lg:pr-10">
+            <div className="px-2 pb-3 pt-3 lg:py-8 lg:pl-0 lg:pr-10">
               <SectionTag tone="gold" icon="tag" className="mb-3 bg-white">Promoción web</SectionTag>
               <H2>Recubrimiento cerámico a mitad de precio</H2>
-              <p className="mt-3 max-w-md text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
+              <p className="mt-2 max-w-md text-[15px] leading-relaxed lg:mt-3 lg:text-[17px] text-[#5a534b] [text-wrap:pretty]">
                 Hasta 5 años de protección y brillo de concesionario.
               </p>
-              <ul className={`mt-6 divide-y divide-[#141210]/[0.07] px-5 ${card}`}>
+              <ul className={`mt-3 divide-y divide-[#141210]/[0.07] px-4 lg:mt-6 lg:px-5 ${card}`}>
                 {[["Carro", CERAMIC_PROMO.now, CERAMIC_PROMO.before], ["Camioneta", CERAMIC_PROMO.truckNow, CERAMIC_PROMO.truckBefore]].map(([label, now, before]) => (
-                  <li key={label} className="flex items-center justify-between gap-3 py-4">
+                  <li key={label} className="flex items-center justify-between gap-3 py-2.5 lg:py-4">
                     <span className="text-[16px] font-semibold text-[#141210]">{label}</span>
                     <span className="text-right">
-                      <span className="block text-[13px] tabular-nums text-[#857d73] line-through decoration-[#D4A017] sm:mr-2 sm:inline sm:text-[14px]">{fmt(before)}</span>
-                      <span className="font-heading text-[26px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums min-[400px]:text-[30px] sm:text-[34px]">{fmt(now)}</span>
+                      <span className="mr-1.5 inline text-[13px] max-[389px]:mr-0 max-[389px]:block sm:mr-2 tabular-nums text-[#756d63] line-through decoration-[#D4A017] sm:text-[14px]">{fmt(before)}</span>
+                      <span className="font-heading text-[19px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums sm:text-[34px]">{fmt(now)}</span>
                     </span>
                   </li>
                 ))}
               </ul>
               <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">Precio fijo, sin sorpresas. Solo reservando en la web.</p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button onClick={quoteCeramic} className={`h-14 w-full px-5 text-[15px] sm:w-auto sm:px-7 sm:text-[16px] ${btnDark}`}>
-                  Reservar con descuento <I.arrow />
+              <div className="mt-3 flex gap-2 sm:items-center lg:mt-6 lg:gap-3">
+                <button onClick={quoteCeramic} className={`h-12 min-w-0 flex-1 px-4 text-[15px] sm:h-14 sm:flex-none sm:px-7 sm:text-[16px] ${btnDark}`}>
+                  <span className="sm:hidden">Reservar</span><span className="hidden sm:inline">Reservar con descuento</span> <I.arrow />
                 </button>
                 <Link to={vehicle === "moto" ? "/servicios/recubrimiento-ceramico-moto" : "/servicios/recubrimiento-ceramico"}
-                  className={`inline-flex h-14 items-center justify-center gap-1.5 rounded-full bg-white px-6 text-[16px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>
+                  className={`inline-flex h-12 items-center justify-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-semibold sm:h-14 sm:px-6 sm:text-[16px] text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>
                   Ver detalles <I.chevron />
                 </Link>
               </div>
@@ -315,15 +315,15 @@ export default function LandingV2() {
         </section>
 
         {/* Lo más pedido: composición asimétrica */}
-        <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+        <section id="precios" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:py-20">
           {/* Catálogo completo */}          <div>
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
               <div>
-                <SectionTag tone="ink" icon="list" className="mb-3">Catálogo</SectionTag>
+                <SectionTag tone="ink" icon="list" className="mb-3 !hidden sm:!inline-flex">Catálogo</SectionTag>
                 <H2>Servicios y precios</H2>
-                <p className="mt-3 text-[15px] text-[#5a534b]">Agrega uno o varios. Elige tu vehículo y ves el precio exacto.</p>
+                <p className="mt-1.5 text-[15px] text-[#5a534b] sm:mt-3">Agrega uno o varios. Elige tu vehículo y ves el precio exacto.</p>
               </div>
-              <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-[#E6E1D7] p-1">
+              <div role="tablist" aria-label="Tipo de vehículo" className="flex rounded-full bg-[#E6E1D7] p-1 max-sm:[&>button]:flex-1 sm:inline-flex sm:self-start">
                 {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
                   <button key={id} role="tab" aria-selected={vehicle === id} onClick={() => changeVehicle(id)}
                     className={`h-10 rounded-full px-4 text-[14px] font-semibold transition-colors ${vehicle === id ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b] hover:text-[#141210]"}`}>
@@ -332,7 +332,14 @@ export default function LandingV2() {
                 ))}
               </div>
             </div>
-            <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
+            {/* Celular: filas compactas, foto a la derecha con el botón de agregar encima */}
+            <ul className="mt-2 divide-y divide-[#141210]/[0.08] sm:hidden">
+              {(showAll ? catalog : catalog.slice(0, 8)).map((s) => (
+                <ServiceRow key={s.id} s={s} price={priceFor(s)} added={inCart(s.id)} ceramic={isCeramic(s)} popular={POPULAR.includes(s.id)}
+                  onToggle={() => (inCart(s.id) ? remove(s.id) : add(s))} onDetails={rememberSpot} />
+              ))}
+            </ul>
+            <ul className="mt-6 hidden grid-cols-[minmax(0,1fr)] gap-3 sm:grid">
               {(showAll ? catalog : catalog.slice(0, 5)).map((s) => {
                 const added = inCart(s.id);
                 const ceramic = isCeramic(s);
@@ -382,7 +389,7 @@ export default function LandingV2() {
             </ul>
             {catalog.length > 5 && (
               <button onClick={() => setShowAll((v) => !v)}
-                className={`mt-4 h-12 w-full rounded-full bg-white text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-18px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/10 hover:ring-[#141210]/30 ${press}`}>
+                className={`${catalog.length <= 8 ? "max-sm:hidden " : ""}mt-3 h-12 w-full rounded-full bg-white sm:mt-4 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-18px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/10 hover:ring-[#141210]/30 ${press}`}>
                 {showAll ? "Ver menos" : `Ver los ${catalog.length} servicios`}
               </button>
             )}
@@ -390,13 +397,13 @@ export default function LandingV2() {
         </section>
 
         {/* Resultados: una grande y dos apiladas */}
-        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-14 lg:py-20">
+        <section id="resultados" className="scroll-mt-20 border-t border-[#141210]/[0.08] bg-[#F7F5F0] py-9 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <SectionTag tone="ink" icon="camera" className="mb-3 bg-white">Resultados reales</SectionTag>
                 <H2>Mismo taller. Otro vehículo.</H2>
-                <p className="mt-3 max-w-xl text-[17px] text-[#5a534b]">Fotos reales, sin filtros. Arrastra para ver el cambio.</p>
+                <p className="mt-1.5 max-w-xl text-[15px] text-[#5a534b] lg:mt-3 lg:text-[17px]">Fotos reales, sin filtros. Arrastra para ver el cambio.</p>
               </div>
               <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer"
                 className={`inline-flex h-12 shrink-0 items-center gap-3 self-start whitespace-nowrap rounded-[16px] bg-white pl-2 pr-4 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 sm:self-auto ${press}`}>
@@ -406,15 +413,15 @@ export default function LandingV2() {
                 Más trabajos en Instagram
               </a>
             </div>
-            <div className="mt-10 grid gap-y-8 md:grid-cols-2 md:gap-x-5">
+            <div className="mt-5 grid grid-cols-1 gap-y-3 md:grid-cols-2 lg:mt-10 md:gap-x-5">
               {[
                 ["/antes-2.webp", "/despues-2.webp", "Toyota Land Cruiser Prado", "Lavado y descontaminación"],
                 ["/motos/sucia.webp", "/motos/limpia.webp", "Motocicleta", "Porcelanizado"],
               ].map(([b, a, car, service]) => (
                 <figure key={car} className={`p-2.5 ${card}`}>
                   <BeforeAfter before={b} after={a} alt={car} sizes="(min-width: 768px) 50vw, 100vw"
-                    className="aspect-[4/3] rounded-[16px]" />
-                  <figcaption className="flex items-baseline justify-between gap-4 px-2 pb-1.5 pt-3 text-[14px] sm:text-[15px]">
+                    className="aspect-[16/10] rounded-[16px] md:aspect-[4/3]" />
+                  <figcaption className="flex items-baseline justify-between gap-4 px-2 pb-0.5 pt-2.5 text-[14px] sm:pb-1.5 sm:pt-3 sm:text-[15px]">
                     <strong className="font-heading text-[16px] font-bold tracking-[-0.01em] text-[#141210] sm:text-[17px]">{car}</strong>
                     {service && <span className="text-right text-[#6b635a]">{service}</span>}
                   </figcaption>
@@ -425,18 +432,18 @@ export default function LandingV2() {
         </section>
 
         {/* Garantía: tarjetas con íconos y foto con tarjeta flotante */}
-        <section id="garantia" className="scroll-mt-20 bg-[#EFF8F2] py-14 lg:py-20">
+        <section id="garantia" className="scroll-mt-20 bg-[#EFF8F2] py-9 lg:py-20">
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-14">
             <div>
               <SectionTag tone="green" icon="shield" className="bg-white">Garantía escrita</SectionTag>
               <H2 className="mt-3">Si algo le pasa a tu vehículo con nosotros, respondemos hasta por $5.000.000.</H2>
-              <ul className="mt-8 grid gap-3">
+              <ul className="mt-5 grid gap-2 lg:mt-8 lg:gap-3">
                 {[
                   ["doc", "Por escrito", "Todo el tiempo que tu vehículo esté con nosotros."],
                   ["live", "Desde tu celular", "Ves en qué va y a qué hora te lo entregamos."],
                   ["spray", "Químicos profesionales", "Importados de EE. UU., seguros para tu pintura."],
                 ].map(([icon, t, d]) => (
-                  <li key={t} className={`flex items-center gap-4 p-4 ${card}`}>
+                  <li key={t} className={`flex items-center gap-3 p-3 lg:gap-4 lg:p-4 ${card}`}>
                     <AppIcon name={icon} size="sm" />
                     <div className="min-w-0">
                       <p className="text-[16px] font-semibold text-[#141210] sm:text-[17px]">{t}</p>
@@ -446,7 +453,7 @@ export default function LandingV2() {
                 ))}
               </ul>
             </div>
-            <figure className="relative overflow-hidden rounded-[24px] shadow-[0_30px_60px_-34px_rgba(20,14,6,0.6)]">
+            <figure className="relative hidden overflow-hidden rounded-[24px] lg:block shadow-[0_30px_60px_-34px_rgba(20,14,6,0.6)]">
               <img src="https://images.unsplash.com/photo-1658244500543-47f32dc51dc2?w=1200&q=70&auto=format&fit=crop" alt="Pulido de un carro con máquina rotativa" loading="lazy" decoding="async"
                 className="loaded aspect-[4/3] w-full -scale-x-100 object-cover lg:aspect-[5/6]" />
               <figcaption className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[18px] bg-white p-3 shadow-[0_12px_30px_-12px_rgba(20,14,6,0.45)] sm:inset-x-auto sm:left-4 sm:bottom-4">
@@ -461,8 +468,8 @@ export default function LandingV2() {
         </section>
 
         {/* Reseñas: al perfil real */}
-        <section className="bg-[#F7F5F0] px-4 py-10 sm:px-6 lg:py-14">
-          <div className={`mx-auto flex max-w-7xl flex-col items-start gap-6 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 ${card}`}>
+        <section className="bg-[#F7F5F0] px-4 py-6 sm:px-6 lg:py-14">
+          <div className={`mx-auto flex max-w-7xl flex-col items-stretch gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-7 ${card}`}>
             <div className="flex items-start gap-4 sm:items-center sm:gap-5">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_0_0_1px_rgba(20,18,16,0.08),0_10px_24px_-14px_rgba(20,18,16,0.45)]">
                 <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -478,20 +485,20 @@ export default function LandingV2() {
               </div>
             </div>
             <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
-              className={`h-12 shrink-0 whitespace-nowrap rounded-full border border-[#141210]/20 px-6 text-[15px] font-semibold text-[#141210] hover:border-[#141210]/60 inline-flex items-center gap-2 ${press}`}>
+              className={`h-12 shrink-0 justify-center whitespace-nowrap rounded-full border border-[#141210]/20 px-6 text-[15px] font-semibold text-[#141210] hover:border-[#141210]/60 inline-flex items-center gap-2 ${press}`}>
               Ver reseñas en Google <I.arrow />
             </a>
           </div>
         </section>
 
         {/* Preguntas frecuentes: todo visible, dos columnas */}
-        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-          <SectionTag tone="ink" icon="help" className="mb-3">Ayuda</SectionTag>
+        <section id="preguntas" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:py-20">
+          <SectionTag tone="ink" icon="help" className="mb-3 !hidden sm:!inline-flex">Ayuda</SectionTag>
           <H2>Preguntas frecuentes</H2>
-          <div className="mt-8 grid max-w-3xl gap-3">
+          <div className="mt-4 grid max-w-3xl gap-2 lg:mt-8 lg:gap-3">
             {FAQS.map(([q, a]) => (
-              <details key={q} className={`group px-5 ${card}`}>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[#141210] [&::-webkit-details-marker]:hidden">
+              <details key={q} className={`group px-4 lg:px-5 ${card}`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2.5 text-[16px] font-semibold lg:py-4 lg:text-[17px] text-[#141210] [&::-webkit-details-marker]:hidden">
                   {q}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8] text-[#141210] ring-1 ring-[#D4A017]/25 transition-transform duration-200 group-open:rotate-45"><I.plus /></span>
                 </summary>
@@ -502,13 +509,13 @@ export default function LandingV2() {
         </section>
 
         {/* Ubicación */}
-        <section id="ubicacion" className="scroll-mt-20 bg-[linear-gradient(180deg,#F1F6FC_0%,#E3EDF9_100%)] py-14 lg:py-20">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
+        <section id="ubicacion" className="scroll-mt-20 bg-[linear-gradient(180deg,#F1F6FC_0%,#E3EDF9_100%)] py-9 lg:py-20">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr] lg:gap-10">
             <div>
               <SectionTag tone="blue" icon="pin" className="bg-white">Te esperamos</SectionTag>
               <H2 className="mt-3"><span className="whitespace-nowrap">Carrera 27 #48-26,</span> Manizales</H2>
               <p className="mt-3 text-[16px] text-[#5a534b]">Cerca al Hospital Universitario de Caldas. O no vengas: pasamos por tu vehículo gratis.</p>
-              <dl className="mt-8 grid gap-3 text-[16px]">
+              <dl className="mt-5 grid gap-2.5 text-[16px] lg:mt-8 lg:gap-3">
                 <div className={`flex items-start gap-4 p-4 ${card}`}>
                   <AppIcon name="clock" size="sm" />
                   <div><dt className="font-semibold text-[#141210]">Horario</dt><dd className="mt-0.5 text-[15px] text-[#5a534b]">Lunes a viernes, 8:00 a.m. a 5:00 p.m. Sábados, 8:00 a.m. a 2:00 p.m.</dd></div>
@@ -520,7 +527,7 @@ export default function LandingV2() {
                   </div>
                 </div>
               </dl>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap gap-2.5 lg:mt-8 lg:gap-3">
                 <a href={WAZE_URL} target="_blank" rel="noopener noreferrer" className={`h-12 px-6 text-[15px] ${btnDark}`}>Abrir en Waze <I.arrow /></a>
                 <a href={MAPS_URL} target="_blank" rel="noopener noreferrer"
                   className={`inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>Google Maps</a>
@@ -541,16 +548,16 @@ export default function LandingV2() {
         </section>
 
         {/* Cierre: tarjeta estilo app con el dibujo de "vamos por él" */}
-        <section className="px-4 py-14 sm:px-6 lg:py-20">
-          <div className="mx-auto grid max-w-7xl items-center gap-6 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-6 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-12">
+        <section className="px-4 py-9 sm:px-6 lg:py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-6 overflow-hidden rounded-[24px] bg-[radial-gradient(120%_90%_at_85%_10%,#FFF9EA_0%,#F3E2B8_100%)] p-5 ring-1 ring-[#D4A017]/20 shadow-[0_24px_50px_-30px_rgba(107,74,8,0.55)] sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-12">
             <div>
-              <h2 className="max-w-3xl font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[50px]">
+              <h2 className="max-w-3xl font-heading text-[27px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#141210] [text-wrap:balance] sm:text-[50px]">
                 Agenda hoy y recíbelo impecable.
               </h2>
-              <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#5a534b]">Vamos por él gratis y separas con el 10&nbsp;%.</p>
-              <a href="#precios" className={`mt-8 h-14 w-full px-8 text-[16px] sm:w-auto ${btnDark}`}>Reservar ahora <I.arrow /></a>
+              <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-[#5a534b] sm:mt-4 sm:text-[17px]">Vamos por él gratis y separas con el 10&nbsp;%.</p>
+              <a href="#precios" className={`mt-4 h-12 w-full px-8 text-[16px] sm:mt-8 sm:h-14 sm:w-auto ${btnDark}`}>Reservar ahora <I.arrow /></a>
             </div>
-            <div className="aspect-[4/3] overflow-hidden rounded-[22px] shadow-[0_18px_40px_-26px_rgba(107,74,8,0.6)]"><Delivery p="c3" /></div>
+            <div className="hidden aspect-[4/3] overflow-hidden rounded-[22px] sm:block shadow-[0_18px_40px_-26px_rgba(107,74,8,0.6)]"><Delivery p="c3" /></div>
           </div>
         </section>
       </main>
@@ -601,6 +608,32 @@ export default function LandingV2() {
   );
 }
 
+// Fila del catálogo en el celular
+function ServiceRow({ s, price, added, ceramic, popular, onToggle, onDetails }) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <Link to={`/servicios/${s.id}`} onClick={onDetails} className="min-w-0 flex-1" aria-label={`${s.name}: ver detalles`}>
+        <p className="text-[16px] font-semibold leading-snug text-[#141210]">{s.name}</p>
+        <p className="mt-0.5 line-clamp-1 text-[14px] text-[#5a534b]">{s.description}</p>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(price)}</span>
+          {ceramic && !s.cotizacion && <span className="text-[13px] tabular-nums text-[#756d63] line-through">{fmt(price * 2)}</span>}
+          {ceramic && !s.cotizacion && <span className="rounded-[5px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold leading-tight text-[#141210]">−50 % web</span>}
+          {popular && <span className="text-[13px] font-semibold text-[#8a650a]">Más pedido</span>}
+        </p>
+        <p className="mt-0.5 text-[13px] tabular-nums text-[#756d63]">{!s.cotizacion && <>Separas con <strong className="font-semibold text-[#8a650a]">{fmt(Math.round(price * 0.1))}</strong> · </>}{s.time}</p>
+      </Link>
+      <div className="relative h-[96px] w-[96px] shrink-0">
+        <Link to={`/servicios/${s.id}`} onClick={onDetails} tabIndex={-1} aria-hidden="true"><ServiceThumb s={s} w={300} className="h-[96px] w-[96px] overflow-hidden rounded-[16px]" /></Link>
+        <button type="button" onClick={onToggle} aria-pressed={added} aria-label={added ? `Quitar ${s.name}` : s.cotizacion ? `Cotizar ${s.name}` : `Agregar ${s.name}`}
+          className={`absolute -bottom-1.5 -right-1.5 grid h-11 w-11 place-items-center rounded-full shadow-[0_6px_16px_-4px_rgba(20,14,6,0.45)] ring-[3px] ring-white ${press} ${added ? "bg-[#141210] text-[#F1CF6A]" : "bg-[#E5B323] text-[#141210]"}`}>
+          {added ? <I.check width="20" height="20" /> : <I.plus width="20" height="20" />}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 // Anuncio rotativo aparte: cambiar el texto cada 5 s no vuelve a dibujar toda la página
 function AnnouncementBar() {
   const [i, setI] = useState(0);
@@ -629,7 +662,7 @@ function LazyMap() {
     return () => io.disconnect();
   }, [show]);
   return (
-    <div ref={ref} className="h-[320px] w-full bg-[#E9EEF4] sm:h-[380px] lg:h-[400px]">
+    <div ref={ref} className="h-[240px] w-full bg-[#E9EEF4] sm:h-[380px] lg:h-[400px]">
       {show && (
         <iframe title="Mapa de Esteticar en Manizales" width="100%" height="100%" referrerPolicy="no-referrer-when-downgrade"
           src="https://www.google.com/maps?q=Esteticar+Manizales,+Carrera+27+%2348-26,+Manizales,+Caldas&z=16&output=embed"

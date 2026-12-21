@@ -118,7 +118,7 @@ export function DatePopover({ value, onChange, today, cfg, counts, label = "Eleg
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={label} aria-expanded={open} title={label}
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-full ring-1 transition active:scale-95 ${open ? "bg-[#141210] text-white ring-[#141210]" : "bg-white text-[#141210] ring-[#141210]/10 hover:ring-[#141210]/25"}`}>
+        className={`inline-flex h-10 w-10 items-center justify-center rounded-full ring-1 transition active:scale-95 lg:h-9 lg:w-9 ${open ? "bg-[#141210] text-white ring-[#141210]" : "bg-white text-[#141210] ring-[#141210]/10 hover:ring-[#141210]/25"}`}>
         <Icon name="calendar" size={17} />
       </button>
       {open && (

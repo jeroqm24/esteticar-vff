@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { api, last10, prettyPhone, firstName } from "./lib";
+import { api, last10, prettyPhone, firstName, memo } from "./lib";
 import { Avatar, Btn, Card, Icon, Skeleton, inputCls, useUI } from "./ui";
 
 // Conversaciones de WhatsApp: todo lo que hablaron el cliente, los mensajes automáticos y el equipo.
@@ -28,7 +28,7 @@ const WHO = {
 
 export default function Chats({ data, onOpen }) {
   const ui = useUI();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => memo.chats || null);
   const [sel, setSel] = useState(() => new URLSearchParams(window.location.search).get("conv"));
   const [q, setQ] = useState("");
   const [onlyWeb, setOnlyWeb] = useState(false);
@@ -36,8 +36,19 @@ export default function Chats({ data, onOpen }) {
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
 
-  const load = () => api("/api/conversations").then(setList).catch(() => setList((l) => l || []));
-  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, []);
+  const load = () => api("/api/conversations").then((l) => setList((memo.chats = l))).catch(() => setList((l) => l || []));
+  // Con un chat abierto se actualiza más seguido; con la pantalla apagada no gasta datos
+  useEffect(() => {
+    load();
+    const t = setInterval(() => document.visibilityState === "visible" && load(), sel ? 10000 : 20000);
+    return () => clearInterval(t);
+  }, [sel]);
+  // Celular: el chat ocupa toda la pantalla y la lista de atrás se queda quieta
+  useEffect(() => {
+    if (!sel || !window.matchMedia("(max-width: 1023px)").matches) return;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, [sel]);
 
   // Reserva web vigente por celular (la misma regla del bot: sin cancelar y sin entregar)
   const webByPhone = useMemo(() => {
@@ -68,13 +79,20 @@ export default function Chats({ data, onOpen }) {
     const t = text.trim();
     if (!t || !cur) return;
     setBusy(true);
+    setText("");
+    // El mensaje aparece de una vez, sin esperar al servidor
+    const phone = cur.phone, mine = { role: "admin", content: t, timestamp: new Date().toISOString(), sending: true };
+    setList((l) => (l || []).map((c) => (c.phone === phone ? { ...c, history: [...c.history, mine] } : c)));
     try {
-      const r = await api("/api/conversations", { method: "POST", body: JSON.stringify({ phone: cur.phone, text: t }) });
-      setText("");
+      const r = await api("/api/conversations", { method: "POST", body: JSON.stringify({ phone, text: t }) });
       if (r.sent) ui.toast("Mensaje enviado");
       else ui.toast("Quedó guardado, pero WhatsApp no lo entregó: si el cliente no ha escrito en las últimas 24 h, escríbele desde tu WhatsApp.", { tone: "error" });
-      load();
-    } catch (e) { ui.toast(e.message, { tone: "error" }); }
+      await load();
+    } catch (e) {
+      setList((l) => (l || []).map((c) => (c.phone === phone ? { ...c, history: c.history.filter((m) => m !== mine) } : c)));
+      setText((x) => x || t); // no se pierde lo que escribiste
+      ui.toast(e.message, { tone: "error" });
+    }
     setBusy(false);
   };
 
@@ -90,36 +108,36 @@ export default function Chats({ data, onOpen }) {
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Chats</h1>
-        <p className="text-[14px] text-[#6b645b]">Todo lo que se habló por WhatsApp, Instagram y Facebook. A quien escribe le llega automáticamente el enlace para reservar en la página. A quien ya reservó le respondes tú desde aquí.</p>
+      <div className="mb-4 lg:mb-5">
+        <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">Chats</h1>
+        <p className="hidden text-[14px] text-[#6b645b] lg:block">Todo lo que se habló por WhatsApp, Instagram y Facebook. A quien escribe le llega automáticamente el enlace para reservar en la página. A quien ya reservó le respondes tú desde aquí.</p>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* Lista */}
-        <Card className={`p-3 ${sel ? "hidden lg:block" : ""}`}>
+        <Card className="max-lg:!bg-transparent max-lg:!shadow-none max-lg:!ring-0 lg:p-3">
           <div className="relative">
             <Icon name="search" size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8a8278]" />
             <input className={`${inputCls} pl-10`} placeholder="Buscar por nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="mt-2 flex gap-1.5">
-            <button onClick={() => setOnlyWeb(false)} className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${!onlyWeb ? "bg-[#141210] text-white" : "bg-[#141210]/[0.06] text-[#4a443d]"}`}>Todos</button>
-            <button onClick={() => setOnlyWeb(true)} className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${onlyWeb ? "bg-[#141210] text-white" : "bg-[#141210]/[0.06] text-[#4a443d]"}`}>
+          <div className="mt-3 flex gap-2 lg:mt-2 lg:gap-1.5">
+            <button onClick={() => setOnlyWeb(false)} className={`h-10 rounded-full px-4 text-[14px] font-semibold lg:h-9 lg:text-[13px] ${!onlyWeb ? "bg-[#141210] text-white" : "bg-white text-[#4a443d] ring-1 ring-inset ring-[#141210]/10"}`}>Todos</button>
+            <button onClick={() => setOnlyWeb(true)} className={`h-10 rounded-full px-4 text-[14px] font-semibold lg:h-9 lg:text-[13px] ${onlyWeb ? "bg-[#141210] text-white" : "bg-white text-[#4a443d] ring-1 ring-inset ring-[#141210]/10"}`}>
               Con reserva web{pendingWeb > 0 && <span className="ml-1.5 rounded-full bg-[#D4A017] px-1.5 text-[11px] text-[#141210]">{pendingWeb}</span>}
             </button>
           </div>
           {!list ? <Skeleton className="mt-3 h-40" /> : rows.length === 0 ? (
             <p className="py-10 text-center text-[14px] text-[#8a8278]">No hay conversaciones{q || onlyWeb ? " con ese filtro" : ""}.</p>
           ) : (
-            <ul className="mt-2 max-h-[70dvh] space-y-1 overflow-y-auto">
+            <ul className="mt-3 max-lg:divide-y max-lg:divide-[#141210]/[0.06] max-lg:overflow-hidden max-lg:rounded-[20px] max-lg:bg-white max-lg:ring-1 max-lg:ring-[#141210]/[0.07] lg:mt-2 lg:max-h-[70dvh] lg:space-y-1 lg:overflow-y-auto">
               {rows.map((c) => (
                 <li key={c.phone}>
                   <button onClick={() => setSel(c.phone)}
-                    className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition ${sel === c.phone ? "bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07]" : "hover:bg-[#F7F5F0]"}`}>
-                    <Avatar name={c.client_name || c.phone} size={40} />
+                    className={`flex w-full items-center gap-3 px-3.5 py-3 text-left transition lg:rounded-2xl lg:px-2.5 lg:py-2.5 ${sel === c.phone ? "bg-[#F7F5F0] ring-1 ring-[#141210]/[0.07]" : "hover:bg-[#F7F5F0]"}`}>
+                    <Avatar name={c.client_name || c.phone} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[14px] font-semibold text-[#141210]">{c.client_name || prettyPhone(c.phone)}</span>
+                        <span className="truncate text-[15px] font-semibold text-[#141210]">{c.client_name || prettyPhone(c.phone)}</span>
                         <span className="shrink-0 text-[11px] text-[#8a8278]">{when(c.lastMsg?.timestamp || c.updated_at)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5">
@@ -138,35 +156,35 @@ export default function Chats({ data, onOpen }) {
 
         {/* Conversación */}
         {cur ? (
-          <Card className="flex min-h-[60dvh] flex-col p-0">
-            <div className="flex items-center gap-3 border-b border-[#141210]/[0.06] p-3">
+          <Card className="flex flex-col p-0 max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:h-[100dvh] max-lg:!rounded-none max-lg:!bg-[#F7F5F0] max-lg:!ring-0 lg:min-h-[60dvh]">
+            <div className="flex items-center gap-2.5 border-b border-[#141210]/[0.08] bg-white px-2 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] lg:gap-3 lg:rounded-t-[20px] lg:p-3">
               <button onClick={() => setSel(null)} aria-label="Volver" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#141210]/[0.06] lg:hidden"><Icon name="left" size={20} /></button>
               <Avatar name={cur.client_name || cur.phone} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-[#141210]">{cur.client_name || prettyPhone(cur.phone)}</p>
-                <p className="truncate text-[12px] text-[#6b645b]">{prettyPhone(cur.phone)}{cur.web ? ` · Reserva ${cur.web.confirmation_code || ""}: ${cur.web.service || ""}` : ""}</p>
+                <p className="truncate text-[13px] text-[#6b645b]">{cur.web?.service || prettyPhone(cur.phone)}</p>
               </div>
               {cur.web && onOpen && <Btn v="soft" s="sm" onClick={() => onOpen(cur.web)}>Ver cita</Btn>}
             </div>
 
             {cur.web ? (
-              <p className="mx-3 mt-3 rounded-xl bg-[#EFF8F2] px-3 py-2 text-[13px] text-[#17603a]">Ya reservó por la página: no recibe mensajes automáticos. Contéstale tú aquí (por ejemplo, si quiere cambiar el horario, muévelo en la Agenda y avísale).</p>
+              <p className="bg-[#EFF8F2] px-4 py-2 text-[13px] text-[#17603a] lg:mx-3 lg:mt-3 lg:rounded-xl lg:px-3">Ya reservó por la página. Contéstale tú: no recibe mensajes automáticos.</p>
             ) : (
-              <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#F7F5F0] px-3 py-2">
-                <p className="text-[13px] text-[#4a443d]">{cur.bot_paused ? "El mensaje automático está apagado en este chat." : "Si escribe, recibe el enlace para reservar (máximo una vez cada 6 horas)."}</p>
-                <Btn v="white" s="sm" onClick={togglePause}>{cur.bot_paused ? "Encender automático" : "Apagar automático"}</Btn>
+              <div className="flex items-center justify-between gap-3 bg-[#EFEBE3] px-4 py-2 lg:mx-3 lg:mt-3 lg:rounded-xl lg:bg-[#F7F5F0] lg:px-3">
+                <p className="text-[13px] text-[#4a443d]">{cur.bot_paused ? "Mensaje automático apagado" : "Recibe el enlace para reservar"}</p>
+                <Btn v="white" s="sm" onClick={togglePause}>{cur.bot_paused ? "Encender" : "Apagar"}</Btn>
               </div>
             )}
 
-            <div className="flex-1 space-y-2 overflow-y-auto p-3" style={{ maxHeight: "58dvh" }}>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 lg:max-h-[58dvh]">
               {(cur.msgs || []).map((m, i) => {
                 const who = WHO[m.role];
                 return (
                   <div key={i} className={`flex ${who ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 ${who ? who.cls : "bg-[#141210] text-white"}`}>
                       {who && <p className="mb-0.5 text-[11px] font-semibold text-[#8a650a]">{who.label}</p>}
-                      <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed">{clean(m.content)}</p>
-                      <p className={`mt-0.5 text-right text-[11px] ${who ? "text-[#8a8278]" : "text-white/55"}`}>{when(m.timestamp)}</p>
+                      <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed lg:text-[14px]">{clean(m.content)}</p>
+                      <p className={`mt-0.5 text-right text-[11px] ${who ? "text-[#8a8278]" : "text-white/55"}`}>{m.sending ? "Enviando…" : when(m.timestamp)}</p>
                     </div>
                   </div>
                 );
@@ -174,11 +192,11 @@ export default function Chats({ data, onOpen }) {
               <div ref={end} />
             </div>
 
-            <div className="flex items-end gap-2 border-t border-[#141210]/[0.06] p-3">
-              <textarea rows={2} className={`${inputCls} min-h-[52px] resize-none py-3`} placeholder={`Escríbele a ${firstName(cur.client_name) || "este cliente"}`}
+            <div className="flex items-end gap-2 border-t border-[#141210]/[0.08] bg-white px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 lg:rounded-b-[20px] lg:p-3">
+              <textarea rows={1} aria-label="Mensaje" className={`${inputCls} !h-auto min-h-[48px] resize-none !rounded-[24px] px-4 py-[11px] [field-sizing:content] max-h-[132px]`} placeholder={`Escríbele a ${firstName(cur.client_name) || "este cliente"}`}
                 value={text} onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-              <Btn v="dark" disabled={busy || !text.trim()} onClick={send}>{busy ? "Enviando…" : "Enviar"}</Btn>
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } }} />
+              <Btn v="dark" className="!h-12 !w-12 !px-0" disabled={busy || !text.trim()} onClick={send} aria-label={busy ? "Enviando" : "Enviar"}><Icon name="send" size={20} /></Btn>
             </div>
           </Card>
         ) : (

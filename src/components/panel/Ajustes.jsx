@@ -8,16 +8,27 @@ import { SERVICES } from "../../lib/constants";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
-const hl = (h) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "a.m." : "p.m."}`;
+const hl = (h) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "a.m." : "p.m."}`;
 const PERIOD = { full: "Todo el día", morning: "Mañana", afternoon: "Tarde" };
 
-const Section = ({ title, text, children, className = "" }) => (
-  <Card className={`p-5 ${className}`}>
-    <h2 className="font-heading text-[18px] font-bold text-[#141210]">{title}</h2>
-    {text && <p className="mt-0.5 text-[14px] text-[#6b645b]">{text}</p>}
-    <div className="mt-4">{children}</div>
-  </Card>
-);
+// Celular: cada tema se abre al tocarlo, para no bajar por una página eterna. Computador: todo a la vista.
+function Section({ title, text, children, className = "" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className={`lg:p-5 ${className}`}>
+      <h2 className="font-heading text-[16px] font-bold text-[#141210] lg:text-[18px]">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 text-left lg:hidden">
+          {title}<Icon name="right" size={18} className={`text-[#8a8278] transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+        </button>
+        <span className="hidden lg:inline">{title}</span>
+      </h2>
+      <div className={`${open ? "" : "hidden"} px-4 pb-4 lg:block lg:p-0`}>
+        {text && <p className="text-[14px] text-[#6b645b] lg:mt-0.5">{text}</p>}
+        <div className="mt-4">{children}</div>
+      </div>
+    </Card>
+  );
+}
 
 export default function Ajustes({ data, cfg, email, reload }) {
   const ui = useUI();
@@ -25,18 +36,18 @@ export default function Ajustes({ data, cfg, email, reload }) {
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ajustes</h1>
+      <div className="mb-4 lg:mb-5">
+        <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">Ajustes</h1>
         <p className="text-[14px] text-[#6b645b]">Sesión: {email}</p>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2 lg:gap-3">
+        <div className="min-w-0 space-y-2.5 lg:space-y-3">
           <Redes />
           <WhatsApp run={run} />
           <Horario cfg={cfg} run={run} />
           <Cerrados cfg={cfg} today={data?.today} />
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-2.5 lg:space-y-3">
           <Paginas />
           <Recogida />
           <Cuentas pagos={data.pagos || {}} run={run} />
@@ -148,20 +159,20 @@ function Horario({ cfg, run }) {
           const v = open[d];
           return (
             <li key={d} className="flex flex-wrap items-center gap-2 py-2.5">
-              <label className="flex w-32 items-center gap-2 text-[15px]">
+              <label className="flex w-[108px] items-center gap-2 text-[15px] lg:w-32">
                 <input type="checkbox" className="h-5 w-5 accent-[#141210]" checked={!!v} onChange={(e) => set(d, e.target.checked ? [8, 17] : null)} />{name}
               </label>
               {v ? (
-                <span className="flex items-center gap-1.5 text-[14px]">
-                  <select className="h-10 rounded-xl border border-[#141210]/12 bg-white px-2" value={v[0]} onChange={(e) => set(d, [Number(e.target.value), v[1]])}>{HOURS.map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
+                <span className="ml-auto flex items-center gap-1.5 text-[14px] lg:ml-0">
+                  <select className="h-11 rounded-xl border border-[#141210]/12 bg-white px-1.5 text-[16px] lg:h-10 lg:px-2 lg:text-[14px]" value={v[0]} onChange={(e) => set(d, [Number(e.target.value), v[1]])}>{HOURS.map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
                   a
-                  <select className="h-10 rounded-xl border border-[#141210]/12 bg-white px-2" value={v[1]} onChange={(e) => set(d, [v[0], Number(e.target.value)])}>{HOURS.filter((h) => h > v[0]).map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
+                  <select className="h-11 rounded-xl border border-[#141210]/12 bg-white px-1.5 text-[16px] lg:h-10 lg:px-2 lg:text-[14px]" value={v[1]} onChange={(e) => set(d, [v[0], Number(e.target.value)])}>{HOURS.filter((h) => h > v[0]).map((h) => <option key={h} value={h}>{hl(h)}</option>)}</select>
                 </span>
               ) : <span className="text-[14px] text-[#8a8278]">Cerrado</span>}
             </li>
           );
         })}
-        <li className="flex items-center gap-2 py-2.5 text-[15px]"><span className="w-32">Domingos y festivos</span><span className="text-[14px] text-[#8a8278]">Cerrado siempre (festivos de Colombia ya cargados)</span></li>
+        <li className="flex items-center gap-2 py-2.5 text-[15px]"><span className="w-[108px] shrink-0 lg:w-32">Domingos y festivos</span><span className="text-[14px] text-[#8a8278]">Cerrado siempre (festivos de Colombia ya cargados)</span></li>
       </ul>
       <Btn v="dark" className="mt-4 w-full" onClick={() => run(() => api("/api/appointments?action=agenda-config", { method: "PUT", body: JSON.stringify({ ...cfg, bays, open }) }), "Horario guardado")}>Guardar horario</Btn>
     </Section>
@@ -185,7 +196,7 @@ function Cerrados({ cfg, today }) {
   };
   return (
     <Section title="Días cerrados" text="Vacaciones, mantenimiento o una mañana ocupada: la página no ofrecerá esas horas. Domingos y festivos ya están cerrados solos.">
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today || new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} cfg={cfg} placeholder="Elegir el día a bloquear" />
         <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="flex w-full [&>button]:flex-1 [&>button]:justify-center" />
       </div>
@@ -210,7 +221,7 @@ function Cuentas({ pagos, run }) {
   const set = (k) => (e) => setP((x) => ({ ...x, [k]: e.target.value }));
   return (
     <Section title="Cuentas para el anticipo" text="Las ve el cliente al pagar. La app también las usa para verificar los comprobantes.">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Nequi"><input className={inputCls} inputMode="numeric" value={p.nequi} onChange={set("nequi")} /></Field>
         <Field label="Llave Bre-B"><input className={inputCls} value={p.breb} onChange={set("breb")} /></Field>
         <Field label="Bancolombia · ahorros"><input className={inputCls} inputMode="numeric" value={p.bancolombia} onChange={set("bancolombia")} /></Field>

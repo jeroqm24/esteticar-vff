@@ -32,9 +32,9 @@ function CardMock() {
             </span>
           ))}
         </div>
-        <div className="flex items-end justify-between gap-2">
-          <p className="whitespace-nowrap text-[clamp(7px,1.9vw,11px)] font-semibold uppercase tracking-[0.12em] text-white/55 sm:tracking-[0.22em]">Tarjeta de fidelidad</p>
-          <p className="whitespace-nowrap text-[clamp(8px,2vw,12px)] font-semibold text-[#E9C766]">Lavada gratis</p>
+        <div className="flex items-end justify-end gap-2 sm:justify-between">
+          <p className="hidden whitespace-nowrap sm:block text-[clamp(7px,1.9vw,11px)] font-semibold uppercase tracking-[0.12em] text-white/55 sm:tracking-[0.22em]">Tarjeta de fidelidad</p>
+          <p className="whitespace-nowrap text-[clamp(10px,2vw,12px)] font-semibold text-[#E9C766]">Lavada gratis</p>
         </div>
       </div>
     </div>
@@ -74,23 +74,23 @@ export default function HeroSlides() {
     <div className="relative order-1 lg:order-2" role="region" aria-roledescription="carrusel" aria-label="Novedades de Esteticar"
       onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)}>
       <div ref={track}
-        className="flex aspect-square snap-x sm:aspect-[6/5] snap-mandatory overflow-x-auto overscroll-x-contain rounded-[22px] bg-[#141210] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        className="flex aspect-[4/3] snap-x sm:aspect-[6/5] snap-mandatory overflow-x-auto overscroll-x-contain rounded-[22px] bg-[#141210] shadow-[0_30px_70px_-30px_rgba(20,14,6,0.65)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
         {/* 1. Tarjeta de fidelidad */}
         <a href="#precios" aria-label={`1 de ${total}: Reserva en la web y recibe tu tarjeta Esteticar`}
           className="relative h-full w-full shrink-0 snap-start overflow-hidden bg-[radial-gradient(90%_80%_at_78%_78%,rgba(212,160,23,0.28)_0%,rgba(212,160,23,0.06)_45%,transparent_70%),linear-gradient(160deg,#1c1814_0%,#100d0b_100%)] text-white">
-          <div className="relative z-10 max-w-[78%] p-5 sm:p-8 lg:py-9 lg:pl-[76px]">
+          <div className="relative z-10 max-w-[88%] p-4 sm:max-w-[78%] sm:p-8 lg:py-9 lg:pl-[76px]">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-2.5 py-1 text-[11px] font-bold text-[#141210] sm:text-[12px]">
               <Gift className="h-3.5 w-3.5" /> Solo reservando en la web
             </p>
-            <h2 className="mt-3 font-heading text-[23px] font-extrabold leading-[1.05] tracking-[-0.03em] [text-wrap:balance] min-[400px]:text-[26px] sm:mt-4 sm:text-[36px] lg:text-[38px]">
+            <h2 className="mt-2.5 font-heading text-[23px] font-extrabold leading-[1.05] tracking-[-0.03em] [text-wrap:balance] min-[400px]:text-[26px] sm:mt-4 sm:text-[36px] lg:text-[38px]">
               Te damos tu tarjeta Esteticar.
             </h2>
-            <p className="mt-2 max-w-[22rem] text-[13.5px] leading-snug text-white/70 sm:mt-3 sm:text-[16px]">
+            <p className="mt-1.5 max-w-[17rem] text-[14px] leading-snug text-white/70 sm:mt-3 sm:text-[16px]">
               El primer sello va de regalo. Con 10, tu Lavada Esencial es gratis.
             </p>
           </div>
-          <div className="absolute bottom-[12%] right-[7%] w-[62%] sm:w-[52%]">
+          <div className="absolute bottom-[8%] right-[6%] w-[42%] sm:bottom-[12%] sm:right-[7%] sm:w-[52%]">
             <CardMock />
           </div>
         </a>
@@ -104,7 +104,7 @@ export default function HeroSlides() {
       </div>
 
       {/* Indicadores (en celular, con flechas pequeñas a los lados) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-start pl-3 lg:bottom-3 lg:justify-center lg:pl-0">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-[#141210]/60 p-1 lg:gap-1.5 lg:px-2 lg:py-1.5">
           <button type="button" onClick={prev} aria-label="Anterior" className="grid h-7 w-7 place-items-center rounded-full text-white active:bg-white/15 lg:hidden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
           {Array.from({ length: total }, (_, i) => (

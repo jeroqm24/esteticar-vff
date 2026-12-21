@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { SERVICES } from "../../lib/constants";
-import { fmtDate, fmtHour, addDays, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
+import { fmtDate, fmtHour, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
   inviteWeb, STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm, paidOf, restOf,
@@ -472,7 +472,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
     <Sheet open onClose={onClose} wide title={isNew ? "Nueva cita" : "Editar cita"} subtitle={isNew ? "Para clientes que llaman o llegan al taller." : appt.client_name}
       footer={<Btn v="dark" s="lg" className="w-full" disabled={busy} onClick={save}>{busy ? "Guardando…" : isNew ? "Agendar cita" : "Guardar cambios"}</Btn>}>
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="relative">
             <Field label="Cliente" error={err.client_name}>
               <input className={inputCls} autoComplete="off" value={f.client_name} onChange={set("client_name")} placeholder="Nombre o celular" />
@@ -494,12 +494,12 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
           <datalist id="panel-servicios">{SERVICES.map((s) => <option key={s.id} value={s.name}>{s.priceDisplay}</option>)}</datalist>
         </Field>
 
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
-          <Field label="Vehículo"><Segmented value={f.vehicle_type} onChange={set("vehicle_type")} options={VEHICLES} className="w-full [&>button]:flex-1" /></Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Vehículo"><Segmented value={f.vehicle_type} onChange={set("vehicle_type")} options={VEHICLES} className="!flex w-full [&>button]:flex-1" /></Field>
           <Field label="Placa"><input className={`${inputCls} uppercase`} value={f.placa} onChange={set("placa")} placeholder="ABC123" maxLength={8} /></Field>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Día" error={err.date}><DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today} cfg={cfg} counts={dayCounts} invalid={!!err.date} /></Field>
           <Field label="Puesto">
             <select className={inputCls} value={f.bay} onChange={set("bay")}>
@@ -533,7 +533,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
 
         <div>
           <p className="mb-1.5 text-[13px] font-semibold text-[#4a443d]">Traslado</p>
-          <Segmented value={f.pickup ? "si" : "no"} onChange={(v) => setF((x) => ({ ...x, pickup: v === "si" }))} options={[["no", "Lo trae el cliente"], ["si", "Recogemos y entregamos"]]} className="w-full [&>button]:flex-1" />
+          <Segmented value={f.pickup ? "si" : "no"} onChange={(v) => setF((x) => ({ ...x, pickup: v === "si" }))} options={[["no", "Lo trae el cliente"], ["si", "Lo recogemos"]]} className="!flex w-full [&>button]:flex-1" />
           {f.pickup && <input className={`${inputCls} mt-2`} value={f.address} onChange={set("address")} placeholder="Dirección en Manizales" />}
         </div>
 

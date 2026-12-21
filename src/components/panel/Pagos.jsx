@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { money, firstName, whenLabel, isPickup, openWA, dayLabel, PAY, paidOf, restOf } from "./lib";
 import { fmtHour, addDays, fmtDate } from "../../lib/agenda";
-import { Btn, Icon, Card, Chip, Segmented, Empty, useUI } from "./ui";
+import { Btn, Icon, Card, Chip, FilterTabs, Empty, useUI } from "./ui";
 import { decidePayment } from "./CitaSheet";
 
 const dayOf = (ts) => (ts ? new Date(new Date(ts).getTime() - 5 * 3600e3).toISOString().slice(0, 10) : "");
@@ -42,28 +42,26 @@ export default function Pagos({ data, today, onOpen, reload }) {
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em] text-[#141210] sm:text-[34px]">Pagos</h1>
-        <p className="text-[14px] text-[#6b645b]">La app lee cada comprobante. Si todo cuadra, confirma la reserva sola y le escribe al cliente; si algo no cuadra, queda en "Por revisar".</p>
+      <div className="mb-4 lg:mb-5">
+        <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">Pagos</h1>
+        <p className="hidden text-[14px] text-[#6b645b] lg:block">La app lee cada comprobante. Si todo cuadra, confirma la reserva sola y le escribe al cliente; si algo no cuadra, queda en "Por revisar".</p>
       </div>
 
       {/* Resumen */}
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:mb-5 lg:grid-cols-4 lg:gap-3">
         <Stat dark label="Confirmados solos" value={auto30.length} sub={autoHoy ? `${autoHoy} hoy · últimos 30 días` : "últimos 30 días"} onClick={() => setTab("auto")} />
         <Stat label="Pagos recibidos" value={money(recibido30)} sub={`${aprob30.length} pagos · 30 días`} />
-        <Stat label="Por revisar" value={groups.revisar.length} sub={groups.revisar.length ? "necesitan tu ojo" : "todo al día"} warn={groups.revisar.length > 0} onClick={() => setTab("revisar")} />
-        <Stat label="Sin revisión manual" value={pctAuto === null ? "—" : `${pctAuto} %`} sub="de los pagos se confirmaron solos" />
+        <Stat className="hidden lg:block" label="Por revisar" value={groups.revisar.length} sub={groups.revisar.length ? "necesitan tu ojo" : "todo al día"} warn={groups.revisar.length > 0} onClick={() => setTab("revisar")} />
+        <Stat className="hidden lg:block" label="Sin revisión manual" value={pctAuto === null ? "—" : `${pctAuto} %`} sub="de los pagos se confirmaron solos" />
       </div>
 
-      <div className="-mx-4 mb-5 overflow-x-auto px-4 [scrollbar-width:none]">
-        <Segmented value={tab} onChange={setTab} options={[
-          ["revisar", `Por revisar · ${groups.revisar.length}`],
-          ["auto", `Automáticos · ${groups.auto.length}`],
-          ["mano", `Confirmados a mano · ${groups.mano.length}`],
-          ["falta", `Sin comprobante · ${groups.falta.length}`],
-          ["rechazados", `Rechazados · ${groups.rechazados.length}`],
-        ]} />
-      </div>
+      <FilterTabs className="mb-4 lg:mb-5" value={tab} onChange={setTab} options={[
+        ["revisar", "Por revisar", groups.revisar.length],
+        ["auto", "Automáticos", groups.auto.length],
+        ["mano", "Confirmados a mano", groups.mano.length],
+        ["falta", "Sin comprobante", groups.falta.length],
+        ["rechazados", "Rechazados", groups.rechazados.length],
+      ]} />
 
       {!list.length ? (
         <Empty icon={tab === "auto" ? "sparkle" : "card"}
@@ -74,11 +72,11 @@ export default function Pagos({ data, today, onOpen, reload }) {
             falta: "Todas las reservas próximas tienen su comprobante.",
           }[tab]} />
       ) : tab === "revisar" ? (
-        <div className="grid gap-3 lg:grid-cols-2">{list.map((a) => <ReviewCard key={a.id} a={a} today={today} onOpen={onOpen} reload={reload} />)}</div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{list.map((a) => <ReviewCard key={a.id} a={a} today={today} onOpen={onOpen} reload={reload} />)}</div>
       ) : tab === "auto" ? (
-        <div className="grid gap-3 lg:grid-cols-2">{list.map((a) => <AutoCard key={a.id} a={a} today={today} onOpen={onOpen} reload={reload} />)}</div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{list.map((a) => <AutoCard key={a.id} a={a} today={today} onOpen={onOpen} reload={reload} />)}</div>
       ) : (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {list.map((a) => (
             <Card key={a.id} className="flex items-center gap-3 p-3">
               <button onClick={() => onOpen(a)} className="min-w-0 flex-1 text-left">
@@ -103,13 +101,13 @@ export default function Pagos({ data, today, onOpen, reload }) {
   );
 }
 
-function Stat({ label, value, sub, dark, warn, onClick }) {
+function Stat({ label, value, sub, dark, warn, onClick, className = "" }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag onClick={onClick} className={`rounded-[20px] p-4 text-left ring-1 transition sm:p-5 ${onClick ? "active:scale-[.99]" : ""} ${
+    <Tag onClick={onClick} className={`${className} rounded-[20px] p-4 text-left ring-1 transition sm:p-5 ${onClick ? "active:scale-[.99]" : ""} ${
       dark ? "bg-[#141210] ring-[#141210] hover:bg-black" : warn ? "bg-[#FBF3DC] ring-[#D4A017]/40" : "bg-white ring-[#141210]/[0.07] hover:ring-[#141210]/15"}`}>
       <p className={`flex items-center gap-1.5 text-[13px] font-medium ${dark ? "font-semibold text-white" : "text-[#6b645b]"}`}>{dark && <Icon name="sparkle" size={14} className="text-[#D4A017]" />}{label}</p>
-      <p className={`mt-2 font-heading text-[26px] font-extrabold leading-none tabular-nums sm:text-[30px] ${dark ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
+      <p className={`mt-2 font-heading text-[24px] font-extrabold leading-none tabular-nums sm:text-[30px] ${dark ? "text-[#D4A017]" : "text-[#141210]"}`}>{value}</p>
       <p className={`mt-2 text-[12px] ${dark ? "text-white/75" : "text-[#8a8278]"}`}>{sub}</p>
     </Tag>
   );

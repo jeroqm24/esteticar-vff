@@ -153,22 +153,22 @@ export const Delivery = ({ p = "h3" }) => {
 
 const STEPS = [
   [Phone, "Elige tu servicio", "Toca lo que tu vehículo necesita y ves el precio al instante."],
-  [Calendar, "Escoge día y hora", "Separas tu cupo con solo el 10 %."],
+  [Calendar, "Escoge día y hora", "Separas tu cupo con solo el 10\u00a0%."],
   [Delivery, "Nosotros hacemos el resto", "Vamos por tu vehículo, lo sigues en vivo y pagas el restante al final."],
 ];
 
 export default function HowTo() {
   return (
-    <section aria-labelledby="como-t" className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:pb-20">
+    <section aria-labelledby="como-t" className="mx-auto max-w-7xl px-4 pb-9 sm:px-6 lg:pb-20">
       <SectionTag tone="blue" icon="steps">Cómo funciona</SectionTag>
-      <h2 id="como-t" className="mt-3 font-heading text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#141210] sm:text-[40px]">
+      <h2 id="como-t" className="mt-3 font-heading text-[25px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#141210] sm:text-[40px]">
         Así de fácil reservas
       </h2>
-      <p className="mt-2 text-[17px] text-[#5a534b]">Tres pasos y un minuto.</p>
-      <ol className="mt-7 grid gap-3 md:grid-cols-3 md:gap-5">
+      <p className="mt-1 text-[15px] text-[#5a534b] sm:mt-2 sm:text-[17px]">Tres pasos y un minuto.</p>
+      <ol className="mt-4 grid grid-cols-1 gap-2.5 md:mt-7 md:grid-cols-3 md:gap-5">
         {STEPS.map(([art, t, d], i) => (
-          <li key={t} className="flex items-center gap-4 rounded-[24px] bg-white p-2.5 pr-4 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-26px_rgba(90,60,10,0.5)] md:flex-col md:items-stretch md:gap-0 md:p-3">
-            <div className="relative aspect-[4/3] w-[136px] shrink-0 overflow-hidden rounded-[18px] md:w-full">
+          <li key={t} className="flex items-center gap-3 rounded-[20px] bg-white p-2 pr-3.5 md:rounded-[24px] ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-26px_rgba(90,60,10,0.5)] md:flex-col md:items-stretch md:gap-0 md:p-3">
+            <div className="relative aspect-[4/3] w-[104px] shrink-0 overflow-hidden rounded-[18px] md:w-full">
               {React.createElement(art)}
             </div>
             <div className="min-w-0 md:px-3 md:pb-3 md:pt-5">
@@ -182,7 +182,7 @@ export default function HowTo() {
           </li>
         ))}
       </ol>
-      <a href="#precios" className={`mt-7 h-14 w-full px-7 text-[16px] sm:w-auto ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
+      <a href="#precios" className={`mt-4 h-12 w-full px-7 text-[16px] sm:mt-7 sm:h-14 sm:w-auto ${btnDark}`}>Elegir mi servicio <I.arrow /></a>
     </section>
   );
 }

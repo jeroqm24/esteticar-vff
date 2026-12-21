@@ -17,10 +17,34 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
     ? `${cap(fmtDate(start))} – ${fmtDate(addDays(start, 6))}`
     : view === "lista" ? "Todas las citas" : day === today ? "Hoy" : cap(longDate(day));
 
+  const dayCount = active.filter((a) => a.iso === day).length;
+
   return (
     <div>
-      {/* Barra de la agenda */}
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      {/* Barra de la agenda (celular) */}
+      <div className="mb-4 lg:hidden">
+        <div className="flex min-h-[48px] items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210]">
+              {view === "semana" ? shortWeek(start) : view === "lista" ? "Citas" : day === today ? "Hoy" : cap(fmtDate(day))}
+            </h1>
+            {view === "dia" && <p className="truncate text-[14px] text-[#6b645b]">{day === today ? `${cap(fmtDate(day))} ` : dayLabel(day, today) !== cap(fmtDate(day)) ? `${dayLabel(day, today)} ` : ""}{day === today || dayLabel(day, today) !== cap(fmtDate(day)) ? countLabel(dayCount) : cap(countLabel(dayCount).slice(2))}</p>}
+          </div>
+          {view !== "lista" && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {(view === "dia" ? day !== today : weekStart(today) !== start) && <Btn v="soft" className="!h-10 !px-3.5" onClick={() => setDay(today)}>Hoy</Btn>}
+              <Btn v="white" s="icon" onClick={() => setDay(addDays(day, -7))} aria-label="Semana anterior"><Icon name="left" size={19} /></Btn>
+              <Btn v="white" s="icon" onClick={() => setDay(addDays(day, 7))} aria-label="Semana siguiente"><Icon name="right" size={19} /></Btn>
+              <DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} />
+            </div>
+          )}
+        </div>
+        <Segmented className="mt-3 flex w-full [&>button]:flex-1" value={view} onChange={setView} options={[["dia", "Día"], ["semana", "Semana"], ["lista", "Lista"]]} />
+        {view === "dia" && <DayStrip day={day} setDay={setDay} today={today} cfg={cfg} counts={counts} />}
+      </div>
+
+      {/* Barra de la agenda (computador) */}
+      <div className="mb-5 hidden flex-wrap items-center gap-3 lg:flex">
         <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
           <h1 className="font-heading text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210] sm:text-[34px]">{title}</h1>
           {view === "dia" && <p className="text-[14px] text-[#6b645b]">{day === today ? cap(longDate(day)) : dayLabel(day, today) !== cap(fmtDate(day)) ? dayLabel(day, today) : ""}{" "}{countLabel(active.filter((a) => a.iso === day).length)}</p>}
@@ -43,6 +67,31 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
   );
 }
 
+const shortWeek = (start) => {
+  const [, d1, m1] = fmtDate(start).split(" "), [, d2, m2] = fmtDate(addDays(start, 6)).split(" ");
+  return m1 === m2 ? `${d1} al ${d2} ${m2}` : `${d1} ${m1} al ${d2} ${m2}`;
+};
+
+// Los siete días de la semana, para saltar de uno a otro con el pulgar
+function DayStrip({ day, setDay, today, cfg, counts }) {
+  const start = weekStart(day);
+  return (
+    <div className="mt-3 grid grid-cols-7 gap-1">
+      {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => {
+        const d = addDays(start, i), on = d === day, closed = closedReason(cfg, d), n = counts[d] || 0;
+        return (
+          <button key={d} onClick={() => setDay(d)} aria-pressed={on} aria-label={`${longDate(d)}${n ? `, ${n} ${n === 1 ? "cita" : "citas"}` : ""}${closed ? `, ${closed}` : ""}`}
+            className={`flex h-[62px] flex-col items-center justify-center rounded-2xl transition active:scale-[0.96] ${on ? "bg-[#141210] text-white" : d === today ? "bg-[#D4A017]/15 text-[#141210]" : closed ? "text-[#a39b90]" : "text-[#141210]"}`}>
+            <span className={`text-[12px] font-medium ${on ? "text-white/75" : closed ? "" : "text-[#756d63]"}`}>{l}</span>
+            <span className="font-heading text-[18px] font-extrabold leading-tight tabular-nums">{Number(d.slice(8))}</span>
+            <span className="mt-0.5 flex h-[5px] gap-[3px]">{Array.from({ length: Math.min(3, n) }, (_, k) => <span key={k} className={`h-[5px] w-[5px] rounded-full ${on ? "bg-[#F1CF6A]" : "bg-[#D4A017]"}`} />)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const countLabel = (n) => (n ? `· ${n} ${n === 1 ? "cita" : "citas"}` : "· sin citas");
 
 // ─── Día ────────────────────────────────────────────────────────────────────
@@ -61,7 +110,7 @@ function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
       {stillIn.length > 0 && (
         <section>
           <h2 className="mb-2 text-[13px] font-semibold text-[#6b645b]">Siguen en el taller · {stillIn.length}</h2>
-          <div className="grid gap-2 md:grid-cols-2">{stillIn.map((a) => <CitaRow key={a.id} a={a} today={today} onOpen={onOpen} onAdvance={onAdvance} showDay />)}</div>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{stillIn.map((a) => <CitaRow key={a.id} a={a} today={today} onOpen={onOpen} onAdvance={onAdvance} showDay />)}</div>
         </section>
       )}
 
@@ -70,7 +119,7 @@ function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
       ) : (
         <>
           {/* Celular: lista por hora */}
-          <div className="space-y-2 lg:hidden">
+          <div className="space-y-2.5 lg:hidden">
             {list.length ? list.map((a) => <CitaRow key={a.id} a={a} today={today} onOpen={onOpen} onAdvance={onAdvance} />)
               : <Empty icon="calendar" title="Sin citas este día" text="Las reservas de la página aparecen aquí solas." action={<Btn v="dark" onClick={() => onNew({ date: day, hour: open?.[0] ?? 9 })}><Icon name="plus" size={17} />Agendar cita</Btn>} />}
           </div>
@@ -169,30 +218,28 @@ export function CitaRow({ a, today, onOpen, onAdvance, showDay }) {
   const st = STAGE[stage];
   const next = NEXT_STAGE[stage];
   const pay = a.channel === "web" ? PAY[a.payment_status] : null;
+  const meta = [a.placa, isPickup(a) && "Recogida", a._carried && `Viene del ${fmtDate(a.iso)}`, a._continues && "Sigue el próximo día hábil"].filter(Boolean).join(" · ");
   return (
-    <Card className="flex items-center gap-3 p-3 transition hover:ring-[#141210]/20">
-      <button onClick={() => onOpen(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-        <span className="w-[54px] shrink-0 text-center">
-          <span className="block whitespace-nowrap font-heading text-[15px] font-extrabold leading-none text-[#141210]">{hourLabel(a._carried ? a._from : a.hour ?? 8)}</span>
-          {showDay && <span className="mt-1 block text-[11px] text-[#8a8278]">{fmtDate(a.iso).split(" ").slice(1).join(" ")}</span>}
+    <Card className="p-3.5 transition hover:ring-[#141210]/20">
+      <button onClick={() => onOpen(a)} className="flex w-full items-start gap-3 text-left">
+        <span className="w-[62px] shrink-0 pt-0.5">
+          <span className="block whitespace-nowrap font-heading text-[16px] font-extrabold leading-tight tabular-nums text-[#141210]">{hourLabel(a._carried ? a._from : a.hour ?? 8)}</span>
+          {showDay && <span className="mt-0.5 block text-[12px] text-[#756d63]">{fmtDate(a.iso).split(" ").slice(1).join(" ")}</span>}
         </span>
-        <span className="h-10 w-[3px] shrink-0 rounded-full" style={{ background: st.dot }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-[#141210]">{a.client_name || "Cliente"}</span>
-          <span className="block truncate text-[13px] text-[#6b645b]">{a.service}</span>
-          <span className="mt-1 flex flex-wrap gap-1">
-            <Chip className={st.chip}>{st.short}</Chip>
-            {a._carried && <Chip className="bg-[#D4A017]/15 text-[#8a650a]">Viene del {fmtDate(a.iso)}</Chip>}
-            {a._continues && <Chip className="bg-[#D4A017]/15 text-[#8a650a]">Sigue mañana</Chip>}
-            {a.placa && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">{a.placa}</Chip>}
-            {pay && <Chip className={pay.chip}>{pay.label}</Chip>}
-            {isPickup(a) && <Chip className="bg-[#141210]/[0.05] text-[#4a443d]">Recogida</Chip>}
-          </span>
+          <span className="block truncate text-[16px] font-semibold leading-snug text-[#141210]">{a.client_name || "Cliente"}</span>
+          <span className="line-clamp-2 text-[14px] leading-snug text-[#6b645b]">{a.service}</span>
+          {meta && <span className="mt-0.5 block text-[13px] text-[#756d63]">{meta}</span>}
         </span>
+        <Icon name="right" size={18} className="mt-0.5 text-[#b3aca2]" />
       </button>
-      {next && onAdvance && (
-        <Btn v={next === "entregado" ? "gold" : "dark"} s="sm" onClick={() => onAdvance(a)}>{NEXT_LABEL[stage]}</Btn>
-      )}
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#141210]/[0.06] pt-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <Chip className={st.chip}>{st.short}</Chip>
+          {pay && <Chip className={pay.chip}>{pay.label}</Chip>}
+        </span>
+        {next && onAdvance && <Btn v={next === "entregado" ? "gold" : "dark"} className="!h-10 shrink-0" onClick={() => onAdvance(a)}>{NEXT_LABEL[stage]}</Btn>}
+      </div>
     </Card>
   );
 }
@@ -201,7 +248,7 @@ export function CitaRow({ a, today, onOpen, onAdvance, showDay }) {
 function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   return (
-    <div className="grid gap-2 md:grid-cols-7">
+    <div className="grid grid-cols-1 gap-2 lg:grid-cols-7">
       {days.map((d) => {
         const list = appts.filter((a) => a.iso === d).sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0));
         const closed = closedReason(cfg, d);
@@ -252,17 +299,17 @@ function ListView({ appts, today, onOpen }) {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <Icon name="search" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8a8278]" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, placa, celular o código"
-            className="h-11 w-full rounded-full border border-[#141210]/10 bg-white pl-10 pr-4 text-[15px] outline-none focus:border-[#D4A017] focus:ring-4 focus:ring-[#D4A017]/15" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, placa o celular" aria-label="Buscar por nombre, placa, celular o código"
+            className="h-11 w-full rounded-full border border-[#141210]/10 bg-white pl-10 pr-4 text-[16px] outline-none lg:text-[15px] focus:border-[#D4A017] focus:ring-4 focus:ring-[#D4A017]/15" />
         </label>
-        <Segmented value={f} onChange={setF} options={[["proximas", "Próximas"], ["pasadas", "Pasadas"], ["canceladas", "Canceladas"]]} />
+        <Segmented className="flex [&>button]:flex-1 sm:inline-flex" value={f} onChange={setF} options={[["proximas", "Próximas"], ["pasadas", "Pasadas"], ["canceladas", "Canceladas"]]} />
       </div>
       {groups.length ? (
         <div className="space-y-5">
           {groups.map((g) => (
             <section key={g.iso}>
               <h3 className="mb-2 text-[13px] font-semibold text-[#6b645b]">{dayLabel(g.iso, today)}{g.iso !== today ? "" : ` · ${cap(longDate(g.iso))}`}</h3>
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {g.items.map((a) => (
                   <Card key={a.id} className="p-0">
                     <button onClick={() => onOpen(a)} className="flex w-full items-center gap-3 p-3 text-left">

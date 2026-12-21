@@ -89,6 +89,9 @@ export async function api(path, opts = {}) {
   return j;
 }
 
+/** Lo último que cargó cada sección, para que al volver a ella aparezca al instante. Se borra al salir del panel. */
+export const memo = {};
+
 // ─── Cupos: el mismo cálculo que usa la página de reservas (src/lib/agenda.js) ───
 const forEngine = (a) => ({ ...a, date: a.iso || a.date, time: a.hour != null ? `${a.hour}:00` : a.time });
 const live = (appts, excludeId) => appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado" && a.id !== excludeId).map(forEngine);

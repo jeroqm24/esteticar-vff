@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { parseAgenda, fmtHour } from "../../lib/agenda";
-import { api, money, restOf, firstName, isPickup, stageOf, NEXT_STAGE, STAGE, ADDRESS, openWA, norm, last10, prettyPhone, dayLabel } from "./lib";
-import { Btn, Icon, Avatar, Skeleton, UIProvider, useUI, inputCls } from "./ui";
+import { api, money, restOf, firstName, isPickup, stageOf, NEXT_STAGE, STAGE, ADDRESS, openWA, norm, last10, prettyPhone, dayLabel, memo } from "./lib";
+import { Btn, Icon, Avatar, Sheet, Skeleton, UIProvider, useUI, inputCls } from "./ui";
 import Agenda from "./Agenda";
 import Pagos from "./Pagos";
 import Clientes from "./Clientes";
@@ -22,6 +22,11 @@ const NAV = [
   ["ventas", "Ventas", "chart"],
   ["ajustes", "Ajustes", "gear"],
 ];
+
+// Celular: cuatro secciones a la mano y el resto en "Más"
+const MOBILE_MAIN = NAV.slice(0, 4);
+const MOBILE_MORE = NAV.slice(4);
+const MORE_TEXT = { ventas: "Ingresos, visitas y de dónde llegan", ajustes: "Horario, cuentas, equipo y mensajes" };
 
 const Page = ({ children }) => <div className="min-h-[100dvh] bg-[#F7F5F0] font-body text-[#2b2723] antialiased">{children}</div>;
 
@@ -98,6 +103,8 @@ function Shell({ email }) {
   const [editing, setEditing] = useState(null);
   const [hidden, setHidden] = useState(() => new Set());
   const [search, setSearch] = useState(false);
+  const [more, setMore] = useState(false);
+  const closeMore = useCallback(() => setMore(false), []);
 
   const load = useCallback(() => api("/api/appointments?action=panel")
     .then((j) => { setData(j); setErr(""); setUpdated(new Date()); })
@@ -110,7 +117,8 @@ function Shell({ email }) {
     api("/api/appointments?action=wa-setup", { method: "POST" }).catch(() => {});
   }, []);
   useEffect(() => { localStorage.setItem("panel-view", view); }, [view]);
-  const setTab = (t) => { setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0 }); };
+  useEffect(() => () => { for (const k of Object.keys(memo)) delete memo[k]; }, []);
+  const setTab = (t) => { setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0, behavior: "instant" }); };
 
   // Atajos: Ctrl+K buscar · N nueva cita
   useEffect(() => {
@@ -197,20 +205,27 @@ function Shell({ email }) {
       </aside>
 
       {/* Barra superior (celular) */}
-      <header className="sticky top-0 z-30 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/90 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
         <div className="flex h-14 items-center gap-2 px-4">
           <img src="/logo.png" alt="Esteticar" className="h-7" />
-          <div className="ml-auto flex gap-1.5">
-            <Btn v="white" s="iconSm" onClick={() => setSearch(true)} aria-label="Buscar"><Icon name="search" size={18} /></Btn>
-            <Btn v="dark" s="sm" onClick={() => newAppt()}><Icon name="plus" size={16} />Cita</Btn>
+          <div className="ml-auto flex gap-2">
+            <Btn v="white" s="icon" onClick={() => setSearch(true)} aria-label="Buscar"><Icon name="search" size={19} /></Btn>
+            <Btn v="dark" className="!h-10" onClick={() => newAppt()}><Icon name="plus" size={17} />Cita</Btn>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1200px] px-4 pb-28 pt-5 sm:px-6 lg:ml-[240px] lg:px-10 lg:pb-14 lg:pt-8">
+      <main className="mx-auto max-w-[1200px] px-4 pb-28 pt-4 sm:px-6 lg:ml-[240px] lg:px-10 lg:pb-14 lg:pt-8">
         {err && <p className="mb-4 flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-[14px] text-amber-800"><Icon name="alert" size={16} />Sin conexión. Mostrando lo último que cargó.</p>}
+        {pending > 0 && tab === "agenda" && (
+          <button onClick={() => setTab("pagos")} className="mb-4 flex h-12 w-full items-center gap-3 rounded-2xl bg-[#FBF3DC] pl-2.5 pr-3 text-left ring-1 ring-inset ring-[#D4A017]/40 active:scale-[0.99] lg:hidden">
+            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-[#D4A017] px-1.5 text-[14px] font-bold tabular-nums text-[#141210]">{pending}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#141210]">{pending === 1 ? "Comprobante por revisar" : "Comprobantes por revisar"}</span>
+            <span className="flex shrink-0 items-center gap-0.5 text-[14px] font-semibold text-[#7a5800]">Revisar<Icon name="right" size={16} /></span>
+          </button>
+        )}
         {pending > 0 && tab !== "pagos" && (
-          <button onClick={() => setTab("pagos")} className="mb-5 flex w-full items-center gap-3 rounded-[20px] bg-[#141210] p-3.5 pl-4 text-left text-white shadow-[0_14px_30px_-16px_rgba(20,18,16,0.6)]">
+          <button onClick={() => setTab("pagos")} className="mb-5 hidden w-full items-center gap-3 rounded-[20px] bg-[#141210] p-3.5 pl-4 text-left lg:flex text-white shadow-[0_14px_30px_-16px_rgba(20,18,16,0.6)]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D4A017] font-heading text-[18px] font-extrabold text-[#141210]">{pending}</span>
             <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{pending === 1 ? "Un comprobante necesita tu revisión" : `${pending} comprobantes necesitan tu revisión`}</span><span className="block text-[13px] text-white/80">La app no pudo verificarlos sola</span></span>
             <Icon name="right" size={20} className="text-[#D4A017]" />
@@ -228,16 +243,40 @@ function Shell({ email }) {
       {/* Barra inferior (celular) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 pb-[max(6px,env(safe-area-inset-bottom))] pt-1 backdrop-blur-xl lg:hidden" aria-label="Secciones">
         <div className="grid grid-cols-5">
-          {NAV.map(([k, label, icon]) => (
+          {MOBILE_MAIN.map(([k, label, icon]) => (
             <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
-              className={`relative flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${tab === k ? "text-[#141210]" : "text-[#8a8278]"}`}>
+              className={`relative flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${tab === k ? "text-[#141210]" : "text-[#756d63]"}`}>
               <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${tab === k ? "bg-[#D4A017]/20" : ""}`}><Icon name={icon} size={21} /></span>
               {label}
-              {badge[k] > 0 && <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A017] px-1 text-[10px] font-bold text-[#141210]">{badge[k]}</span>}
+              {badge[k] > 0 && <span className="absolute left-[calc(50%+6px)] top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#D4A017] px-1 text-[11px] font-bold text-[#141210] ring-2 ring-[#F7F5F0]">{badge[k]}</span>}
             </button>
           ))}
+          {(() => {
+            const on = MOBILE_MORE.some(([k]) => k === tab);
+            return (
+              <button onClick={() => setMore(true)} aria-haspopup="dialog" aria-current={on ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${on ? "text-[#141210]" : "text-[#756d63]"}`}>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? "bg-[#D4A017]/20" : ""}`}><Icon name="more" size={21} strokeWidth={2.4} /></span>
+                Más
+              </button>
+            );
+          })()}
         </div>
       </nav>
+      <Sheet open={more} onClose={closeMore} title="Más">
+        <ul className="divide-y divide-[#141210]/[0.06] overflow-hidden rounded-[20px] bg-white ring-1 ring-[#141210]/[0.07]">
+          {MOBILE_MORE.map(([k, label, icon]) => (
+            <li key={k}>
+              <button onClick={() => { setMore(false); setTab(k); }} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-[#F7F5F0]">
+                <Icon name={icon} size={22} className="text-[#141210]" />
+                <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-[#141210]">{label}</span><span className="block text-[13px] text-[#6b645b]">{MORE_TEXT[k]}</span></span>
+                <Icon name="right" size={18} className="text-[#b3aca2]" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 truncate text-center text-[13px] text-[#8a8278]">{email}</p>
+      </Sheet>
 
       {openAppt && !editing && (
         <CitaSheet key={openAppt.id} appt={openAppt} data={view$} today={today} hide={hide}
@@ -274,7 +313,7 @@ function Search({ data, today, onClose, onOpen, onNew }) {
     else if (e.key === "Enter" && res[i]) onOpen(res[i]);
   };
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/45 px-3 pt-[9vh] backdrop-blur-[3px]" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/45 px-3 pt-3 backdrop-blur-[3px] sm:pt-[9vh]" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-[26px] bg-white shadow-[0_40px_90px_-30px_rgba(20,14,6,0.6),0_0_0_1px_rgba(20,18,16,0.06)] animate-[sheetUp_.18s_ease-out]" role="dialog" aria-label="Buscar">
         <div className="p-2.5 pb-0">
           <label className="flex h-14 items-center gap-3 rounded-[18px] bg-[#F7F5F0] pl-4 pr-2 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-[#D4A017]/50">
