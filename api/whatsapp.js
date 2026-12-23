@@ -6,7 +6,7 @@ import OpenAI, { toFile } from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
-import { toISODate, hourOf, fmtHour } from '../src/lib/agenda.js';
+import { toISODate, hourOf, fmtHour, nowBogota, blockEnd, blockWhen, blockHoursText } from '../src/lib/agenda.js';
 import { availabilityText, freeAt as freeAtShared, hoursOf } from './_lib/cupos.js';
 import { getPickupTeam, pickupNote } from './_lib/equipo.js';
 import { sendWhatsAppEvent } from './_lib/meta.js';
@@ -297,17 +297,13 @@ const getAdminExamples = async () => {
 // Consulta los bloqueos de agenda activos (guardados en bot_config) para inyectarlos en el prompt
 const getBlockedSlotsNote = async () => {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = nowBogota().date;
     const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', 'blocked_slots').single();
     const all = Array.isArray(data?.value) ? data.value : [];
-    const active = all.filter(b => b.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 30);
+    const active = all.filter(b => !(Number(b.bays) > 0) && (!blockEnd(b) || blockEnd(b) >= today)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 30);
     if (active.length === 0) return '';
-    const PERIOD_ES = { morning: 'mañana (8:00-12:00)', afternoon: 'tarde (12:00-cierre)', full: 'todo el día' };
-    const lines = active.map(b => {
-      const d = new Date(b.date + 'T12:00:00');
-      const label = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
-      return `• ${label}: ${PERIOD_ES[b.period] || b.period}${b.reason ? ` (${b.reason})` : ''}`;
-    }).join('\n');
+    // El motivo es solo para el equipo: no se le pasa al bot
+    const lines = active.map(b => `• ${blockWhen(b)}: ${blockHoursText(b)}`).join('\n');
     return `\nAGENDA BLOQUEADA — NO OFRECER CITAS EN ESTOS MOMENTOS (son horas no disponibles, excúsate con naturalidad y ofrece otro horario libre):\n${lines}`;
   } catch { return ''; }
 };

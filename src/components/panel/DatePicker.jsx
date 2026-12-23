@@ -1,19 +1,21 @@
 // Calendario del panel: mes en español, lunes primero, festivos de Colombia, domingos cerrados y puntos con las citas.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, weekday, holidaysCO } from "../../lib/agenda";
-import { closedReason } from "./lib";
+import { closedReason, blockLevel } from "./lib";
 import { Icon } from "./ui";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const WEEK = ["L", "M", "M", "J", "V", "S", "D"];
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const pad = (n) => String(n).padStart(2, "0");
+/** Rayado que marca lo bloqueado en todo el panel */
+export const HATCH = "bg-[repeating-linear-gradient(135deg,rgba(20,18,16,.16)_0_1.5px,transparent_1.5px_6px)]";
 const monthOf = (iso) => iso.slice(0, 7);
 const shiftMonth = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`; };
 export const prettyDate = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${DIAS[weekday(iso)]} ${d} de ${MONTHS[m - 1].toLowerCase()}`; };
 
 /** Mes completo. counts: { 'YYYY-MM-DD': número de citas } */
-export function MonthCalendar({ value, onChange, today, cfg, counts = {}, size = "md" }) {
+export function MonthCalendar({ value, onChange, today, cfg, counts = {}, blocks, size = "md" }) {
   const [ym, setYm] = useState(monthOf(value || today));
   useEffect(() => { if (value) setYm(monthOf(value)); }, [value]);
   const [y, m] = ym.split("-").map(Number);
@@ -58,15 +60,17 @@ export function MonthCalendar({ value, onChange, today, cfg, counts = {}, size =
           const isToday = d === today;
           const n = counts[d] || 0;
           const holiday = closed?.startsWith("Festivo");
+          const level = cfg ? blockLevel(cfg, blocks, d) : null;
           return (
             <div key={d} className="flex justify-center">
               <button type="button" data-d={d} onClick={() => onChange(d)} tabIndex={sel || (!value && isToday) ? 0 : -1}
-                aria-pressed={sel} aria-label={`${prettyDate(d)}${closed ? `, ${closed.toLowerCase()}` : ""}${n ? `, ${n} cita${n === 1 ? "" : "s"}` : ""}`}
-                title={closed || undefined}
+                aria-pressed={sel} aria-label={`${prettyDate(d)}${closed ? `, ${closed.toLowerCase()}` : ""}${level ? `, ${level === "full" ? "bloqueado" : "con horas bloqueadas"}` : ""}${n ? `, ${n} cita${n === 1 ? "" : "s"}` : ""}`}
+                title={closed || (level === "full" ? "Bloqueado" : level ? "Con horas bloqueadas" : undefined)}
                 className={`relative flex flex-col items-center justify-center rounded-full font-semibold tabular-nums outline-none transition active:scale-95 focus-visible:ring-2 focus-visible:ring-[#D4A017] ${big ? "aspect-square w-full max-w-[48px] text-[17px]" : "h-10 w-10 text-[15px]"} ${
                   sel ? "bg-[#141210] text-white shadow-[0_6px_16px_-6px_rgba(20,18,16,.6)]"
                   : isToday ? "text-[#8a650a] ring-2 ring-inset ring-[#D4A017] hover:bg-[#D4A017]/10"
                   : closed ? "text-[#c9c1b6] hover:bg-[#141210]/[0.04]"
+                  : level === "full" ? `text-[#756d63] ${HATCH}`
                   : "text-[#141210] hover:bg-[#141210]/[0.06]"}`}>
                 <span className={holiday && !sel ? "text-[#c0503a]/70" : ""}>{Number(d.slice(8))}</span>
                 {n > 0 && (
@@ -96,6 +100,7 @@ export function MonthCalendar({ value, onChange, today, cfg, counts = {}, size =
           <span className="inline-flex items-center gap-1.5"><span className="h-[5px] w-[5px] rounded-full bg-[#D4A017]" />Con citas</span>
           <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-[#c9c1b6]">12</span>No se trabaja</span>
           <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-[#c0503a]/70">12</span>Festivo</span>
+          {blocks?.length > 0 && <span className="inline-flex items-center gap-1.5"><span className={`h-3.5 w-3.5 rounded-full ring-1 ring-[#141210]/10 ${HATCH}`} />Bloqueado</span>}
         </p>
       </div>
     </div>
@@ -103,7 +108,7 @@ export function MonthCalendar({ value, onChange, today, cfg, counts = {}, size =
 }
 
 /** Botón con ícono que abre el calendario: en el celular sube desde abajo, en computador cae debajo del botón. */
-export function DatePopover({ value, onChange, today, cfg, counts, label = "Elegir fecha" }) {
+export function DatePopover({ value, onChange, today, cfg, counts, blocks, label = "Elegir fecha" }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -128,8 +133,8 @@ export function DatePopover({ value, onChange, today, cfg, counts, label = "Eleg
             className="fixed inset-x-0 bottom-0 z-[61] rounded-t-[26px] bg-[#FDFCF9] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl animate-[sheetUp_.22s_cubic-bezier(.2,.8,.2,1)] md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:w-[340px] md:rounded-[22px] md:p-4 md:shadow-[0_24px_60px_-20px_rgba(20,18,16,.35)] md:ring-1 md:ring-[#141210]/[0.08] md:animate-[fadeIn_.12s_ease-out]">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#141210]/15 md:hidden" />
             <div className="mx-auto max-w-[380px]">
-              <div className="md:hidden"><MonthCalendar value={value} onChange={pick} today={today} cfg={cfg} counts={counts} size="lg" /></div>
-              <div className="hidden md:block"><MonthCalendar value={value} onChange={pick} today={today} cfg={cfg} counts={counts} /></div>
+              <div className="md:hidden"><MonthCalendar value={value} onChange={pick} today={today} cfg={cfg} counts={counts} blocks={blocks} size="lg" /></div>
+              <div className="hidden md:block"><MonthCalendar value={value} onChange={pick} today={today} cfg={cfg} counts={counts} blocks={blocks} /></div>
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => pick(today)} className="h-11 flex-1 rounded-full bg-[#141210] text-[15px] font-semibold text-white transition hover:bg-black active:scale-[.98] md:h-10 md:text-[14px]">Ir a hoy</button>
                 <button type="button" onClick={() => setOpen(false)} className="h-11 flex-1 rounded-full bg-[#141210]/[0.06] text-[15px] font-semibold text-[#141210] transition hover:bg-[#141210]/[0.1] active:scale-[.98] md:hidden">Cerrar</button>
@@ -143,7 +148,7 @@ export function DatePopover({ value, onChange, today, cfg, counts, label = "Eleg
 }
 
 /** Campo de fecha para formularios: muestra la fecha bonita y despliega el mes ahí mismo. */
-export function DateField({ value, onChange, today, cfg, counts, placeholder = "Elegir día", invalid }) {
+export function DateField({ value, onChange, today, cfg, counts, blocks, placeholder = "Elegir día", invalid }) {
   const [open, setOpen] = useState(false);
   const closed = value && cfg ? closedReason(cfg, value) : null;
   return (
@@ -160,7 +165,7 @@ export function DateField({ value, onChange, today, cfg, counts, placeholder = "
       {open && (
         <div className="mt-2 rounded-[20px] bg-[#FDFCF9] p-4 ring-1 ring-[#141210]/[0.08] animate-[fadeIn_.15s_ease-out]">
           <div className="mx-auto max-w-[380px]">
-            <MonthCalendar value={value} onChange={(d) => { onChange(d); setOpen(false); }} today={today} cfg={cfg} counts={counts} />
+            <MonthCalendar value={value} onChange={(d) => { onChange(d); setOpen(false); }} today={today} cfg={cfg} counts={counts} blocks={blocks} />
           </div>
         </div>
       )}

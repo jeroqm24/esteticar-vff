@@ -6,7 +6,7 @@ import { requireAdmin, getConfigAdmins, ADMINS_KEY } from './_lib/adminAuth.js';
 import { sendReservaMsg, ensureTemplates, templateStatus, checkWaba } from './_lib/wa.js';
 import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
-import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf } from '../src/lib/agenda.js';
+import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf, cleanBlock, blockEnd, blockHours } from '../src/lib/agenda.js';
 import { SERVICES } from '../src/lib/constants.js';
 import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf } from './_lib/cupos.js';
 import { getPickupTeam, savePickupTeam, activeDrivers, pickupNote } from './_lib/equipo.js';
@@ -72,12 +72,14 @@ const notifyManualBooking = async (row, drivers) => {
 // Bloqueos de agenda — guardados en bot_config key='blocked_slots' como array JSON
 const BLOCKS_KEY = 'blocked_slots';
 
-const getBlocks = async () => {
-  const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', BLOCKS_KEY).single();
+const readBlocks = async () => {
+  const { data, error } = await supabaseAdmin.from('bot_config').select('value').eq('key', BLOCKS_KEY).maybeSingle();
+  if (error) throw error;
   let v = data?.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = []; } }
   return Array.isArray(v) ? v : [];
 };
+const getBlocks = () => readBlocks().catch(() => []);
 
 const saveBlocks = async (blocks) => {
   const { error } = await supabaseAdmin.from('bot_config')
@@ -85,31 +87,31 @@ const saveBlocks = async (blocks) => {
   return error;
 };
 
+// Bloqueos del panel: un día, un rango, unas horas, cada semana, o solo algunos puestos.
 const handleBlocks = async (req, res) => {
+  const body = req.body || {};
+  let all;
+  // Si no se pudo leer la lista, no se guarda nada: guardar encima borraría los demás bloqueos.
+  try { all = await readBlocks(); } catch { return res.status(503).json({ error: 'No pudimos leer los bloqueos. Intenta de nuevo.' }); }
   if (req.method === 'GET') {
-    const today = new Date().toISOString().slice(0, 10);
-    const all = await getBlocks();
-    const active = all.filter(b => b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-    return res.status(200).json(active);
+    const today = nowBogota().date;
+    return res.status(200).json(all.filter((b) => !blockEnd(b) || blockEnd(b) >= today).sort((a, b) => a.date.localeCompare(b.date)));
   }
-  if (req.method === 'POST') {
-    const { date, period, reason } = req.body || {};
-    if (!date || !period) return res.status(400).json({ error: 'date y period son requeridos' });
-    if (!['morning', 'afternoon', 'full'].includes(period))
-      return res.status(400).json({ error: 'period debe ser morning, afternoon o full' });
-    const all = await getBlocks();
-    if (all.some(b => b.date === date && b.period === period))
-      return res.status(409).json({ error: 'Ya existe un bloqueo para esa fecha y franja' });
-    const newBlock = { id: crypto.randomUUID(), date, period, reason: reason || null, created_at: new Date().toISOString() };
-    const err = await saveBlocks([...all, newBlock]);
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const { block, error } = cleanBlock(body, await getAgenda());
+    if (error) return res.status(400).json({ error });
+    const old = req.method === 'PUT' ? all.find((b) => b.id === body.id) : null;
+    if (req.method === 'PUT' && !old) return res.status(404).json({ error: 'Ese bloqueo ya no existe.' });
+    const key = (b) => JSON.stringify([b.date, blockEnd(b), blockHours(b), b.weekdays || [], b.bays || 0]);
+    if (all.some((b) => b.id !== old?.id && key(b) === key(block))) return res.status(409).json({ error: 'Ese horario ya está bloqueado.' });
+    const saved = { id: old?.id || crypto.randomUUID(), ...block, created_at: old?.created_at || new Date().toISOString() };
+    const err = await saveBlocks(old ? all.map((b) => (b.id === old.id ? saved : b)) : [...all, saved]);
     if (err) return res.status(500).json({ error: err.message });
-    return res.status(201).json(newBlock);
+    return res.status(old ? 200 : 201).json(saved);
   }
   if (req.method === 'DELETE') {
-    const { id } = req.body || {};
-    if (!id) return res.status(400).json({ error: 'id es requerido' });
-    const all = await getBlocks();
-    const err = await saveBlocks(all.filter(b => b.id !== id));
+    if (!body.id) return res.status(400).json({ error: 'id es requerido' });
+    const err = await saveBlocks(all.filter((b) => b.id !== body.id));
     if (err) return res.status(500).json({ error: err.message });
     return res.status(200).json({ ok: true });
   }
@@ -161,7 +163,10 @@ const handleAvailability = async (req, res) => {
   const cfg = await getAgenda();
   const today = nowBogota().date;
   const [appts, blocks] = await Promise.all([loadAgendaAppts(), getBlocks()]);
-  const out = availability(cfg, { appts, blocks, services: SERVICES, fromDate: today, days, needHours: hours });
+  const find = (n) => availability(cfg, { appts, blocks, services: SERVICES, fromDate: today, days: n, needHours: hours });
+  let out = find(days);
+  // Vacaciones largas: si no queda nada en estos días, se buscan las primeras fechas libres más adelante
+  if (!out.some((d) => d.slots.some((x) => x.free > 0))) out = find(75).filter((d) => d.slots.some((x) => x.free > 0)).slice(0, 14);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ bays: cfg.bays, open: cfg.open, days: out });
 };

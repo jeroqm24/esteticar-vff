@@ -10,6 +10,7 @@ import Chats from "./Chats";
 import Ventas from "./Ventas";
 import Ajustes from "./Ajustes";
 import { CitaSheet, CitaEditor } from "./CitaSheet";
+import { BlockSheet } from "./Bloqueos";
 
 // Panel de Esteticar. Agenda (día por puestos, semana, lista), Pagos (comprobantes),
 // Clientes, Ventas y Ajustes. Celular: barra inferior. Computador: menú lateral.
@@ -105,6 +106,8 @@ function Shell({ email }) {
   const [search, setSearch] = useState(false);
   const [more, setMore] = useState(false);
   const closeMore = useCallback(() => setMore(false), []);
+  const [blocking, setBlocking] = useState(null); // { date } | { edit } | { view: "lista" }
+  const closeBlock = useCallback(() => setBlocking(null), []);
 
   const load = useCallback(() => api("/api/appointments?action=panel")
     .then((j) => { setData(j); setErr(""); setUpdated(new Date()); })
@@ -120,16 +123,17 @@ function Shell({ email }) {
   useEffect(() => () => { for (const k of Object.keys(memo)) delete memo[k]; }, []);
   const setTab = (t) => { setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0, behavior: "instant" }); };
 
-  // Atajos: Ctrl+K buscar · N nueva cita
+  // Atajos: Ctrl+K buscar · N nueva cita · B bloquear
   useEffect(() => {
     const k = (e) => {
       const typing = /input|textarea|select/i.test(document.activeElement?.tagName || "");
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); }
-      else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "n" && !editing && !openId) { e.preventDefault(); setEditing({}); }
+      else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "n" && !editing && !openId && !blocking) { e.preventDefault(); setEditing({}); }
+      else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "b" && !editing && !openId && !blocking) { e.preventDefault(); setBlocking({ date: day }); }
     };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [editing, openId]);
+  }, [editing, openId, blocking, day]);
 
   const view$ = useMemo(() => data && { ...data, appts: data.appts.filter((a) => !hidden.has(a.id)) }, [data, hidden]);
   const hide = (id, on) => setHidden((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n; });
@@ -232,12 +236,12 @@ function Shell({ email }) {
           </button>
         )}
 
-        {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} />}
+        {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} onBlock={setBlocking} reload={load} />}
         {tab === "pagos" && <Pagos data={view$} today={today} onOpen={(a) => setOpenId(a.id)} reload={load} />}
         {tab === "chats" && <Chats data={view$} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "clientes" && <Clientes data={view$} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
         {tab === "ventas" && <Ventas data={view$} today={today} onOpen={(a) => setOpenId(a.id)} />}
-        {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} />}
+        {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} onBlock={setBlocking} />}
       </main>
 
       {/* Barra inferior (celular) */}
@@ -274,6 +278,13 @@ function Shell({ email }) {
               </button>
             </li>
           ))}
+          <li>
+            <button onClick={() => { setMore(false); setBlocking({ date: today }); }} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-[#F7F5F0]">
+              <Icon name="lock" size={22} className="text-[#141210]" />
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-[#141210]">Bloquear agenda</span><span className="block text-[13px] text-[#6b645b]">Días, horas, vacaciones o cada semana</span></span>
+              <Icon name="right" size={18} className="text-[#b3aca2]" />
+            </button>
+          </li>
         </ul>
         <p className="mt-4 truncate text-center text-[13px] text-[#8a8278]">{email}</p>
       </Sheet>
@@ -287,6 +298,7 @@ function Shell({ email }) {
         <CitaEditor appt={editing.id ? editing : { ...editing, id: undefined }} data={view$} cfg={cfg} today={today}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
       )}
+      {blocking && <BlockSheet key={blocking.edit?.id || "nuevo"} pre={blocking} data={view$} cfg={cfg} today={today} onClose={closeBlock} reload={load} onOpen={(a) => setOpenId(a.id)} />}
       {search && <Search data={view$} today={today} onClose={() => setSearch(false)} onOpen={(a) => { setSearch(false); setOpenId(a.id); }} onNew={() => { setSearch(false); newAppt(); }} />}
     </Page>
   );

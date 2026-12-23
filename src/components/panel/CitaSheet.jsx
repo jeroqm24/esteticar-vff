@@ -500,7 +500,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Día" error={err.date}><DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today} cfg={cfg} counts={dayCounts} invalid={!!err.date} /></Field>
+          <Field label="Día" error={err.date}><DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today} cfg={cfg} counts={dayCounts} blocks={data.blocks} invalid={!!err.date} /></Field>
           <Field label="Puesto">
             <select className={inputCls} value={f.bay} onChange={set("bay")}>
               <option value="">Sin asignar</option>

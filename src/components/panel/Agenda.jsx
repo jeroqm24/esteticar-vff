@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { fmtDate, fmtHour, addDays, weekday } from "../../lib/agenda";
-import { cap, dayLabel, hourLabel, longDate, weekStart, stageOf, STAGE, NEXT_STAGE, NEXT_LABEL, PAY, isPickup, norm, last10, prettyPhone, money, priceOf, loadByHour, daySpans, closedReason, isBlocked } from "./lib";
+import { cap, dayLabel, hourLabel, longDate, weekStart, stageOf, STAGE, NEXT_STAGE, NEXT_LABEL, PAY, isPickup, norm, last10, prettyPhone, money, priceOf, loadByHour, daySpans, closedReason, blockedBays, blockLevel, blocksOf } from "./lib";
 import { Btn, Icon, Chip, Card, Segmented, Empty } from "./ui";
-import { DatePopover } from "./DatePicker";
+import { DatePopover, HATCH } from "./DatePicker";
+import { DayBlocks } from "./Bloqueos";
+import { blockHoursText } from "../../lib/agenda";
 
 const HOUR_PX = 64;
 
-export default function Agenda({ data, cfg, today, day, setDay, view, setView, onOpen, onNew, onAdvance }) {
+export default function Agenda({ data, cfg, today, day, setDay, view, setView, onOpen, onNew, onAdvance, onBlock, reload }) {
   const appts = data.appts;
+  const blocks = data.blocks || [];
   const active = useMemo(() => appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado"), [appts]);
   const counts = useMemo(() => { const c = {}; for (const a of active) if (a.iso) c[a.iso] = (c[a.iso] || 0) + 1; return c; }, [active]);
   const step = view === "semana" ? 7 : 1;
@@ -25,7 +28,7 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
       <div className="mb-4 lg:hidden">
         <div className="flex min-h-[48px] items-center gap-2">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-heading text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210]">
+            <h1 className="truncate font-heading text-[26px] max-[379px]:text-[20px] font-extrabold leading-tight tracking-[-0.03em] text-[#141210]">
               {view === "semana" ? shortWeek(start) : view === "lista" ? "Citas" : day === today ? "Hoy" : cap(fmtDate(day))}
             </h1>
             {view === "dia" && <p className="truncate text-[14px] text-[#6b645b]">{day === today ? `${cap(fmtDate(day))} ` : dayLabel(day, today) !== cap(fmtDate(day)) ? `${dayLabel(day, today)} ` : ""}{day === today || dayLabel(day, today) !== cap(fmtDate(day)) ? countLabel(dayCount) : cap(countLabel(dayCount).slice(2))}</p>}
@@ -35,12 +38,18 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
               {(view === "dia" ? day !== today : weekStart(today) !== start) && <Btn v="soft" className="!h-10 !px-3.5" onClick={() => setDay(today)}>Hoy</Btn>}
               <Btn v="white" s="icon" onClick={() => setDay(addDays(day, -7))} aria-label="Semana anterior"><Icon name="left" size={19} /></Btn>
               <Btn v="white" s="icon" onClick={() => setDay(addDays(day, 7))} aria-label="Semana siguiente"><Icon name="right" size={19} /></Btn>
-              <DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} />
+              <DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} blocks={blocks} />
             </div>
           )}
         </div>
         <Segmented className="mt-3 flex w-full [&>button]:flex-1" value={view} onChange={setView} options={[["dia", "Día"], ["semana", "Semana"], ["lista", "Lista"]]} />
-        {view === "dia" && <DayStrip day={day} setDay={setDay} today={today} cfg={cfg} counts={counts} />}
+        {view === "dia" && <DayStrip day={day} setDay={setDay} today={today} cfg={cfg} counts={counts} blocks={blocks} />}
+        {view !== "lista" && (
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-[14px] text-[#5a534b]">{view === "dia" ? hoursLine(cfg, blocks, day) : ""}</p>
+            <Btn v="white" className="!h-10 shrink-0 !px-3.5" onClick={() => onBlock({ date: view === "dia" ? day : today })}><Icon name="lock" size={16} />Bloquear</Btn>
+          </div>
+        )}
       </div>
 
       {/* Barra de la agenda (computador) */}
@@ -54,14 +63,15 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
             <Btn v="white" s="iconSm" onClick={() => setDay(addDays(day, -step))} aria-label="Anterior"><Icon name="left" size={18} /></Btn>
             <Btn v={day === today ? "dark" : "white"} s="sm" onClick={() => setDay(today)}>Hoy</Btn>
             <Btn v="white" s="iconSm" onClick={() => setDay(addDays(day, step))} aria-label="Siguiente"><Icon name="right" size={18} /></Btn>
-            <div className="ml-1"><DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} /></div>
+            <div className="ml-1"><DatePopover value={day} onChange={setDay} today={today} cfg={cfg} counts={counts} blocks={blocks} /></div>
           </div>
         )}
+        <Btn v="white" s="sm" onClick={() => onBlock({ date: day })} title="Bloquear horas o días (B)"><Icon name="lock" size={15} />Bloquear</Btn>
         <Segmented value={view} onChange={setView} options={[["dia", "Día", "rows"], ["semana", "Semana", "grid"], ["lista", "Lista", "list"]]} />
       </div>
 
-      {view === "dia" && <DayView appts={active} all={appts} blocks={data.blocks || []} cfg={cfg} day={day} today={today} onOpen={onOpen} onNew={onNew} onAdvance={onAdvance} />}
-      {view === "semana" && <WeekView appts={active} cfg={cfg} start={start} today={today} onOpen={onOpen} onPick={(d) => { setDay(d); setView("dia"); }} />}
+      {view === "dia" && <DayView appts={active} all={appts} blocks={blocks} cfg={cfg} day={day} today={today} onOpen={onOpen} onNew={onNew} onAdvance={onAdvance} onBlock={onBlock} reload={reload} />}
+      {view === "semana" && <WeekView appts={active} blocks={blocks} onBlock={onBlock} cfg={cfg} start={start} today={today} onOpen={onOpen} onPick={(d) => { setDay(d); setView("dia"); }} />}
       {view === "lista" && <ListView appts={appts} today={today} onOpen={onOpen} />}
     </div>
   );
@@ -72,16 +82,24 @@ const shortWeek = (start) => {
   return m1 === m2 ? `${d1} al ${d2} ${m2}` : `${d1} ${m1} al ${d2} ${m2}`;
 };
 
+// "Atiende de 8 a.m. a 5 p.m."
+const hoursLine = (cfg, blocks, day) => {
+  if (closedReason(cfg, day)) return "";
+  if (blockLevel(cfg, blocks, day) === "full") return "No recibe reservas";
+  const [o, c] = cfg.open[weekday(day)];
+  return `Atiende de ${hourLabel(o)} a ${hourLabel(c)}`;
+};
+
 // Los siete días de la semana, para saltar de uno a otro con el pulgar
-function DayStrip({ day, setDay, today, cfg, counts }) {
+function DayStrip({ day, setDay, today, cfg, counts, blocks }) {
   const start = weekStart(day);
   return (
     <div className="mt-3 grid grid-cols-7 gap-1">
       {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => {
-        const d = addDays(start, i), on = d === day, closed = closedReason(cfg, d), n = counts[d] || 0;
+        const d = addDays(start, i), on = d === day, closed = closedReason(cfg, d), n = counts[d] || 0, off = blockLevel(cfg, blocks, d) === "full";
         return (
-          <button key={d} onClick={() => setDay(d)} aria-pressed={on} aria-label={`${longDate(d)}${n ? `, ${n} ${n === 1 ? "cita" : "citas"}` : ""}${closed ? `, ${closed}` : ""}`}
-            className={`flex h-[62px] flex-col items-center justify-center rounded-2xl transition active:scale-[0.96] ${on ? "bg-[#141210] text-white" : d === today ? "bg-[#D4A017]/15 text-[#141210]" : closed ? "text-[#a39b90]" : "text-[#141210]"}`}>
+          <button key={d} onClick={() => setDay(d)} aria-pressed={on} aria-label={`${longDate(d)}${n ? `, ${n} ${n === 1 ? "cita" : "citas"}` : ""}${closed ? `, ${closed}` : off ? ", bloqueado" : ""}`}
+            className={`flex h-[62px] flex-col items-center justify-center rounded-2xl transition active:scale-[0.96] ${on ? "bg-[#141210] text-white" : off ? `text-[#6b645b] ${HATCH}` : d === today ? "bg-[#D4A017]/15 text-[#141210]" : closed ? "text-[#a39b90]" : "text-[#141210]"}`}>
             <span className={`text-[12px] font-medium ${on ? "text-white/75" : closed ? "" : "text-[#756d63]"}`}>{l}</span>
             <span className="font-heading text-[18px] font-extrabold leading-tight tabular-nums">{Number(d.slice(8))}</span>
             <span className="mt-0.5 flex h-[5px] gap-[3px]">{Array.from({ length: Math.min(3, n) }, (_, k) => <span key={k} className={`h-[5px] w-[5px] rounded-full ${on ? "bg-[#F1CF6A]" : "bg-[#D4A017]"}`} />)}</span>
@@ -95,7 +113,7 @@ function DayStrip({ day, setDay, today, cfg, counts }) {
 const countLabel = (n) => (n ? `· ${n} ${n === 1 ? "cita" : "citas"}` : "· sin citas");
 
 // ─── Día ────────────────────────────────────────────────────────────────────
-function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
+function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance, onBlock, reload }) {
   const spans = daySpans(cfg, appts, day);
   const list = spans.map((s) => ({ ...s.a, _from: s.from, _to: s.to, _carried: s.carried, _continues: s.continues }));
   const inList = new Set(list.map((a) => a.id));
@@ -103,10 +121,11 @@ function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
   const closed = closedReason(cfg, day);
   const open = closed ? null : cfg.open[weekday(day)];
   const load = loadByHour(cfg, appts, blocks, day);
-  const blockedHours = open ? Array.from({ length: open[1] - open[0] }, (_, i) => open[0] + i).filter((h) => isBlocked(blocks, day, h)) : [];
+  const off = blockLevel(cfg, blocks, day) === "full";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 lg:space-y-5">
+      <DayBlocks blocks={blocks} day={day} onBlock={onBlock} reload={reload} />
       {stillIn.length > 0 && (
         <section>
           <h2 className="mb-2 text-[13px] font-semibold text-[#6b645b]">Siguen en el taller · {stillIn.length}</h2>
@@ -121,17 +140,17 @@ function DayView({ appts, blocks, cfg, day, today, onOpen, onNew, onAdvance }) {
           {/* Celular: lista por hora */}
           <div className="space-y-2.5 lg:hidden">
             {list.length ? list.map((a) => <CitaRow key={a.id} a={a} today={today} onOpen={onOpen} onAdvance={onAdvance} />)
-              : <Empty icon="calendar" title="Sin citas este día" text="Las reservas de la página aparecen aquí solas." action={<Btn v="dark" onClick={() => onNew({ date: day, hour: open?.[0] ?? 9 })}><Icon name="plus" size={17} />Agendar cita</Btn>} />}
+              : <Empty icon="calendar" title={off ? "Día bloqueado, sin citas" : "Sin citas este día"} text={off ? "La página no ofrece este día. Tú sí puedes agendar a mano." : "Las reservas de la página aparecen aquí solas."} action={<Btn v="dark" onClick={() => onNew({ date: day, hour: open?.[0] ?? 9 })}><Icon name="plus" size={17} />Agendar cita</Btn>} />}
           </div>
           {/* Computador: línea de tiempo por puesto */}
-          <div className="hidden lg:block"><Timeline list={list} cfg={cfg} day={day} today={today} open={open} load={load} blockedHours={blockedHours} onOpen={onOpen} onNew={onNew} /></div>
+          <div className="hidden lg:block"><Timeline list={list} cfg={cfg} day={day} today={today} open={open} load={load} blocks={blocks} onBlock={onBlock} onOpen={onOpen} onNew={onNew} /></div>
         </>
       )}
     </div>
   );
 }
 
-function Timeline({ list, cfg, day, today, open, load, blockedHours = [], onOpen, onNew }) {
+function Timeline({ list, cfg, day, today, open, load, blocks, onBlock, onOpen, onNew }) {
   const from = Math.min(open?.[0] ?? 8, ...list.map((a) => a._from));
   const to = Math.max(open?.[1] ?? 17, ...list.map((a) => a._to));
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
@@ -149,6 +168,9 @@ function Timeline({ list, cfg, day, today, open, load, blockedHours = [], onOpen
     if (free >= 0) cols[free].push({ ...a, _auto: true }); else (cols.extra ||= []).push(a);
   }
   const allCols = cols.extra ? [...cols, cols.extra] : cols;
+  // Un bloqueo de algunos puestos se dibuja en las últimas columnas
+  const isOff = (ci, h) => { const n = open && h >= open[0] && h < open[1] ? blockedBays(blocks, day, h) : 0; return ci < bays.length && ci >= bays.length - n; };
+  const blockAt = (h) => blocksOf(blocks, day).find((b) => blockedBays([b], day, h) > 0);
   const now = new Date(Date.now() - 5 * 3600e3);
   const nowH = now.getUTCHours() + now.getUTCMinutes() / 60;
 
@@ -170,8 +192,11 @@ function Timeline({ list, cfg, day, today, open, load, blockedHours = [], onOpen
         </div>
         {allCols.map((col, ci) => (
           <div key={ci} className="relative border-l border-[#141210]/[0.06]">
-            {hours.map((h) => blockedHours.includes(h) ? (
-              <div key={h} style={{ height: HOUR_PX }} className="border-t border-[#141210]/[0.05] bg-[repeating-linear-gradient(135deg,#141210_0_1px,transparent_1px_9px)] bg-[#f1eee8] opacity-60" title="Bloqueado" />
+            {hours.map((h) => isOff(ci, h) ? (
+              <button key={h} onClick={() => onBlock({ edit: blockAt(h) })} style={{ height: HOUR_PX }} title={`Bloqueado${blockAt(h).reason ? ` · ${blockAt(h).reason}` : ""}`} aria-label={`Bloqueado a las ${fmtHour(h)}. Cambiar`}
+                className={`block w-full bg-[#f1eee8] px-2 pt-1.5 text-left align-top ${HATCH} ${isOff(ci, h - 1) ? "" : "border-t border-[#141210]/[0.05]"}`}>
+                {!isOff(ci, h - 1) && <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md bg-[#f1eee8] px-1.5 py-0.5 text-[12px] font-semibold text-[#5a534b]"><Icon name="lock" size={13} />{blockAt(h).reason || "Bloqueado"}</span>}
+              </button>
             ) : (
               <button key={h} onClick={() => onNew({ date: day, hour: h, bay: ci < bays.length ? bays[ci] : "" })}
                 style={{ height: HOUR_PX }}
@@ -245,13 +270,14 @@ export function CitaRow({ a, today, onOpen, onAdvance, showDay }) {
 }
 
 // ─── Semana ─────────────────────────────────────────────────────────────────
-function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
+function WeekView({ appts, blocks, onBlock, cfg, start, today, onOpen, onPick }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-7">
       {days.map((d) => {
         const list = appts.filter((a) => a.iso === d).sort((a, b) => (a.hour ?? 0) - (b.hour ?? 0));
         const closed = closedReason(cfg, d);
+        const off = closed ? [] : blocksOf(blocks, d);
         return (
           <section key={d} className={`rounded-[18px] p-2 ring-1 ${d === today ? "bg-white ring-[#D4A017]/60" : "bg-white/60 ring-[#141210]/[0.07]"}`}>
             <button onClick={() => onPick(d)} className="mb-2 flex w-full items-baseline justify-between rounded-xl px-1.5 py-1 text-left hover:bg-[#141210]/[0.04]">
@@ -259,6 +285,13 @@ function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
               <span className={`font-heading text-[20px] font-extrabold ${d === today ? "text-[#8a650a]" : "text-[#141210]"}`}>{Number(d.slice(8))}</span>
             </button>
             <div className="space-y-1.5">
+              {off.map((b) => (
+                <button key={b.id} onClick={() => onBlock({ edit: b })} className={`block w-full rounded-lg bg-[#ece8e0] p-1 text-left ${HATCH}`}>
+                  <span className="flex items-start gap-1.5 rounded-md bg-[#F7F5F0] px-1.5 py-1"><Icon name="lock" size={13} className="mt-[3px] text-[#5a534b]" />
+                    <span className="min-w-0"><span className="block text-[13px] font-semibold leading-snug text-[#141210]">{b.reason || "Bloqueado"}</span><span className="block text-[12px] leading-snug text-[#5a534b]">{cap(blockHoursText(b))}{Number(b.bays) > 0 ? `, ${b.bays} ${Number(b.bays) === 1 ? "puesto" : "puestos"}` : ""}</span></span>
+                  </span>
+                </button>
+              ))}
               {list.map((a) => {
                 const st = STAGE[stageOf(a)];
                 return (
@@ -269,7 +302,7 @@ function WeekView({ appts, cfg, start, today, onOpen, onPick }) {
                   </button>
                 );
               })}
-              {!list.length && <p className="px-1.5 py-2 text-[12px] text-[#a39b90]">{closed || "Libre"}</p>}
+              {!list.length && !off.length && <p className="px-1.5 py-2 text-[12px] text-[#a39b90]">{closed || "Libre"}</p>}
             </div>
           </section>
         );

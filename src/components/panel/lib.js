@@ -1,6 +1,6 @@
 // Utilidades del panel (sin React).
 import { adminHeaders } from "../../lib/adminFetch";
-import { fmtDate, fmtHour, weekday, addDays, buildCells, apptCellRange, occupancy, availability, serviceHours, isBlocked, holidayName, isWorkDay } from "../../lib/agenda";
+import { fmtDate, fmtHour, weekday, addDays, buildCells, apptCellRange, occupancy, availability, serviceHours, isBlocked, blockedBays, blockOnDay, blockEnd, blockRepeats, isPause, holidayName, isWorkDay } from "../../lib/agenda";
 import { SERVICES } from "../../lib/constants";
 
 export const SITE = "https://www.esteticarmanizales.com";
@@ -95,7 +95,7 @@ export const memo = {};
 // ─── Cupos: el mismo cálculo que usa la página de reservas (src/lib/agenda.js) ───
 const forEngine = (a) => ({ ...a, date: a.iso || a.date, time: a.hour != null ? `${a.hour}:00` : a.time });
 const live = (appts, excludeId) => appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado" && a.id !== excludeId).map(forEngine);
-export { holidayName, isWorkDay, isBlocked };
+export { holidayName, isWorkDay, isBlocked, blockedBays };
 
 /** Por qué un día no se trabaja (o null si se trabaja). */
 export const closedReason = (cfg, iso) => {
@@ -104,6 +104,42 @@ export const closedReason = (cfg, iso) => {
   if (weekday(iso) === 0) return "Domingo";
   return isWorkDay(cfg, iso) ? null : "Cerrado";
 };
+
+/** Bloqueos que tocan un día */
+export const blocksOf = (blocks, iso) => (blocks || []).filter((b) => blockOnDay(b, iso));
+/** ¿Cómo está un día? "full" si todo el taller está bloqueado, "part" si es solo un rato o algunos puestos, o null. */
+export const blockLevel = (cfg, blocks, iso) => {
+  if (!blocks?.length || !isWorkDay(cfg, iso) || !blocksOf(blocks, iso).length) return null;
+  const [o, c] = cfg.open[weekday(iso)];
+  let all = true, some = false;
+  for (let h = o; h < c; h++) { const n = blockedBays(blocks, iso, h); if (n > 0) some = true; if (n < cfg.bays) all = false; }
+  return all ? "full" : some ? "part" : null;
+};
+
+/**
+ * Qué pasa si se guarda este bloqueo: horas y días que deja de ofrecer la página y las citas que se cruzan.
+ * Un bloqueo de algunos puestos solo choca con citas si ya no queda dónde atenderlas.
+ */
+export function blockImpact(cfg, appts, blocks, draft, today, now = 0) {
+  const start = draft.date > today ? draft.date : today;
+  const end = blockEnd(draft) || addDays(start, 90);
+  if (end < start) return { hours: 0, days: 0, conflicts: [] };
+  const span = Math.min(370, Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1);
+  const cells = buildCells(cfg, addDays(start, -14), span + 14);
+  const others = (blocks || []).filter((b) => b.id !== draft.id);
+  const active = appts.filter((a) => !a.cancelled && a.payment_status !== "rechazado" && stageOf(a) !== "entregado" && a.iso);
+  const occ = occupancy(cfg, cells, live(active), [...others, draft], SERVICES);
+  const hit = cells.map((c) => (c.date > today || (c.date === today && c.hour >= Math.floor(now))) && c.date >= start && blockedBays([draft], c.date, c.hour) > 0);
+  const days = new Set(cells.filter((_, i) => hit[i]).map((c) => c.date));
+  const conflicts = active.filter((a) => {
+    const r = apptCellRange(cells, forEngine(a), SERVICES);
+    if (!r || a.iso < cells[0]?.date) return false;
+    for (let i = r[0]; i < r[1]; i++) if (hit[i] && occ.get(cells[i].key) > cfg.bays && (i === r[0] || !isPause(cfg, draft, cells[i].date))) return true;
+    return false;
+  }).sort((a, b) => `${a.iso}${String(a.hour ?? 8).padStart(2, "0")}`.localeCompare(`${b.iso}${String(b.hour ?? 8).padStart(2, "0")}`));
+  const pause = cells.some((c, i) => hit[i] && isPause(cfg, draft, c.date));
+  return { pause, hours: hit.filter(Boolean).length, days: days.size, conflicts, open: blockRepeats(draft) && !draft.to };
+}
 
 /** Puestos ocupados en cada hora de un día, contando trabajos largos que vienen de días anteriores. Bloqueos = Infinity. */
 export function loadByHour(cfg, appts, blocks, iso) {

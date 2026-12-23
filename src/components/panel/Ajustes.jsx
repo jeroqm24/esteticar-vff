@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { fmtDate } from "../../lib/agenda";
-import { api, cap } from "./lib";
+import { api } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
-import { DateField } from "./DatePicker";
+import { BlockList } from "./Bloqueos";
 import { SERVICES } from "../../lib/constants";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
 const hl = (h) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "a.m." : "p.m."}`;
-const PERIOD = { full: "Todo el día", morning: "Mañana", afternoon: "Tarde" };
 
 // Celular: cada tema se abre al tocarlo, para no bajar por una página eterna. Computador: todo a la vista.
 function Section({ title, text, children, className = "" }) {
@@ -30,7 +29,7 @@ function Section({ title, text, children, className = "" }) {
   );
 }
 
-export default function Ajustes({ data, cfg, email, reload }) {
+export default function Ajustes({ data, cfg, email, reload, onBlock }) {
   const ui = useUI();
   const run = async (fn, ok) => { try { await fn(); ui.toast(ok); reload(); } catch (e) { ui.toast(e.message, { tone: "error" }); } };
 
@@ -45,7 +44,7 @@ export default function Ajustes({ data, cfg, email, reload }) {
           <Redes />
           <WhatsApp run={run} />
           <Horario cfg={cfg} run={run} />
-          <Cerrados cfg={cfg} today={data?.today} />
+          <Bloqueos data={data} onBlock={onBlock} reload={reload} />
         </div>
         <div className="min-w-0 space-y-2.5 lg:space-y-3">
           <Paginas />
@@ -179,39 +178,11 @@ function Horario({ cfg, run }) {
   );
 }
 
-function Cerrados({ cfg, today }) {
-  const ui = useUI();
-  const [list, setList] = useState(null);
-  const [f, setF] = useState({ date: "", period: "full", reason: "" });
-  const load = () => api("/api/appointments?action=blocks").then(setList).catch(() => setList([]));
-  useEffect(() => { load(); }, []);
-  const add = async () => {
-    if (!f.date) return;
-    try { await api("/api/appointments?action=blocks", { method: "POST", body: JSON.stringify(f) }); setF({ date: "", period: "full", reason: "" }); ui.toast("Día bloqueado"); load(); }
-    catch (e) { ui.toast(e.message, { tone: "error" }); }
-  };
-  const del = async (b) => {
-    try { await api("/api/appointments?action=blocks", { method: "DELETE", body: JSON.stringify({ id: b.id }) }); ui.toast("Bloqueo quitado"); load(); }
-    catch (e) { ui.toast(e.message, { tone: "error" }); }
-  };
+function Bloqueos({ data, onBlock, reload }) {
   return (
-    <Section title="Días cerrados" text="Vacaciones, mantenimiento o una mañana ocupada: la página no ofrecerá esas horas. Domingos y festivos ya están cerrados solos.">
-      <div className="grid grid-cols-1 gap-2">
-        <DateField value={f.date} onChange={(d) => setF((x) => ({ ...x, date: d }))} today={today || new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} cfg={cfg} placeholder="Elegir el día a bloquear" />
-        <Segmented value={f.period} onChange={(v) => setF((x) => ({ ...x, period: v }))} options={Object.entries(PERIOD)} className="flex w-full [&>button]:flex-1 [&>button]:justify-center" />
-      </div>
-      <input className={`${inputCls} mt-2`} placeholder="Motivo (opcional)" value={f.reason} onChange={(e) => setF((x) => ({ ...x, reason: e.target.value }))} />
-      <Btn v="soft" className="mt-2 w-full" disabled={!f.date} onClick={add}>Bloquear</Btn>
-      {list?.length > 0 && (
-        <ul className="mt-4 space-y-1.5">
-          {list.map((b) => (
-            <li key={b.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[#F7F5F0] px-3.5 py-2.5 text-[14px]">
-              <span><strong>{cap(fmtDate(b.date))}</strong> · {PERIOD[b.period]}{b.reason ? ` · ${b.reason}` : ""}</span>
-              <button onClick={() => del(b)} className="rounded-full p-1.5 text-[#8a8278] hover:bg-white hover:text-red-600" aria-label="Quitar bloqueo"><Icon name="x" size={16} /></button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <Section title="Bloqueos de la agenda" text="Vacaciones, una tarde libre o el almuerzo de todos los días: la página no ofrece esas horas. Domingos y festivos ya están cerrados solos.">
+      <BlockList blocks={data.blocks} today={data.today} reload={reload} onEdit={(b) => onBlock({ edit: b })} />
+      <Btn v="dark" className="mt-3 w-full" onClick={() => onBlock({ date: data.today })}><Icon name="lock" size={16} />Bloquear días u horas</Btn>
     </Section>
   );
 }

@@ -35,6 +35,8 @@ const P = {
   refresh: "M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6",
   send: "M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z",
   more: "M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
+  lock: "M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1ZM8 11V7.5a4 4 0 0 1 8 0V11",
+  repeat: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3",
   restore: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
 };
 export const Icon = ({ name, size = 20, className = "", strokeWidth = 1.75 }) => (

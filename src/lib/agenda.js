@@ -167,7 +167,7 @@ const parseDelivery = (s) => { const m = String(s || "").match(/^(\d{4}-\d{2}-\d
 
 /**
  * Ocupación por celda. appts: [{ date, time, service, duration_hours, delivery_at, stage, status }]
- * blocks: [{ date, period: 'morning'|'afternoon'|'full' }]
+ * blocks: ver "Bloqueos" más abajo.
  */
 /**
  * Horas hábiles que ocupa una cita (índices en cells). Un trabajo largo sigue al día hábil siguiente;
@@ -188,8 +188,78 @@ export function apptCellRange(cells, a, services = []) {
   }
   return [start, Math.min(cells.length, start + Math.max(1, n))];
 }
-/** Hora bloqueada por un día cerrado */
-export const isBlocked = (blocks = [], date, hour) => blocks.some((b) => b.date === date && (b.period === "full" || (b.period === "morning" && hour < 12) || (b.period === "afternoon" && hour >= 12)));
+// ─── Bloqueos ──────────────────────────────────────────────────────
+// { date, to, period, from, until, weekdays, bays, skip, reason }
+//   date → to: un día o un rango. Con weekdays se repite esos días de la semana (sin `to` = siempre).
+//   period: 'full' | 'morning' | 'afternoon' | 'hours' (de `from` a `until`, hora entera; until no se incluye).
+//   bays: cuántos puestos se cierran (sin valor = todo el taller). skip: días que quedaron abiertos por excepción.
+const isIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && isoOf(...s.split("-").map(Number)) === s;
+export const blockRepeats = (b) => Array.isArray(b.weekdays) && b.weekdays.length > 0;
+/** Último día del bloqueo (null = no termina) */
+export const blockEnd = (b) => b.to || (blockRepeats(b) ? null : b.date);
+export const blockHours = (b) => (b.period === "morning" ? [0, 12] : b.period === "afternoon" ? [12, 24] : b.period === "hours" ? [Number(b.from), Number(b.until)] : [0, 24]);
+export const blockOnDay = (b, date) => {
+  const end = blockEnd(b);
+  return date >= b.date && (!end || date <= end) && (!blockRepeats(b) || b.weekdays.includes(weekday(date))) && !(b.skip || []).includes(date);
+};
+/** Puestos cerrados en esa hora: 0, un número, o Infinity si se cierra todo el taller. */
+export const blockedBays = (blocks = [], date, hour) => blocks.reduce((n, b) => {
+  if (!blockOnDay(b, date)) return n;
+  const [from, until] = blockHours(b);
+  return hour >= from && hour < until ? n + (Number(b.bays) > 0 ? Number(b.bays) : Infinity) : n;
+}, 0);
+/**
+ * Pausa corta (el almuerzo, una reunión): hasta 2 horas y el taller sigue abierto después.
+ * No llegan carros en ese rato, pero los trabajos que ya empezaron siguen: si no, un almuerzo diario
+ * dejaría sin cupo todo lo que dure más de medio día.
+ */
+export const isPause = (cfg, b, date) => {
+  const o = cfg.open[weekday(date)];
+  if (!o) return false;
+  const [from, until] = blockHours(b);
+  return until < o[1] && until - Math.max(from, o[0]) <= 2;
+};
+/** ¿Está cerrado todo el taller a esa hora? */
+export const isBlocked = (blocks = [], date, hour) => blockedBays(blocks, date, hour) === Infinity;
+
+/** Revisa y limpia un bloqueo que llega del panel. Devuelve { block } o { error }. */
+export function cleanBlock(raw, cfg = DEFAULT_AGENDA) {
+  const r = raw || {};
+  if (!isIso(r.date)) return { error: "Elige el día que quieres bloquear." };
+  const to = r.to || null;
+  if (to && !isIso(to)) return { error: "Revisa la fecha final." };
+  if (to && to < r.date) return { error: "La fecha final es anterior a la inicial." };
+  if (to && to > addDays(r.date, 366)) return { error: "El bloqueo puede durar máximo un año." };
+  if (!["full", "morning", "afternoon", "hours"].includes(r.period)) return { error: "Elige qué horas quieres bloquear." };
+  const weekdays = Array.isArray(r.weekdays) ? [...new Set(r.weekdays.map(Number))].filter((d) => d >= 1 && d <= 6).sort() : [];
+  if (Array.isArray(r.weekdays) && r.weekdays.length && !weekdays.length) return { error: "Elige qué días de la semana se repite." };
+  const block = { date: r.date, period: r.period, reason: String(r.reason || "").trim().slice(0, 80) || null };
+  if (to && (to !== r.date || weekdays.length)) block.to = to;
+  if (weekdays.length) block.weekdays = weekdays;
+  if (r.period === "hours") {
+    const from = Number(r.from), until = Number(r.until);
+    if (!Number.isInteger(from) || !Number.isInteger(until) || from < 0 || until > 24 || from >= until) return { error: "Revisa las horas del bloqueo." };
+    block.from = from; block.until = until;
+  }
+  const bays = parseInt(r.bays, 10);
+  if (bays > 0 && bays < cfg.bays) block.bays = bays; // todos los puestos = todo el taller
+  const skip = Array.isArray(r.skip) ? [...new Set(r.skip)].filter((d) => isIso(d) && d >= r.date && (!blockEnd(block) || d <= blockEnd(block))).sort().slice(0, 100) : [];
+  if (skip.length) block.skip = skip;
+  return { block };
+}
+
+const joinY = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}`);
+const shortHour = (h) => fmtHour(h % 24).replace(":00", "");
+/** "lun 28 dic al sáb 2 ene" · "cada lunes y jueves" */
+export function blockWhen(b) {
+  const except = b.skip?.length ? `, menos ${joinY(b.skip.slice(0, 3).map(fmtDate))}${b.skip.length > 3 ? " y otros" : ""}` : "";
+  const w = b.weekdays || [];
+  const run = w.length > 2 && w[w.length - 1] - w[0] === w.length - 1; // días seguidos
+  if (blockRepeats(b)) return `${run ? `de ${DIAS_LARGOS[w[0]]} a ${DIAS_LARGOS[w[w.length - 1]]}` : `cada ${joinY(w.map((d) => DIAS_LARGOS[d]))}`}${b.to ? `, hasta el ${fmtDate(b.to)}` : ""}${except}`;
+  return `${fmtDate(b.date)}${b.to && b.to !== b.date ? ` al ${fmtDate(b.to)}` : ""}${except}`;
+}
+/** "todo el día" · "en la mañana" · "de 10 a.m. a 1 p.m." */
+export const blockHoursText = (b) => (b.period === "morning" ? "en la mañana" : b.period === "afternoon" ? "en la tarde" : b.period === "hours" ? `de ${(b.from < 12) === (b.until < 12) ? shortHour(b.from).split(" ")[0] : shortHour(b.from)} a ${shortHour(b.until)}` : "todo el día");
 
 export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
   const occ = new Map(cells.map((c) => [c.key, 0]));
@@ -199,12 +269,7 @@ export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
     if (!r) continue;
     for (let i = r[0]; i < r[1]; i++) occ.set(cells[i].key, occ.get(cells[i].key) + 1);
   }
-  for (const b of blocks) {
-    for (const c of cells) {
-      if (c.date !== b.date) continue;
-      if (b.period === "full" || (b.period === "morning" && c.hour < 12) || (b.period === "afternoon" && c.hour >= 12)) occ.set(c.key, Infinity);
-    }
-  }
+  if (blocks.length) for (const c of cells) occ.set(c.key, occ.get(c.key) + blockedBays(blocks, c.date, c.hour));
   return occ;
 }
 
@@ -212,7 +277,10 @@ export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
 export function availability(cfg, { appts, blocks, services, fromDate, days = 14, needHours = 3, now = nowBogota() }) {
   const startDate = addDays(fromDate, -10); // incluir trabajos largos que empezaron antes
   const cells = buildCells(cfg, startDate, days + 40);
-  const occ = occupancy(cfg, cells, appts, blocks, services);
+  const occ = occupancy(cfg, cells, appts, [], services);
+  const all = blocks || [];
+  // Para entrar cuenta cualquier bloqueo; para atravesarlo trabajando, solo los que no son una pausa corta
+  const through = all.length ? cells.map((c) => blockedBays(all.filter((b) => !isPause(cfg, b, c.date)), c.date, c.hour)) : null;
   const need = Math.max(1, Math.min(60, Math.ceil(needHours)));
   const out = [];
   for (let d = 0; d < days; d++) {
@@ -224,8 +292,8 @@ export function availability(cfg, { appts, blocks, services, fromDate, days = 14
       if (date === now.date && h <= now.hour + 1) continue; // mínimo una hora de anticipación
       const i = cells.findIndex((c) => c.date === date && c.hour === h);
       if (i < 0) continue;
-      let free = cfg.bays;
-      for (let k = i; k < Math.min(cells.length, i + need); k++) free = Math.min(free, cfg.bays - occ.get(cells[k].key));
+      let free = cfg.bays - occ.get(cells[i].key) - blockedBays(all, date, h);
+      for (let k = i + 1; k < Math.min(cells.length, i + need); k++) free = Math.min(free, cfg.bays - occ.get(cells[k].key) - (through ? through[k] : 0));
       slots.push({ time: `${pad(h)}:00`, free: Math.max(0, free === -Infinity ? 0 : free) });
     }
     out.push({ date, slots });
