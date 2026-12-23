@@ -8,7 +8,7 @@ import { blockHoursText } from "../../lib/agenda";
 
 const HOUR_PX = 64;
 
-export default function Agenda({ data, cfg, today, day, setDay, view, setView, onOpen, onNew, onAdvance, onBlock }) {
+function Agenda({ data, cfg, today, day, setDay, view, setView, onOpen, onNew, onAdvance, onBlock }) {
   const appts = data.appts;
   const blocks = data.blocks || [];
   const nBlocks = activeBlocks(blocks, today).length;
@@ -79,6 +79,9 @@ export default function Agenda({ data, cfg, today, day, setDay, view, setView, o
     </div>
   );
 }
+
+// Abrir una ficha o un aviso no vuelve a calcular toda la agenda: solo si cambian los datos, el día o la vista
+export default React.memo(Agenda, (a, b) => ["data", "cfg", "today", "day", "view"].every((k) => a[k] === b[k]));
 
 const shortWeek = (start) => {
   const [, d1, m1] = fmtDate(start).split(" "), [, d2, m2] = fmtDate(addDays(start, 6)).split(" ");

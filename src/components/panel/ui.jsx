@@ -134,7 +134,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, wide =
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70]">
-      <div className="absolute inset-0 bg-[#141210]/35 backdrop-blur-[2px] animate-[fadeIn_.15s_ease-out]" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#141210]/40 animate-[fadeIn_.15s_ease-out]" onClick={onClose} />
       <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
         className={`absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-[#F7F5F0] shadow-2xl outline-none animate-[sheetUp_.22s_cubic-bezier(.2,.8,.2,1)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:rounded-none md:rounded-l-[26px] md:animate-[sheetIn_.22s_cubic-bezier(.2,.8,.2,1)] ${wide ? "md:max-w-[560px]" : "md:max-w-[460px]"}`}>
         <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-[#141210]/15 md:hidden" />
@@ -165,7 +165,7 @@ export function UIProvider({ children }) {
   const toast = useCallback((text, opts = {}) => {
     const id = Math.random().toString(36).slice(2);
     setToasts((t) => [...t.slice(-2), { id, text, ...opts }]);
-    setTimeout(() => remove(id), opts.undo ? 7000 : 4000);
+    setTimeout(() => remove(id), opts.undo || opts.tone === "error" ? 7000 : 4000);
     return id;
   }, [remove]);
 
@@ -206,7 +206,7 @@ function ConfirmDialog({ title, text, confirm = "Confirmar", cancel = "Volver", 
     return () => document.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[95] flex items-end justify-center bg-[#141210]/40 p-4 backdrop-blur-[2px] md:items-center" onClick={() => onClose(false)}>
+    <div className="fixed inset-0 z-[95] flex items-end justify-center bg-[#141210]/40 p-4 md:items-center" onClick={() => onClose(false)}>
       <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl animate-[sheetUp_.18s_ease-out]">
         {danger && <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-red-50 text-red-600"><Icon name="alert" size={22} /></span>}
         <h3 className="font-heading text-[20px] font-extrabold leading-tight text-[#141210]">{title}</h3>

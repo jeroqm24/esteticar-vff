@@ -11,6 +11,7 @@ import Ventas from "./Ventas";
 import Ajustes from "./Ajustes";
 import { CitaSheet, CitaEditor } from "./CitaSheet";
 import { BlockSheet } from "./Bloqueos";
+import { createSync, patchAppt } from "./sync";
 
 // Panel de Esteticar. Agenda (día por puestos, semana, lista), Pagos (comprobantes),
 // Clientes, Ventas y Ajustes. Celular: barra inferior. Computador: menú lateral.
@@ -94,9 +95,8 @@ function Login() {
 
 function Shell({ email }) {
   const ui = useUI();
-  const [data, setData] = useState(null);
-  const [err, setErr] = useState("");
-  const [updated, setUpdated] = useState(null);
+  const [{ data, err, at: updated }, setState] = useState({ data: null, err: "", at: null });
+  const [{ load, change }] = useState(() => createSync(() => api("/api/appointments?action=panel"), (x) => setState((s) => ({ ...s, ...x }))));
   const [tab, setTabState] = useState(() => (NAV.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : "agenda"));
   const [day, setDay] = useState(null);
   const [view, setView] = useState(() => localStorage.getItem("panel-view") || "dia");
@@ -109,10 +109,13 @@ function Shell({ email }) {
   const [blocking, setBlocking] = useState(null); // { date } | { edit } | { remove, day }
   const closeBlock = useCallback(() => setBlocking(null), []);
 
-  const load = useCallback(() => api("/api/appointments?action=panel")
-    .then((j) => { setData(j); setErr(""); setUpdated(new Date()); })
-    .catch((e) => setErr(e.message)), []);
-  useEffect(() => { load(); const t = setInterval(() => document.visibilityState === "visible" && load(), 40000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    load();
+    const fresh = () => document.visibilityState === "visible" && load();
+    const t = setInterval(fresh, 40000);
+    document.addEventListener("visibilitychange", fresh); // al volver de WhatsApp, al día de una vez
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", fresh); };
+  }, [load]);
   useEffect(() => {
     // Plantillas de WhatsApp: se crean solas en Meta si faltan (una vez por sesión)
     if (sessionStorage.getItem("wa-setup")) return;
@@ -135,6 +138,7 @@ function Shell({ email }) {
   }, [editing, openId, blocking]);
 
   const view$ = useMemo(() => data && { ...data, appts: data.appts.filter((a) => !hidden.has(a.id)) }, [data, hidden]);
+  const cfg = useMemo(() => parseAgenda(data?.cfg), [data?.cfg]);
   const hide = (id, on) => setHidden((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n; });
 
   if (!data) {
@@ -155,29 +159,27 @@ function Shell({ email }) {
     );
   }
 
-  const cfg = parseAgenda(data.cfg);
   const today = data.today;
   const curDay = day || today;
   const pending = view$.appts.filter((a) => a.payment_status === "por_revisar").length;
   const openAppt = openId ? view$.appts.find((a) => a.id === openId) : null;
 
-  const advance = async (a) => {
+  // Cambia una cita: se ve al instante y se guarda por detrás
+  const changeAppt = (id, updates, run) => change(`cita-${id}`, patchAppt(id, updates),
+    run || (() => api("/api/appointments", { method: "PATCH", keepalive: true, body: JSON.stringify({ id, updates }) })), { refresh: true });
+
+  const advance = (a) => {
     const from = stageOf(a), to = NEXT_STAGE[from];
     if (!to) return;
     if (to === "entregado" && a.payment_status !== "aprobado" && !a.sale_value) { setOpenId(a.id); return; }
-    try {
-      await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { stage: to } }) });
-      ui.toast(`${firstName(a.client_name) || "Cita"}: ${STAGE[to].label.toLowerCase()}`, {
-        undo: async () => { await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { stage: a.stage || null } }) }); load(); },
-      });
-      if (to === "listo" && a.client_phone) {
-        const back = isPickup(a) && a.address ? "Te lo llevamos a la dirección que nos diste." : `Puedes pasar por él a ${ADDRESS}.`;
-        const r = a.payment_status === "aprobado" ? restOf(a) : null;
-        const rest = r === null ? "" : r > 0 ? ` Queda pendiente ${money(r)}.` : " Ya está pago en su totalidad.";
-        openWA(a.client_phone, `Hola ${firstName(a.client_name)}, tu vehículo ya está listo. ${back}${rest}`);
-      }
-      load();
-    } catch (e) { ui.toast(e.message, { tone: "error" }); }
+    changeAppt(a.id, { stage: to }).catch((e) => ui.toast(`No se guardó el cambio de ${firstName(a.client_name) || "la cita"}: ${e.message}`, { tone: "error" }));
+    ui.toast(`${firstName(a.client_name) || "Cita"}: ${STAGE[to].label.toLowerCase()}`, { undo: () => changeAppt(a.id, { stage: a.stage || null }) });
+    if (to === "listo" && a.client_phone) {
+      const back = isPickup(a) && a.address ? "Te lo llevamos a la dirección que nos diste." : `Puedes pasar por él a ${ADDRESS}.`;
+      const r = a.payment_status === "aprobado" ? restOf(a) : null;
+      const rest = r === null ? "" : r > 0 ? ` Queda pendiente ${money(r)}.` : " Ya está pago en su totalidad.";
+      openWA(a.client_phone, `Hola ${firstName(a.client_name)}, tu vehículo ya está listo. ${back}${rest}`);
+    }
   };
 
   const newAppt = (pre = {}) => setEditing({ ...pre, iso: pre.date || curDay, hour: pre.hour ?? 9 });
@@ -209,7 +211,7 @@ function Shell({ email }) {
       </aside>
 
       {/* Barra superior (celular) */}
-      <header className="sticky top-0 z-30 border-b border-[#141210]/[0.07] bg-[#F7F5F0]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-[#141210]/[0.07] bg-[#F7F5F0] pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-2 px-4">
           <img src="/logo.png" alt="Esteticar" className="h-7" />
           <div className="ml-auto flex gap-2">
@@ -245,7 +247,7 @@ function Shell({ email }) {
       </main>
 
       {/* Barra inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#141210]/[0.08] bg-[#F7F5F0]/95 pb-[max(6px,env(safe-area-inset-bottom))] pt-1 backdrop-blur-xl lg:hidden" aria-label="Secciones">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#141210]/[0.08] bg-[#F7F5F0] pb-[max(6px,env(safe-area-inset-bottom))] pt-1 lg:hidden" aria-label="Secciones">
         <div className="grid grid-cols-5">
           {MOBILE_MAIN.map(([k, label, icon]) => (
             <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
@@ -291,14 +293,14 @@ function Shell({ email }) {
 
       {openAppt && !editing && (
         <CitaSheet key={openAppt.id} appt={openAppt} data={view$} today={today} hide={hide}
-          onClose={() => setOpenId(null)} onChanged={load} onOpen={(a) => setOpenId(a.id)}
+          onClose={() => setOpenId(null)} onChanged={load} changeAppt={changeAppt} onOpen={(a) => setOpenId(a.id)}
           onEdit={(a) => setEditing(a)} />
       )}
       {editing && (
         <CitaEditor appt={editing.id ? editing : { ...editing, id: undefined }} data={view$} cfg={cfg} today={today}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
       )}
-      {blocking && <BlockSheet pre={blocking} onSeeAll={seeBlocks} data={view$} cfg={cfg} today={today} onClose={closeBlock} reload={load} onOpen={(a) => setOpenId(a.id)} />}
+      {blocking && <BlockSheet pre={blocking} onSeeAll={seeBlocks} data={view$} cfg={cfg} today={today} onClose={closeBlock} change={change} onOpen={(a) => setOpenId(a.id)} />}
       {search && <Search data={view$} today={today} onClose={() => setSearch(false)} onOpen={(a) => { setSearch(false); setOpenId(a.id); }} onNew={() => { setSearch(false); newAppt(); }} />}
     </Page>
   );
@@ -325,7 +327,7 @@ function Search({ data, today, onClose, onOpen, onNew }) {
     else if (e.key === "Enter" && res[i]) onOpen(res[i]);
   };
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/45 px-3 pt-3 backdrop-blur-[3px] sm:pt-[9vh]" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#141210]/45 px-3 pt-3 md:backdrop-blur-[3px] sm:pt-[9vh]" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-[26px] bg-white shadow-[0_40px_90px_-30px_rgba(20,14,6,0.6),0_0_0_1px_rgba(20,18,16,0.06)] animate-[sheetUp_.18s_ease-out]" role="dialog" aria-label="Buscar">
         <div className="p-2.5 pb-0">
           <label className="flex h-14 items-center gap-3 rounded-[18px] bg-[#F7F5F0] pl-4 pr-2 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-[#D4A017]/50">

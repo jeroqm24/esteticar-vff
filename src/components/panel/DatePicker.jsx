@@ -128,7 +128,7 @@ export function DatePopover({ value, onChange, today, cfg, counts, blocks, label
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-[60] bg-[#141210]/35 backdrop-blur-[2px] animate-[fadeIn_.15s_ease-out] md:bg-transparent md:backdrop-blur-0" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-[60] bg-[#141210]/40 animate-[fadeIn_.15s_ease-out] md:bg-transparent" onClick={() => setOpen(false)} />
           <div role="dialog" aria-label={label}
             className="fixed inset-x-0 bottom-0 z-[61] rounded-t-[26px] bg-[#FDFCF9] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2.5 shadow-2xl animate-[sheetUp_.22s_cubic-bezier(.2,.8,.2,1)] md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:w-[340px] md:rounded-[22px] md:p-4 md:shadow-[0_24px_60px_-20px_rgba(20,18,16,.35)] md:ring-1 md:ring-[#141210]/[0.08] md:animate-[fadeIn_.12s_ease-out]">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#141210]/15 md:hidden" />

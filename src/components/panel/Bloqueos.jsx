@@ -2,14 +2,21 @@
 // La página deja de ofrecer esas horas al instante. Las citas que ya existen no se tocan: se avisa cuáles se cruzan.
 import React, { useMemo, useState } from "react";
 import { weekday, fmtDate, blockWhen, blockHoursText, blockRepeats, blockEnd } from "../../lib/agenda";
-import { api, cap, blockImpact, blockLevel, blocksOf, closedReason, hourLabel, dayLabel, firstName, longDate, openWA, stageOf } from "./lib";
+import { api, newId, cap, blockImpact, blockLevel, blocksOf, closedReason, hourLabel, dayLabel, firstName, longDate, openWA, stageOf } from "./lib";
 import { Btn, Icon, Sheet, inputCls, useUI } from "./ui";
 import { DateField, HATCH } from "./DatePicker";
+import { putBlock, dropBlock } from "./sync";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const WEEKDAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const pad = (n) => String(n).padStart(2, "0");
-const send = (method, body) => api("/api/appointments?action=blocks", { method, body: JSON.stringify(body) });
+// Repetir el mismo envío no duplica nada (el id ya va puesto), así que un tropiezo de la red se reintenta solo.
+const send = async (method, body) => {
+  const go = () => api("/api/appointments?action=blocks", { method, keepalive: true, wait: 12000, body: JSON.stringify(body) });
+  try { return await go(); } catch (e) { if (e.status && e.status < 500) throw e; return go(); }
+};
+const saveBlock = (change, b, isNew) => change("bloqueos", putBlock(b), () => send(isNew ? "POST" : "PUT", b));
+const removeBlock = (change, b) => change("bloqueos", dropBlock(b.id), () => send("DELETE", { id: b.id }));
 
 const isLong = (b) => blockRepeats(b) || !!(b.to && b.to !== b.date);
 /** "Miércoles, 30 de diciembre" · "Del miércoles, 30 de diciembre al viernes, 8 de enero" · "De lunes a viernes" */
@@ -85,12 +92,11 @@ export function BlocksPage({ blocks, today, onBlock }) {
 }
 
 // ─── Quitar: si dura varios días, pregunta si es solo ese día o todo ────────
-function RemoveSheet({ b, day, onClose, reload }) {
+function RemoveSheet({ b, day, onClose, change }) {
   const ui = useUI();
-  const [busy, setBusy] = useState(false);
-  const run = async (fn, ok) => {
-    setBusy(true);
-    try { await fn(); await reload(); ui.toast(ok); onClose(); } catch (e) { ui.toast(e.message, { tone: "error" }); setBusy(false); }
+  const run = (saving, ok) => {
+    onClose(); ui.toast(ok);
+    saving.catch((e) => ui.toast(`El bloqueo no se quitó: ${e.message}`, { tone: "error" }));
   };
   const one = day && isLong(b);
   return (
@@ -100,9 +106,9 @@ function RemoveSheet({ b, day, onClose, reload }) {
         <p className="mt-0.5 text-[15px] text-[#5a534b]">{cap(blockHoursText(b))}{b.reason ? ` · ${b.reason}` : ""}</p>
       </div>
       <div className="mt-4 space-y-2">
-        {one && <Btn v="dark" s="lg" className="w-full" disabled={busy} onClick={() => run(() => send("PUT", { ...b, skip: [...(b.skip || []), day] }), `Listo, se quitó solo el ${fmtDate(day)}`)}>Solo el {longDate(day).replace(",", "")}</Btn>}
-        <Btn v={one ? "dangerSoft" : "dark"} s="lg" className="w-full" disabled={busy} onClick={() => run(() => send("DELETE", { id: b.id }), "Listo, se quitó el bloqueo")}>{one ? "Quitarlo todo" : "Sí, quitar"}</Btn>
-        <Btn v="soft" s="lg" className="w-full" disabled={busy} onClick={onClose}>No, dejarlo así</Btn>
+        {one && <Btn v="dark" s="lg" className="w-full" onClick={() => run(saveBlock(change, { ...b, skip: [...(b.skip || []), day] }), `Listo, se quitó solo el ${fmtDate(day)}`)}>Solo el {longDate(day).replace(",", "")}</Btn>}
+        <Btn v={one ? "dangerSoft" : "dark"} s="lg" className="w-full" onClick={() => run(removeBlock(change, b), "Listo, se quitó el bloqueo")}>{one ? "Quitarlo todo" : "Sí, quitar"}</Btn>
+        <Btn v="soft" s="lg" className="w-full" onClick={onClose}>No, dejarlo así</Btn>
       </div>
     </Sheet>
   );
@@ -177,13 +183,12 @@ const draftOf = (b, day) => ({
 });
 
 // ─── Bloquear, paso a paso ──────────────────────────────────────────────────
-function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSeeAll }) {
+function BlockForm({ edit, day, data, cfg, today, onClose, change, onOpen, onSeeAll }) {
   const ui = useUI();
   const [f, setF] = useState(() => draftOf(edit, day));
   const [step, setStep] = useState(edit ? "revisar" : "tipo");
   const [review, setReview] = useState(!!edit); // ya llegó al resumen: cada cambio vuelve ahí
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null); // { saved, conflicts }
+  const [done, setDone] = useState(null); // { saved, conflicts, ok }: ok cuando el servidor confirma
   const [told, setTold] = useState(() => new Set());
   const set = (x) => setF((p) => ({ ...p, ...x }));
   const blocks = useMemo(() => data.blocks || [], [data.blocks]);
@@ -202,7 +207,7 @@ function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSee
     if (edit?.skip && f.kind !== "dia") d.skip = edit.skip;
     return d;
   }, [f, edit, today]);
-  const impact = useMemo(() => (step === "revisar" ? blockImpact(cfg, data.appts, blocks, draft, today, now) : null), [step, cfg, data.appts, blocks, draft, today, now]);
+  const impact = useMemo(() => (step === "revisar" && !done ? blockImpact(cfg, data.appts, blocks, draft, today, now) : null), [step, done, cfg, data.appts, blocks, draft, today, now]);
 
   const goto = (s) => { setStep(s); if (s === "revisar") setReview(true); };
   const next = (s) => goto(review ? "revisar" : s);
@@ -221,24 +226,19 @@ function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSee
   };
   const pickPeriod = (period) => { set({ period }); if (period !== "hours") next("revisar"); };
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      const saved = await send(edit ? "PUT" : "POST", draft);
-      const conflicts = impact?.conflicts || [];
-      await reload();
-      setDone({ saved, conflicts });
-    } catch (e) { ui.toast(e.message, { tone: "error" }); }
-    setBusy(false);
+  // La pantalla cambia de una vez; el servidor confirma por detrás. Si falla, vuelve al resumen con todo como estaba.
+  const save = () => {
+    const item = edit ? draft : { ...draft, id: newId() };
+    setDone({ saved: item, conflicts: impact?.conflicts || [], ok: false });
+    saveBlock(change, item, !edit).then(
+      (saved) => setDone((d) => d && { ...d, saved, ok: true }),
+      (e) => { setDone(null); ui.toast(`No quedó ${edit ? "guardado" : "bloqueado"}: ${e.message}`, { tone: "error" }); },
+    );
   };
-  const undo = async () => {
-    setBusy(true);
-    try {
-      await (edit ? send("PUT", edit) : send("DELETE", { id: done.saved.id }));
-      await reload();
-      ui.toast(edit ? "Listo, quedó como estaba antes" : "Listo, se quitó el bloqueo");
-      onClose();
-    } catch (e) { ui.toast(e.message, { tone: "error" }); setBusy(false); }
+  const undo = () => {
+    (edit ? saveBlock(change, edit) : removeBlock(change, done.saved)).catch((e) => ui.toast(`No se pudo deshacer: ${e.message}`, { tone: "error" }));
+    onClose();
+    ui.toast(edit ? "Listo, quedó como estaba antes" : "Listo, se quitó el bloqueo");
   };
 
   const notify = (a) => {
@@ -267,15 +267,15 @@ function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSee
     return (
       <Sheet open onClose={onClose} title={edit ? "Cambio guardado" : "Quedó bloqueado"}
         footer={<div className="space-y-2">
-          <Btn v="dark" s="lg" className="w-full" disabled={busy} onClick={onClose}>Listo</Btn>
+          <Btn v="dark" s="lg" className="w-full" onClick={onClose}>Listo</Btn>
           <div className="flex gap-2">
-            <Btn v="soft" className="flex-1 !px-2" disabled={busy} onClick={undo}>{busy ? "Un momento…" : "Deshacer"}</Btn>
-            <Btn v="soft" className="flex-1 !px-2" disabled={busy} onClick={onSeeAll}>Ver bloqueos</Btn>
+            <Btn v="soft" className="flex-1 !px-2" onClick={undo}>Deshacer</Btn>
+            <Btn v="soft" className="flex-1 !px-2" onClick={onSeeAll}>Ver bloqueos</Btn>
           </div>
         </div>}>
         <div className="flex items-start gap-3 rounded-[18px] bg-emerald-50 p-4 ring-1 ring-emerald-600/15">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1a8f47] text-white"><Icon name="check" size={18} strokeWidth={2.4} /></span>
-          <span className="min-w-0"><span className="block text-[16px] font-semibold leading-snug text-[#141210]">{whenText(done.saved)}, {blockHoursText(done.saved)}</span><span className="mt-0.5 block text-[15px] text-[#4a443d]">{done.saved.bays ? `La página recibe menos reservas: ${scopeText(done.saved).toLowerCase()} fuera de servicio.` : "La página ya no ofrece esas horas."}</span></span>
+          <span className="min-w-0"><span className="block text-[16px] font-semibold leading-snug text-[#141210]">{whenText(done.saved)}, {blockHoursText(done.saved)}</span><span className="mt-0.5 block text-[15px] text-[#4a443d]">{!done.ok ? "Avisándole a la página…" : done.saved.bays ? `La página recibe menos reservas: ${scopeText(done.saved).toLowerCase()} fuera de servicio.` : "La página ya no ofrece esas horas."}</span></span>
         </div>
         {n > 0 && (
           <section className="mt-6">
@@ -308,7 +308,7 @@ function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSee
             {back && <Btn v="soft" s="lg" onClick={() => setStep(back)}><Icon name="left" size={18} />Atrás</Btn>}
             {step === "dias" && <Btn v="dark" s="lg" className="flex-1" disabled={!daysReady || !!closedDay} onClick={() => next("horas")}>Seguir</Btn>}
             {step === "horas" && f.period === "hours" && <Btn v="dark" s="lg" className="flex-1" onClick={() => next("revisar")}>Seguir</Btn>}
-            {step === "revisar" && <Btn v="dark" s="lg" className="flex-1" disabled={busy || nothing} onClick={save}>{busy ? "Guardando…" : edit ? "Guardar" : "Sí, bloquear"}</Btn>}
+            {step === "revisar" && <Btn v="dark" s="lg" className="flex-1" disabled={nothing} onClick={save}>{edit ? "Guardar" : "Sí, bloquear"}</Btn>}
           </div>
         </div>
       )}>
@@ -397,6 +397,6 @@ function BlockForm({ edit, day, data, cfg, today, onClose, reload, onOpen, onSee
 
 /** pre: {} o { date } para bloquear · { edit } para cambiar · { remove, day } para quitar */
 export function BlockSheet({ pre, onSeeAll, ...p }) {
-  if (pre.remove) return <RemoveSheet b={pre.remove} day={pre.day} onClose={p.onClose} reload={p.reload} />;
+  if (pre.remove) return <RemoveSheet b={pre.remove} day={pre.day} onClose={p.onClose} change={p.change} />;
   return <BlockForm edit={pre.edit} day={pre.date} onSeeAll={onSeeAll} {...p} />;
 }

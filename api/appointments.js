@@ -90,21 +90,26 @@ const saveBlocks = async (blocks) => {
 // Bloqueos del panel: un día, un rango, unas horas, cada semana, o solo algunos puestos.
 const handleBlocks = async (req, res) => {
   const body = req.body || {};
-  let all;
+  const write = req.method === 'POST' || req.method === 'PUT';
+  let all, cfg;
   // Si no se pudo leer la lista, no se guarda nada: guardar encima borraría los demás bloqueos.
-  try { all = await readBlocks(); } catch { return res.status(503).json({ error: 'No pudimos leer los bloqueos. Intenta de nuevo.' }); }
+  try { [all, cfg] = await Promise.all([readBlocks(), write ? getAgenda() : null]); } catch { return res.status(503).json({ error: 'No pudimos leer los bloqueos. Intenta de nuevo.' }); }
   if (req.method === 'GET') {
     const today = nowBogota().date;
     return res.status(200).json(all.filter((b) => !blockEnd(b) || blockEnd(b) >= today).sort((a, b) => a.date.localeCompare(b.date)));
   }
-  if (req.method === 'POST' || req.method === 'PUT') {
-    const { block, error } = cleanBlock(body, await getAgenda());
+  if (write) {
+    const { block, error } = cleanBlock(body, cfg);
     if (error) return res.status(400).json({ error });
+    // El panel pone el id para no esperar. Si el mismo envío llega dos veces (red floja), no se duplica.
+    const own = req.method === 'POST' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(body.id || '') ? body.id : null;
+    const again = own && all.find((b) => b.id === own);
+    if (again) return res.status(200).json(again);
     const old = req.method === 'PUT' ? all.find((b) => b.id === body.id) : null;
     if (req.method === 'PUT' && !old) return res.status(404).json({ error: 'Ese bloqueo ya no existe.' });
     const key = (b) => JSON.stringify([b.date, blockEnd(b), blockHours(b), b.weekdays || [], b.bays || 0]);
     if (all.some((b) => b.id !== old?.id && key(b) === key(block))) return res.status(409).json({ error: 'Ese horario ya está bloqueado.' });
-    const saved = { id: old?.id || crypto.randomUUID(), ...block, created_at: old?.created_at || new Date().toISOString() };
+    const saved = { id: old?.id || own || crypto.randomUUID(), ...block, created_at: old?.created_at || new Date().toISOString() };
     const err = await saveBlocks(old ? all.map((b) => (b.id === old.id ? saved : b)) : [...all, saved]);
     if (err) return res.status(500).json({ error: err.message });
     return res.status(old ? 200 : 201).json(saved);
@@ -500,19 +505,36 @@ const sendReservaGratis = async (phone, name, params) => {
 // ─── Pantalla "Hoy" (admin) ────────────────────────────────────────
 const HOY_FIELDS = 'id, client_name, client_phone, service, vehicle_type, placa, date, time, created_date, status, stage, bay, delivery_at, duration_hours, traslado, address, payment_status, deposit_amount, service_value, sale_value, paid_at, receipt_path, tracking_token, channel, price_display, attribution, origin, confirmation_code, notes, client_email';
 const isCancelled = (a) => /cancel/i.test(a.status || '');
+// Enlaces de los comprobantes: todos en una sola consulta, y se reutilizan 40 min (duran 1 hora)
+const receiptUrls = new Map();
+const signReceipts = async (paths) => {
+  const now = Date.now();
+  for (const [p, v] of receiptUrls) if (v.until < now) receiptUrls.delete(p);
+  const missing = [...new Set(paths)].filter((p) => !receiptUrls.has(p));
+  if (!missing.length) return;
+  const { data } = await supabaseAdmin.storage.from('comprobantes').createSignedUrls(missing, 3600);
+  for (const x of data || []) if (x.signedUrl && !x.error) receiptUrls.set(x.path, { url: x.signedUrl, until: now + 40 * 60000 });
+};
 const handleHoy = async (req, res) => {
   // El panel ve un año de historial (incluye canceladas, para poder restaurarlas)
   const panel = req.query.action === 'panel';
   const since = new Date(Date.now() - (panel ? 400 : 240) * 86400000).toISOString();
-  let { data, error } = await supabaseAdmin.from('appointments').select(HOY_FIELDS).gte('created_date', since);
+  const now = nowBogota();
+  // Todo se pide al tiempo: la espera es la de la consulta más lenta, no la suma de todas
+  const [first, cfg, cards, pagos, blocks, views] = await Promise.all([
+    supabaseAdmin.from('appointments').select(HOY_FIELDS).gte('created_date', since),
+    getAgenda(),
+    allCards().catch((e) => { console.error('[loyalty]', e.message); return null; }),
+    getPagos(), getBlocks(),
+    panel ? loadVisits(now.date) : null,
+  ]);
+  let { data, error } = first;
   if (error) {
     // Sin el SQL nuevo: traer todo y seguir
     ({ data, error } = await supabaseAdmin.from('appointments').select('*').gte('created_date', since));
   }
   if (error) return res.status(500).json({ error: error.message });
   if (!panel) data = (data || []).filter((a) => !isCancelled(a));
-  const cfg = await getAgenda();
-  const now = nowBogota();
   const from = addDays(now.date, panel ? -366 : -21), to = addDays(now.date, panel ? 365 : 14);
   const list = [];
   for (const a of data || []) {
@@ -523,19 +545,16 @@ const handleHoy = async (req, res) => {
     const delivery = a.delivery_at
       ? { date: a.delivery_at.slice(0, 10), time: a.delivery_at.slice(11, 16) }
       : iso ? estimateDelivery(cfg, iso, `${hour ?? 8}:00`, Number(a.duration_hours) || serviceHours(a.service, SERVICES)) : null;
-    let receipt_url = null;
-    if (a.receipt_path && (pending || panel)) {
-      const { data: signed } = await supabaseAdmin.storage.from('comprobantes').createSignedUrl(a.receipt_path, 3600);
-      receipt_url = signed?.signedUrl || null;
-    }
-    list.push({ ...a, iso, hour, delivery, receipt_url, cancelled: isCancelled(a) });
+    list.push({ ...a, iso, hour, delivery, receipt_url: null, cancelled: isCancelled(a) });
   }
-  const cards = await allCards().catch((e) => { console.error('[loyalty]', e.message); return null; });
+  const withReceipt = list.filter((a) => a.receipt_path && (panel || a.payment_status === 'por_revisar'));
+  await signReceipts(withReceipt.map((a) => a.receipt_path)).catch((e) => console.error('[comprobantes]', e.message));
+  for (const a of withReceipt) a.receipt_url = receiptUrls.get(a.receipt_path)?.url || null;
   if (cards) for (const a of list) a.loyalty = cards.get(phoneKey(a.client_phone)) || null;
   res.setHeader('Cache-Control', 'no-store');
-  const base = { today: now.date, now: now.hour, cfg, pagos: await getPagos(), blocks: await getBlocks().catch(() => []), appts: list };
+  const base = { today: now.date, now: now.hour, cfg, pagos, blocks, appts: list };
   if (req.query.action !== 'panel') return res.status(200).json(base);
-  return res.status(200).json({ ...base, stats: await buildStats((data || []).filter((a) => !isCancelled(a)), now.date) });
+  return res.status(200).json({ ...base, stats: buildStats((data || []).filter((a) => !isCancelled(a)), now.date, views) });
 };
 
 // ─── Métricas del panel: embudo, ventas por origen, serie diaria y actividad ──
@@ -550,12 +569,19 @@ const channelName = (a) => {
   return 'Otro';
 };
 const dayOf = (ts) => new Date(new Date(ts).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-const buildStats = async (rows, today) => {
+// Visitas por día. Se recuerdan 2 minutos: el panel se refresca cada 40 segundos y son miles de filas.
+let visitsMemo = null;
+const loadVisits = async (today) => {
+  if (visitsMemo?.today === today && visitsMemo.until > Date.now()) return visitsMemo.by;
+  const { data, error } = await supabaseAdmin.from('page_views').select('session_id, created_at')
+    .gte('created_at', addDays(today, -29) + 'T05:00:00Z').limit(20000);
+  const by = {};
+  for (const v of data || []) { const d = dayOf(v.created_at); (by[d] ||= new Set()).add(v.session_id || v.created_at); }
+  if (!error) visitsMemo = { today, by, until: Date.now() + 120000 };
+  return by;
+};
+const buildStats = (rows, today, visitsBy) => {
   const since30 = addDays(today, -29), since14 = addDays(today, -13);
-  const { data: pv } = await supabaseAdmin.from('page_views').select('session_id, created_at, referrer')
-    .gte('created_at', since30 + 'T05:00:00Z').limit(20000);
-  const visitsBy = {};
-  for (const v of pv || []) { const d = dayOf(v.created_at); (visitsBy[d] ||= new Set()).add(v.session_id || v.created_at); }
   const inRange = (ts, from) => ts && dayOf(ts) >= from;
   const valueOf = (a) => Number(a.sale_value) || Number(a.service_value) || parseInt(String(a.price_display || '').replace(/\D/g, ''), 10) || 0;
   const web = rows.filter((a) => a.channel === 'web');

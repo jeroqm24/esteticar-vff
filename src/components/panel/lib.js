@@ -39,10 +39,11 @@ export const dayLabel = (iso, today) => {
   return cap(fmtDate(iso));
 };
 export const whenLabel = (a, today) => `${dayLabel(a.iso, today)}, ${fmtHour(a.hour ?? 8)}`;
+const LONG = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 export const longDate = (iso) => {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return LONG.format(new Date(Date.UTC(y, m - 1, d, 12)));
 };
 /** Lunes de la semana de iso */
 export const weekStart = (iso) => addDays(iso, -((weekday(iso) + 6) % 7));
@@ -82,12 +83,35 @@ export const CHANNEL = (a) => {
   return c ? cap(c) : "Otro";
 };
 
-export async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: await adminHeaders() });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.full = !!j.full; throw e; }
-  return j;
+/** Llama al servidor. Nunca espera para siempre: si no responde a tiempo, falla con un aviso claro. */
+export async function api(path, { wait, ...opts } = {}) {
+  const write = !!opts.method && opts.method !== "GET";
+  const ctl = new AbortController();
+  let timer;
+  const late = new Promise((_, fail) => {
+    timer = setTimeout(() => {
+      fail(new Error(write ? "El servidor no respondió. Revisa si quedó guardado antes de repetir." : "El servidor está tardando. Intenta de nuevo."));
+      ctl.abort();
+    }, wait || (write ? 30000 : 20000));
+  });
+  const call = async () => {
+    const headers = await adminHeaders();
+    let r;
+    try { r = await fetch(path, { ...opts, headers, signal: ctl.signal }); }
+    catch { throw new Error("No hay conexión a internet. Intenta de nuevo."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.full = !!j.full; throw e; }
+    return j;
+  };
+  try { return await Promise.race([call(), late]); } finally { clearTimeout(timer); }
 }
+
+/** Identificador creado aquí, para que lo nuevo se vea y se pueda deshacer sin esperar al servidor. */
+export const newId = () => {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
+};
 
 /** Lo último que cargó cada sección, para que al volver a ella aparezca al instante. Se borra al salir del panel. */
 export const memo = {};

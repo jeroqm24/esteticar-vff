@@ -34,7 +34,7 @@ export async function decidePayment(a, approve, ui, amount = null) {
 }
 
 // ─── Ficha de la cita ───────────────────────────────────────────────────────
-export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpen, hide }) {
+export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, onEdit, onOpen, hide }) {
   const ui = useUI();
   const a = appt;
   const [busy, setBusy] = useState(false);
@@ -48,20 +48,17 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
     .filter((x) => x.id !== a.id && last10(x.client_phone) && last10(x.client_phone) === last10(a.client_phone))
     .sort((x, y) => String(y.iso).localeCompare(String(x.iso))), [data.appts, a]);
 
-  const patch = async (updates, msg) => {
-    setBusy(true);
-    try {
-      await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates }) });
-      if (msg) ui.toast(msg);
-      onChanged();
-    } catch (e) { ui.toast(e.message, { tone: "error" }); }
-    setBusy(false);
+  // Se ve al instante y se guarda por detrás. Devuelve si quedó guardado.
+  const patch = (updates, msg, run) => {
+    const saving = changeAppt(a.id, updates, run);
+    if (msg) ui.toast(msg);
+    return saving.then(() => true, (e) => { ui.toast(`No se guardó: ${e.message}`, { tone: "error" }); return false; });
   };
 
-  const setStage = async (s) => {
+  const setStage = (s) => {
     if (s === stage) return;
     if (s === "entregado" && a.payment_status !== "aprobado" && !a.sale_value) { setAskValue(true); return; }
-    await patch({ stage: s }, `Marcado como ${STAGE[s].label.toLowerCase()}`);
+    patch({ stage: s }, `Marcado como ${STAGE[s].label.toLowerCase()}`);
     if (s === "listo") {
       const back = isPickup(a) && a.address ? "Te lo llevamos a la dirección que nos diste." : `Puedes pasar por él a ${ADDRESS}.`;
       const r = a.payment_status === "aprobado" ? restOf(a) : null;
@@ -70,19 +67,16 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
     }
   };
 
-  const deliverWithValue = async () => {
+  const deliverWithValue = () => {
     const v = parseInt(String(value).replace(/\D/g, ""), 10);
     if (!(v > 0) && !(redeemed && v === 0)) return; // $0 solo si es la lavada gratis de la tarjeta
-    setBusy(true);
-    try {
+    const updates = { stage: "entregado", sale_value: v };
+    setAskValue(false);
+    patch(updates, v > 0 ? `Entregado · venta de ${money(v)} registrada` : "Entregado · lavada gratis de la tarjeta", async () => {
       // Venta del taller: queda registrada y se envía a Meta para medir qué anuncios traen clientes
       if (v > 0) await api("/api/capi", { method: "POST", body: JSON.stringify({ appointment: a, kind: "purchase", value: v }) }).catch(() => {});
-      await api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { stage: "entregado", sale_value: v } }) });
-      ui.toast(v > 0 ? `Entregado · venta de ${money(v)} registrada` : "Entregado · lavada gratis de la tarjeta");
-      setAskValue(false);
-      onChanged();
-    } catch (e) { ui.toast(e.message, { tone: "error" }); }
-    setBusy(false);
+      return api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates }) });
+    });
   };
 
   const ensureToken = async () => {
@@ -124,7 +118,7 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, onEdit, onOpe
   const cancel = async () => {
     const ok = await ui.confirm({ title: "¿Cancelar esta cita?", text: "Se libera el horario. Puedes restaurarla después desde la ficha.", confirm: "Cancelar cita", cancel: "No", danger: true });
     if (!ok) return;
-    await patch({ status: "cancelada" }, "Cita cancelada");
+    if (!(await patch({ status: "cancelada" }, "Cita cancelada"))) return;
     if (a.client_phone && await ui.confirm({ title: "¿Avisarle al cliente?", text: "Se abre WhatsApp con el mensaje listo.", confirm: "Sí, avisar", cancel: "No" })) {
       openWA(a.client_phone, `Hola ${firstName(a.client_name)}, te escribimos de Esteticar sobre tu cita del ${dayLabel(a.iso, today).toLowerCase()} a las ${fmtHour(a.hour ?? 8)}. `);
     }
