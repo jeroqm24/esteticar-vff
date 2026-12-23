@@ -3,7 +3,6 @@ import { supabase } from "../../lib/supabase";
 import { fmtDate } from "../../lib/agenda";
 import { api } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
-import { BlockList } from "./Bloqueos";
 import { SERVICES } from "../../lib/constants";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
@@ -29,7 +28,7 @@ function Section({ title, text, children, className = "" }) {
   );
 }
 
-export default function Ajustes({ data, cfg, email, reload, onBlock }) {
+export default function Ajustes({ data, cfg, email, reload, onSeeBlocks }) {
   const ui = useUI();
   const run = async (fn, ok) => { try { await fn(); ui.toast(ok); reload(); } catch (e) { ui.toast(e.message, { tone: "error" }); } };
 
@@ -44,7 +43,7 @@ export default function Ajustes({ data, cfg, email, reload, onBlock }) {
           <Redes />
           <WhatsApp run={run} />
           <Horario cfg={cfg} run={run} />
-          <Bloqueos data={data} onBlock={onBlock} reload={reload} />
+          <Bloqueos onSeeBlocks={onSeeBlocks} />
         </div>
         <div className="min-w-0 space-y-2.5 lg:space-y-3">
           <Paginas />
@@ -178,11 +177,10 @@ function Horario({ cfg, run }) {
   );
 }
 
-function Bloqueos({ data, onBlock, reload }) {
+function Bloqueos({ onSeeBlocks }) {
   return (
-    <Section title="Bloqueos de la agenda" text="Vacaciones, una tarde libre o el almuerzo de todos los días: la página no ofrece esas horas. Domingos y festivos ya están cerrados solos.">
-      <BlockList blocks={data.blocks} today={data.today} reload={reload} onEdit={(b) => onBlock({ edit: b })} />
-      <Btn v="dark" className="mt-3 w-full" onClick={() => onBlock({ date: data.today })}><Icon name="lock" size={16} />Bloquear días u horas</Btn>
+    <Section title="Bloqueos de la agenda" text="Cierra días u horas para que la página no los ofrezca. Están en la Agenda, en la pestaña Bloqueos.">
+      <Btn v="dark" className="w-full" onClick={onSeeBlocks}>Ver bloqueos</Btn>
     </Section>
   );
 }

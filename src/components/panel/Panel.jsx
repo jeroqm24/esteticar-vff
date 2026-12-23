@@ -106,7 +106,7 @@ function Shell({ email }) {
   const [search, setSearch] = useState(false);
   const [more, setMore] = useState(false);
   const closeMore = useCallback(() => setMore(false), []);
-  const [blocking, setBlocking] = useState(null); // { date } | { edit } | { view: "lista" }
+  const [blocking, setBlocking] = useState(null); // { date } | { edit } | { remove, day }
   const closeBlock = useCallback(() => setBlocking(null), []);
 
   const load = useCallback(() => api("/api/appointments?action=panel")
@@ -119,21 +119,20 @@ function Shell({ email }) {
     sessionStorage.setItem("wa-setup", "1");
     api("/api/appointments?action=wa-setup", { method: "POST" }).catch(() => {});
   }, []);
-  useEffect(() => { localStorage.setItem("panel-view", view); }, [view]);
+  useEffect(() => { if (view !== "bloqueos") localStorage.setItem("panel-view", view); }, [view]);
   useEffect(() => () => { for (const k of Object.keys(memo)) delete memo[k]; }, []);
   const setTab = (t) => { setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0, behavior: "instant" }); };
 
-  // Atajos: Ctrl+K buscar · N nueva cita · B bloquear
+  // Atajos: Ctrl+K buscar · N nueva cita
   useEffect(() => {
     const k = (e) => {
       const typing = /input|textarea|select/i.test(document.activeElement?.tagName || "");
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); }
       else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "n" && !editing && !openId && !blocking) { e.preventDefault(); setEditing({}); }
-      else if (!typing && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "b" && !editing && !openId && !blocking) { e.preventDefault(); setBlocking({ date: day }); }
     };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [editing, openId, blocking, day]);
+  }, [editing, openId, blocking]);
 
   const view$ = useMemo(() => data && { ...data, appts: data.appts.filter((a) => !hidden.has(a.id)) }, [data, hidden]);
   const hide = (id, on) => setHidden((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n; });
@@ -183,6 +182,7 @@ function Shell({ email }) {
 
   const newAppt = (pre = {}) => setEditing({ ...pre, iso: pre.date || curDay, hour: pre.hour ?? 9 });
   const badge = { pagos: pending };
+  const seeBlocks = () => { setBlocking(null); setView("bloqueos"); setTab("agenda"); };
 
   return (
     <Page>
@@ -236,12 +236,12 @@ function Shell({ email }) {
           </button>
         )}
 
-        {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} onBlock={setBlocking} reload={load} />}
+        {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} onBlock={setBlocking} />}
         {tab === "pagos" && <Pagos data={view$} today={today} onOpen={(a) => setOpenId(a.id)} reload={load} />}
         {tab === "chats" && <Chats data={view$} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "clientes" && <Clientes data={view$} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
         {tab === "ventas" && <Ventas data={view$} today={today} onOpen={(a) => setOpenId(a.id)} />}
-        {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} onBlock={setBlocking} />}
+        {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} onSeeBlocks={seeBlocks} />}
       </main>
 
       {/* Barra inferior (celular) */}
@@ -279,9 +279,9 @@ function Shell({ email }) {
             </li>
           ))}
           <li>
-            <button onClick={() => { setMore(false); setBlocking({ date: today }); }} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-[#F7F5F0]">
+            <button onClick={() => { setMore(false); seeBlocks(); }} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left active:bg-[#F7F5F0]">
               <Icon name="lock" size={22} className="text-[#141210]" />
-              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-[#141210]">Bloquear agenda</span><span className="block text-[13px] text-[#6b645b]">Días, horas, vacaciones o cada semana</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold text-[#141210]">Bloqueos</span><span className="block text-[13px] text-[#6b645b]">Cerrar días u horas, y ver lo que está cerrado</span></span>
               <Icon name="right" size={18} className="text-[#b3aca2]" />
             </button>
           </li>
@@ -298,7 +298,7 @@ function Shell({ email }) {
         <CitaEditor appt={editing.id ? editing : { ...editing, id: undefined }} data={view$} cfg={cfg} today={today}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
       )}
-      {blocking && <BlockSheet key={blocking.edit?.id || "nuevo"} pre={blocking} data={view$} cfg={cfg} today={today} onClose={closeBlock} reload={load} onOpen={(a) => setOpenId(a.id)} />}
+      {blocking && <BlockSheet pre={blocking} onSeeAll={seeBlocks} data={view$} cfg={cfg} today={today} onClose={closeBlock} reload={load} onOpen={(a) => setOpenId(a.id)} />}
       {search && <Search data={view$} today={today} onClose={() => setSearch(false)} onOpen={(a) => { setSearch(false); setOpenId(a.id); }} onNew={() => { setSearch(false); newAppt(); }} />}
     </Page>
   );

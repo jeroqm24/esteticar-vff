@@ -173,7 +173,7 @@ export function UIProvider({ children }) {
   const withUndo = useCallback((text, run, { onUndo } = {}) => {
     let undone = false;
     const id = Math.random().toString(36).slice(2);
-    setToasts((t) => [...t.slice(-2), { id, text, undo: () => { undone = true; onUndo?.(); remove(id); } }]);
+    setToasts((t) => [...t.slice(-2), { id, text, undo: () => { undone = true; onUndo?.(); } }]);
     setTimeout(() => { remove(id); if (!undone) run(); }, 6000);
   }, [remove]);
 
@@ -188,7 +188,7 @@ export function UIProvider({ children }) {
           <div key={t.id} className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-medium shadow-[0_12px_32px_-8px_rgba(20,18,16,0.45)] animate-[sheetUp_.2s_ease-out] ${t.tone === "error" ? "bg-red-600 text-white" : "bg-[#141210] text-white"}`}>
             <Icon name={t.tone === "error" ? "alert" : "check"} size={18} className={t.tone === "error" ? "" : "text-[#D4A017]"} />
             <span className="min-w-0 flex-1">{t.text}</span>
-            {t.undo && <button onClick={t.undo} className="rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold text-[#D4A017] hover:bg-white/25">Deshacer</button>}
+            {t.undo && <button onClick={async () => { remove(t.id); try { await t.undo(); toast("Listo, se deshizo"); } catch (e) { toast(e.message || "No se pudo deshacer", { tone: "error" }); } }} className="rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold text-[#D4A017] hover:bg-white/25">Deshacer</button>}
           </div>
         ))}
       </div>
