@@ -402,15 +402,7 @@ export default async function handler(req, res) {
       .eq('phone', phone)
       .single();
 
-    const history = Array.isArray(conv?.history) ? conv.history : [];
-    const adminMsg = { role: 'admin', content: text.trim(), timestamp: new Date().toISOString() };
-    history.push(adminMsg);
-    if (history.length > 80) history.splice(0, history.length - 80);
-
-    await supabaseAdmin
-      .from('conversations')
-      .upsert({ phone, history, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
-
+    // Primero se envía: si WhatsApp no lo entrega, queda marcado en el chat
     let sent = false;
     if (phone.startsWith('ig_')) {
       const rawId = phone.replace('ig_', '');
@@ -421,6 +413,13 @@ export default async function handler(req, res) {
     } else if (!phone.startsWith('web_')) {
       sent = await sendWAMessage(phone, text.trim());
     }
+
+    const history = Array.isArray(conv?.history) ? conv.history : [];
+    history.push({ role: 'admin', content: text.trim(), timestamp: new Date().toISOString(), ...(sent ? {} : { failed: true }) });
+    if (history.length > 80) history.splice(0, history.length - 80);
+    await supabaseAdmin
+      .from('conversations')
+      .upsert({ phone, history, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
 
     return res.status(200).json({ ok: true, sent });
   }

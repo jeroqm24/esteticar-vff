@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { fmtDate } from "../../lib/agenda";
-import { api, money, cap, norm, prettyPhone, waLink, telLink, last10, priceOf, CHANNEL, openWA, inviteWeb, memo } from "./lib";
+import { api, money, cap, norm, prettyPhone, telLink, last10, priceOf, CHANNEL, openWA, inviteWeb, memo } from "./lib";
 
 import { Btn, Icon, Card, Avatar, Sheet, Empty, Skeleton, FilterTabs, useUI } from "./ui";
 import LoyaltyCard from "../v2/LoyaltyCard";
 
-export default function Clientes({ data, onOpen, onNew, reload }) {
+export default function Clientes({ data, onOpen, onNew, onChat, reload }) {
   const ui = useUI();
   const [list, setList] = useState(() => memo.clients || null);
   const [q, setQ] = useState("");
@@ -86,19 +86,19 @@ export default function Clientes({ data, onOpen, onNew, reload }) {
         </Card>
       )}
 
-      {sel && <ClientSheet c={sel} data={data} onClose={() => setSel(null)} onOpen={(a) => { setSel(null); onOpen(a); }} onNew={() => { setSel(null); onNew({ client_name: sel.name, client_phone: sel.phone, placa: sel.placas[0] || "" }); }} onDelete={() => remove(sel)} />}
+      {sel && <ClientSheet c={sel} data={data} onChat={onChat} onClose={() => setSel(null)} onOpen={(a) => { setSel(null); onOpen(a); }} onNew={() => { setSel(null); onNew({ client_name: sel.name, client_phone: sel.phone, placa: sel.placas[0] || "" }); }} onDelete={() => remove(sel)} />}
     </div>
   );
 }
 
-function ClientSheet({ c, data, onClose, onOpen, onNew, onDelete }) {
+function ClientSheet({ c, data, onClose, onOpen, onNew, onChat, onDelete }) {
   const visits = data.appts.filter((a) => last10(a.client_phone) === c.phone).sort((a, b) => String(b.iso).localeCompare(String(a.iso)));
   return (
     <Sheet open onClose={onClose}
       title={<div className="flex items-center gap-3"><Avatar name={c.name} size={48} /><div className="min-w-0"><h2 className="truncate font-heading text-[21px] font-extrabold text-[#141210]">{c.name || "Sin nombre"}</h2><p className="text-[14px] text-[#6b645b]">{prettyPhone(c.phone)}</p></div></div>}
       footer={<div className="flex gap-2"><Btn v="dark" className="flex-1" onClick={onNew}><Icon name="plus" size={17} />Nueva cita</Btn><Btn v="dangerSoft" onClick={onDelete}><Icon name="trash" size={17} />Eliminar</Btn></div>}>
       <div className="mb-4 grid grid-cols-2 gap-2">
-        <a href={waLink(c.phone)} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#1FAF55]/10 text-[14px] font-semibold text-[#137a3a]"><Icon name="chat" size={17} />WhatsApp</a>
+        <button type="button" onClick={() => onChat({ phone: c.phone, name: c.name })} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#1FAF55]/10 text-[14px] font-semibold text-[#137a3a] hover:bg-[#1FAF55]/15"><Icon name="chat" size={17} />WhatsApp</button>
         <a href={telLink(c.phone)} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#141210]/[0.06] text-[14px] font-semibold text-[#141210]"><Icon name="phone" size={17} />Llamar</a>
       </div>
       <dl className="grid grid-cols-3 gap-2">

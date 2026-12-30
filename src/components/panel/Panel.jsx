@@ -101,6 +101,7 @@ function Shell({ email }) {
   const [day, setDay] = useState(null);
   const [view, setView] = useState(() => localStorage.getItem("panel-view") || "dia");
   const [openId, setOpenId] = useState(null);
+  const [chat, setChat] = useState(null); // { phone, name, appt, from }: chat abierto desde una ficha
   const [editing, setEditing] = useState(null);
   const [hidden, setHidden] = useState(() => new Set());
   const [search, setSearch] = useState(false);
@@ -124,7 +125,7 @@ function Shell({ email }) {
   }, []);
   useEffect(() => { if (view !== "bloqueos") localStorage.setItem("panel-view", view); }, [view]);
   useEffect(() => () => { for (const k of Object.keys(memo)) delete memo[k]; }, []);
-  const setTab = (t) => { setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const setTab = (t) => { setChat(null); setTabState(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0, behavior: "instant" }); };
 
   // Atajos: Ctrl+K buscar · N nueva cita
   useEffect(() => {
@@ -184,6 +185,9 @@ function Shell({ email }) {
 
   const newAppt = (pre = {}) => setEditing({ ...pre, iso: pre.date || curDay, hour: pre.hour ?? 9 });
   const badge = { pagos: pending };
+  // El botón WhatsApp de una ficha abre el chat del panel; "Volver" regresa a donde estaba
+  const openChat = (c) => { setOpenId(null); setTab("chats"); setChat({ ...c, from: tab }); };
+  const backFromChat = () => { const { from, appt } = chat; setTab(from); if (appt) setOpenId(appt.id); };
   const seeBlocks = () => { setBlocking(null); setView("bloqueos"); setTab("agenda"); };
 
   return (
@@ -240,8 +244,8 @@ function Shell({ email }) {
 
         {tab === "agenda" && <Agenda data={view$} cfg={cfg} today={today} day={curDay} setDay={setDay} view={view} setView={setView} onOpen={(a) => setOpenId(a.id)} onNew={newAppt} onAdvance={advance} onBlock={setBlocking} />}
         {tab === "pagos" && <Pagos data={view$} today={today} onOpen={(a) => setOpenId(a.id)} reload={load} />}
-        {tab === "chats" && <Chats data={view$} onOpen={(a) => setOpenId(a.id)} />}
-        {tab === "clientes" && <Clientes data={view$} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
+        {tab === "chats" && <Chats key={chat?.phone || "chats"} data={view$} start={chat} onBack={chat && chat.from !== "chats" ? backFromChat : null} onOpen={(a) => setOpenId(a.id)} />}
+        {tab === "clientes" && <Clientes data={view$} onChat={openChat} onOpen={(a) => setOpenId(a.id)} onNew={(pre) => setEditing({ ...pre, iso: curDay, hour: 9 })} reload={load} />}
         {tab === "ventas" && <Ventas data={view$} today={today} onOpen={(a) => setOpenId(a.id)} />}
         {tab === "ajustes" && <Ajustes data={view$} cfg={cfg} email={email} reload={load} onSeeBlocks={seeBlocks} />}
       </main>
@@ -293,7 +297,7 @@ function Shell({ email }) {
 
       {openAppt && !editing && (
         <CitaSheet key={openAppt.id} appt={openAppt} data={view$} today={today} hide={hide}
-          onClose={() => setOpenId(null)} onChanged={load} changeAppt={changeAppt} onOpen={(a) => setOpenId(a.id)}
+          onClose={() => setOpenId(null)} onChanged={load} changeAppt={changeAppt} onChat={openChat} onOpen={(a) => setOpenId(a.id)}
           onEdit={(a) => setEditing(a)} />
       )}
       {editing && (

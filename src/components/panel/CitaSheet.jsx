@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { SERVICES } from "../../lib/constants";
 import { fmtDate, fmtHour, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
-  api, money, cap, firstName, prettyPhone, waLink, telLink, openWA, last10, isPickup, stageOf, priceOf,
+  api, money, cap, firstName, prettyPhone, telLink, openWA, last10, isPickup, stageOf, priceOf,
   inviteWeb, STAGES, STAGE, NEXT_STAGE, PAY, CHANNEL, SITE, ADDRESS, dayLabel, longDate, freeByHour, closedReason, isBlocked, norm, paidOf, restOf,
 } from "./lib";
 import { Btn, Icon, Chip, Avatar, Sheet, Field, inputCls, Segmented, useUI } from "./ui";
@@ -34,7 +34,7 @@ export async function decidePayment(a, approve, ui, amount = null) {
 }
 
 // ─── Ficha de la cita ───────────────────────────────────────────────────────
-export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, onEdit, onOpen, hide }) {
+export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, onEdit, onOpen, onChat, hide }) {
   const ui = useUI();
   const a = appt;
   const [busy, setBusy] = useState(false);
@@ -176,7 +176,7 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, o
       {/* Contacto */}
       {a.client_phone && (
         <div className="mb-4 grid grid-cols-2 gap-2">
-          <a href={waLink(a.client_phone)} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#1FAF55]/10 text-[14px] font-semibold text-[#137a3a] hover:bg-[#1FAF55]/15"><Icon name="chat" size={17} />WhatsApp</a>
+          <button type="button" onClick={() => onChat({ phone: a.client_phone, name: a.client_name, appt: a })} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#1FAF55]/10 text-[14px] font-semibold text-[#137a3a] hover:bg-[#1FAF55]/15"><Icon name="chat" size={17} />WhatsApp</button>
           <a href={telLink(a.client_phone)} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#141210]/[0.06] text-[14px] font-semibold text-[#141210] hover:bg-[#141210]/[0.1]"><Icon name="phone" size={17} />Llamar</a>
         </div>
       )}
