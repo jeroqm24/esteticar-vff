@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigationType } from "react-router-dom";
-import { BRAND, SERVICES, priceOn } from "../../lib/constants";
+import { BRAND, OFFER, MAX_COMBO_SAVE, priceOn } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
 import HeroSlides from "./HeroSlides";
 import Combos from "./Combos";
 import HowTo, { Delivery } from "./HowTo";
-import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
+import { I, press, btnDark, btnGold, BeforeAfter, H2, fmt, WebPerks, ServiceThumb, useNextSlot, LiveDot, srcSetOf, DirectionsButton } from "./shared";
 import { IconDefs, AppIcon, ICONS, card, SectionTag } from "./appkit";
 
 
@@ -33,14 +33,14 @@ const HERO_PERKS = [
 const ANNOUNCEMENTS = [
   "Beneficios exclusivos reservando por esta página",
   "Reservando aquí: recogida y entrega gratis en Manizales",
-  `Recubrimiento cerámico a mitad de precio: ${fmt(CERAMIC_PROMO.now)}`,
+  `Combos web: ahorra hasta ${fmt(MAX_COMBO_SAVE)}`,
   "Separa tu cupo con solo el 10 %",
 ];
 
 const FAQS = [
   ["¿Cómo separo mi cupo?", "Eliges servicio, día y hora, y transfieres el 10 % por Nequi o Bre-B. Subes el comprobante y listo. El resto lo pagas al recibir tu vehículo."],
   ["¿Cómo funciona la tarjeta de fidelidad?", "Arranca con el primer sello de regalo y cada servicio que reservas aquí suma otro. Con 10 sellos, tu siguiente Lavada Esencial es gratis. Sin registrarte."],
-  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 4 y 6 horas. Te lo entregamos el mismo día."],
+  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 5 y 6 horas. Te lo entregamos el mismo día."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses, según el uso."],
 ];
 
@@ -109,22 +109,21 @@ export default function LandingV2() {
 
   const priceFor = (s) => priceOn(s, vehicle);
   const catalog = useMemo(
-    () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car") && !s.combo)
+    () => OFFER.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car") && !s.combo)
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
     [vehicle]
   );
   const fromPrice = Math.min(...catalog.filter((s) => !s.cotizacion && s.price > 0).map(priceFor));
   const total = cart.reduce((sum, s) => sum + s.price, 0);
   const inCart = (id) => cart.some((s) => s.id === id);
-  const isCeramic = (s) => s.id.startsWith("recubrimiento-ceramico");
 
   const quoteCeramic = () => {
-    const c = SERVICES.find((s) => s.id === (vehicle === "moto" ? "recubrimiento-ceramico-moto" : "recubrimiento-ceramico"));
+    const c = OFFER.find((s) => s.id === (vehicle === "moto" ? "recubrimiento-ceramico-moto" : "recubrimiento-ceramico"));
     if (c) add(c, { open: true });
   };
 
   const add = (service, { open = false } = {}) => {
-    // Lo que va con cotización también se reserva aquí: el cerámico al precio de la promo, lo demás con precio por confirmar
+    // Lo que va con cotización también se reserva aquí, con precio por confirmar
     const price = service.cotizacion ? 0 : priceFor(service);
     if (!inCart(service.id)) track("AddToCart", { content_name: service.name, value: price, content_ids: [service.id] });
     setCart((prev) => (prev.some((s) => s.id === service.id) ? prev : [...prev, { ...service, price, priceDisplay: service.cotizacion ? "Precio por confirmar" : fmt(price) }]));
@@ -153,7 +152,7 @@ export default function LandingV2() {
   const navLinks = [
     ["Combos", "#combos"],
     ["Precios", "#precios"],
-    ["Cerámico", "#ceramico", "−50\u00a0%"],
+    ["Cerámico", "#ceramico"],
     ["Resultados", "#resultados"],
     ["Garantía", "#garantia"],
     ["Ubicación", "#ubicacion"],
@@ -277,32 +276,22 @@ export default function LandingV2() {
             <div className="relative min-h-[170px] overflow-hidden rounded-[22px] lg:min-h-[440px]">
               <img src="/despues-1.webp" srcSet={srcSetOf("/despues-1.webp")} sizes="(min-width: 1024px) 55vw, 100vw" decoding="async" alt="BMW X7 con recubrimiento cerámico en el taller de Esteticar" loading="lazy"
                 className="loaded absolute inset-0 h-full w-full object-cover" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-[12px] bg-white py-1.5 pl-1.5 pr-3 text-[13px] font-bold text-[#141210] shadow-[0_10px_24px_-10px_rgba(20,14,6,0.5)]">
-                <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-gradient-to-b from-[#FFF9EA] to-[#F3E2B8]"><svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">{ICONS.tag}</svg></span>
-                −50 % solo en la web
-              </span>
             </div>
             <div className="px-2 pb-3 pt-3 lg:py-8 lg:pl-0 lg:pr-10">
-              <SectionTag tone="gold" icon="tag" className="mb-3 bg-white">Promoción web</SectionTag>
-              <H2>Recubrimiento cerámico a mitad de precio</H2>
+              <SectionTag tone="gold" icon="shield" className="mb-3 bg-white">La protección más completa</SectionTag>
+              <H2>Recubrimiento cerámico</H2>
               <p className="mt-2 max-w-md text-[15px] leading-relaxed lg:mt-3 lg:text-[17px] text-[#5a534b] [text-wrap:pretty]">
                 Hasta 5 años de protección y brillo de concesionario.
               </p>
               <ul className={`mt-3 divide-y divide-[#141210]/[0.07] px-4 lg:mt-6 lg:px-5 ${card}`}>
-                {[["Carro", CERAMIC_PROMO.now, CERAMIC_PROMO.before], ["Camioneta", CERAMIC_PROMO.truckNow, CERAMIC_PROMO.truckBefore]].map(([label, now, before]) => (
-                  <li key={label} className="flex items-center justify-between gap-3 py-2.5 lg:py-4">
-                    <span className="text-[16px] font-semibold text-[#141210]">{label}</span>
-                    <span className="text-right">
-                      <span className="mr-1.5 inline text-[13px] max-[389px]:mr-0 max-[389px]:block sm:mr-2 tabular-nums text-[#756d63] line-through decoration-[#D4A017] sm:text-[14px]">{fmt(before)}</span>
-                      <span className="font-heading text-[19px] font-extrabold leading-none tracking-[-0.03em] text-[#141210] tabular-nums sm:text-[34px]">{fmt(now)}</span>
-                    </span>
-                  </li>
+                {["Protección hasta por 5 años", "El agua y el polvo resbalan", "Más resistencia al sol y a los químicos"].map((x) => (
+                  <li key={x} className="flex items-center gap-3 py-3 text-[16px] font-semibold text-[#141210] lg:py-4"><I.check className="shrink-0 text-[#8a650a]" />{x}</li>
                 ))}
               </ul>
-              <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">Precio fijo, sin sorpresas. Solo reservando en la web.</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#857d73]">El precio depende del tamaño y el estado de tu vehículo. Te lo confirmamos antes de empezar.</p>
               <div className="mt-3 flex gap-2 sm:items-center lg:mt-6 lg:gap-3">
                 <button onClick={quoteCeramic} className={`h-12 min-w-0 flex-1 px-4 text-[15px] sm:h-14 sm:flex-none sm:px-7 sm:text-[16px] ${btnDark}`}>
-                  <span className="sm:hidden">Reservar</span><span className="hidden sm:inline">Reservar con descuento</span> <I.arrow />
+                  Cotizar <I.arrow />
                 </button>
                 <Link to={vehicle === "moto" ? "/servicios/recubrimiento-ceramico-moto" : "/servicios/recubrimiento-ceramico"}
                   className={`inline-flex h-12 items-center justify-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-semibold sm:h-14 sm:px-6 sm:text-[16px] text-[#141210] shadow-[0_10px_24px_-16px_rgba(60,40,10,0.5)] ring-1 ring-[#141210]/[0.08] hover:ring-[#141210]/25 ${press}`}>
@@ -334,22 +323,20 @@ export default function LandingV2() {
             {/* Celular: filas compactas, foto a la derecha con el botón de agregar encima */}
             <ul className="mt-2 divide-y divide-[#141210]/[0.08] sm:hidden">
               {(showAll ? catalog : catalog.slice(0, 8)).map((s) => (
-                <ServiceRow key={s.id} s={s} price={priceFor(s)} added={inCart(s.id)} ceramic={isCeramic(s)} popular={POPULAR.includes(s.id)}
+                <ServiceRow key={s.id} s={s} price={priceFor(s)} added={inCart(s.id)} popular={POPULAR.includes(s.id)}
                   onToggle={() => (inCart(s.id) ? remove(s.id) : add(s))} onDetails={rememberSpot} />
               ))}
             </ul>
             <ul className="mt-6 hidden grid-cols-[minmax(0,1fr)] gap-3 sm:grid">
               {(showAll ? catalog : catalog.slice(0, 5)).map((s) => {
                 const added = inCart(s.id);
-                const ceramic = isCeramic(s);
                 return (
                   <li key={s.id} className={`flex items-center gap-3 p-3 sm:gap-4 sm:p-4 ${card}`}>
                     <Link to={`/servicios/${s.id}`} onClick={rememberSpot} className="group flex min-w-0 flex-1 items-start gap-3 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9A7009] sm:gap-4">
                       <ServiceThumb s={s} w={200} className="h-16 w-16 shrink-0 overflow-hidden rounded-[14px] min-[400px]:h-[76px] min-[400px]:w-[76px] sm:h-24 sm:w-24 sm:rounded-[16px]" />
                       <div className="min-w-0 flex-1">
-                        {(POPULAR.includes(s.id) || ceramic) && (
+                        {POPULAR.includes(s.id) && (
                           <div className="mb-1 flex flex-wrap gap-1.5">
-                            {ceramic && <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold leading-tight text-[#141210]">−50 % web</span>}
                             {POPULAR.includes(s.id) && <span className="inline-block whitespace-nowrap py-0.5 text-[12px] font-semibold leading-tight text-[#8a650a]">Más pedido</span>}
                           </div>
                         )}
@@ -361,14 +348,8 @@ export default function LandingV2() {
                       </div>
                     </Link>
                     <div className="flex shrink-0 flex-col items-end gap-2">
-                      {ceramic ? (
-                        <p className="text-right leading-tight">
-                          <span className="block text-[12px] text-[#857d73] line-through tabular-nums">{fmt(priceFor(s) * 2)}</span>
-                          <span className="text-[16px] font-bold tabular-nums text-[#141210]">{fmt(priceFor(s))}</span>
-                        </p>
-                      ) : (
-                        <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
-                      )}
+                                              <p className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(priceFor(s))}</p>
+
                       {!s.cotizacion && (
                         <p className="-mt-1 text-right text-[12px] font-bold leading-tight tabular-nums text-[#8a650a]">
                           <span className="font-medium text-[#6b635a]">Separas con</span> <span className="block min-[420px]:inline">{fmt(Math.round(priceFor(s) * 0.1))}</span>
@@ -608,7 +589,7 @@ export default function LandingV2() {
 }
 
 // Fila del catálogo en el celular
-function ServiceRow({ s, price, added, ceramic, popular, onToggle, onDetails }) {
+function ServiceRow({ s, price, added, popular, onToggle, onDetails }) {
   return (
     <li className="flex items-center gap-3 py-3">
       <Link to={`/servicios/${s.id}`} onClick={onDetails} className="min-w-0 flex-1" aria-label={`${s.name}: ver detalles`}>
@@ -616,8 +597,6 @@ function ServiceRow({ s, price, added, ceramic, popular, onToggle, onDetails }) 
         <p className="mt-0.5 line-clamp-1 text-[14px] text-[#5a534b]">{s.description}</p>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
           <span className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(price)}</span>
-          {ceramic && !s.cotizacion && <span className="text-[13px] tabular-nums text-[#756d63] line-through">{fmt(price * 2)}</span>}
-          {ceramic && !s.cotizacion && <span className="rounded-[5px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold leading-tight text-[#141210]">−50 % web</span>}
           {popular && <span className="text-[13px] font-semibold text-[#8a650a]">Más pedido</span>}
         </p>
         <p className="mt-0.5 text-[13px] tabular-nums text-[#756d63]">{!s.cotizacion && <>Separas con <strong className="font-semibold text-[#8a650a]">{fmt(Math.round(price * 0.1))}</strong> · </>}{s.time}</p>

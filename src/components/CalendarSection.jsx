@@ -528,7 +528,6 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
   const CAR_SERVICES = [
     "Lavada Esencial Carro",
     "Brillado a Máquina",
-    "Lavado de Chasis",
     "Lavado de Techo y Parasoles",
     "Descontaminación de Vidrios (todos)",
     "Descontaminación de Vidrios (parabrisas)",
@@ -536,7 +535,6 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
     "Lavado de Cojinería",
     "Mantenimiento Interior Sólo Cojinería",
     "Mantenimiento Interior Levantamiento del Alfombrado",
-    "Tratamiento 3 en 1 Manual",
     "Tratamiento 3 en 1 a Máquina",
     "Limpieza Técnica de Motor",
     "Recubrimiento Cerámico",

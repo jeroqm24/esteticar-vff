@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { db } from "../../lib/storage";
 import { adminHeaders } from "../../lib/adminFetch";
-import { SERVICES } from "../../lib/constants";
+import { SERVICES, OFFER } from "../../lib/constants";
 import {
   parseAgenda, buildCells, occupancy, estimateDelivery, serviceHours, addDays, weekday,
   nowBogota, fmtDate, fmtHour, hourOf, STAGES, toISODate, apptHour, spanishDate,
@@ -280,7 +280,7 @@ export function CarEditor({ appt, cfg, onClose, onSaved }) {
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2"><label className={label}>Servicio</label>
             <input list="agenda-servicios" value={f.service} onChange={set("service")} className={input} placeholder="Ej: Tratamiento 3 en 1 a Máquina" />
-            <datalist id="agenda-servicios">{SERVICES.map((s) => <option key={s.id} value={s.name} />)}</datalist>
+            <datalist id="agenda-servicios">{OFFER.map((s) => <option key={s.id} value={s.name} />)}</datalist>
           </div>
           <div><label className={label}>Cliente</label><input value={f.clientName} onChange={set("clientName")} className={input} /></div>
           <div><label className={label}>Celular</label><input type="tel" value={f.clientPhone} onChange={set("clientPhone")} className={input} /></div>

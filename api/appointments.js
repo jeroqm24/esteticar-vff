@@ -286,7 +286,7 @@ const priceFromCatalog = (ids, vehicle) => {
     const s = SERVICES.find((x) => x.id === id);
     if (!s) continue;
     names.push(s.name);
-    if (s.cotizacion) { total += s.webPrice || 0; continue; }
+    if (s.cotizacion) { continue; }
     total += priceOn(s, size);
   }
   return { total, names };

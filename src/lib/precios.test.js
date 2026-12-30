@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SERVICES, COMBOS, BOT_SERVICES, VEHICLE_LABEL, priceOn, regularOn, sizeOf } from "./constants.js";
+import { SERVICES, OFFER, COMBOS, BOT_SERVICES, VEHICLE_LABEL, priceOn, regularOn, sizeOf } from "./constants.js";
 
 // Lista de precios del dueño (30 dic 2026): [carro o moto, camioneta, 7 puestos]
 const LIST = {
@@ -31,5 +31,18 @@ describe("precios", () => {
 
   it("los bots dicen el precio del catálogo", () => {
     expect(BOT_SERVICES.find((s) => s.name === "Porcelanizado" && s.vehicle === "car").price).toBe("$750.000 (camioneta $850.000, 7 puestos $900.000) · 2 días");
+  });
+
+  it("lo retirado no se vende ni lo dicen los bots, pero las citas viejas conservan sus datos", () => {
+    for (const id of ["tratamiento-3en1-manual", "lavado-chasis", "tratamiento-3en1-manual-moto", "tratamiento-3en1-maquina-moto", "combo-como-nueva-moto", "combo-full-moto"]) {
+      expect(OFFER.some((s) => s.id === id)).toBe(false);
+      expect(SERVICES.some((s) => s.id === id)).toBe(true);
+    }
+    for (const c of COMBOS) for (const i of c.items) expect(OFFER.some((s) => s.id === i)).toBe(true);
+    expect(BOT_SERVICES.some((s) => /Manual|Chasis/.test(s.name))).toBe(false);
+  });
+
+  it("el cerámico va siempre con cotización", () => {
+    for (const s of OFFER.filter((x) => x.id.startsWith("recubrimiento-ceramico"))) expect([s.cotizacion, s.price]).toEqual([true, 0]);
   });
 });

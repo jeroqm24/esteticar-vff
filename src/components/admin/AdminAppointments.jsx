@@ -225,10 +225,10 @@ const HOUR_START = 8;
 const HOUR_END = 18;
 
 const CAR_SERVICES = [
-  "Lavada Esencial Carro","Brillado a Máquina","Lavado de Chasis","Lavado de Techo y Parasoles",
+  "Lavada Esencial Carro","Brillado a Máquina","Lavado de Techo y Parasoles",
   "Descontaminación de Vidrios (todos)","Descontaminación de Vidrios (parabrisas)",
   "Restauración de Farolas","Lavado de Cojinería","Mantenimiento Interior Sólo Cojinería",
-  "Mantenimiento Interior Levantamiento del Alfombrado","Tratamiento 3 en 1 Manual",
+  "Mantenimiento Interior Levantamiento del Alfombrado",
   "Tratamiento 3 en 1 a Máquina","Limpieza Técnica de Motor","Recubrimiento Cerámico","Porcelanizado",
 ];
 const MOTO_SERVICES = [

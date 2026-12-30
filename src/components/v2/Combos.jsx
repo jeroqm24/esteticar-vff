@@ -149,7 +149,7 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
           ))}
         </ul>
 
-        <ul className="mt-9 hidden grid-cols-3 items-stretch gap-5 py-6 lg:grid">
+        <ul className={`mt-9 hidden items-stretch gap-5 py-6 lg:grid ${list.length > 1 ? "grid-cols-3" : "mx-auto max-w-md grid-cols-1"}`}>
           {list.map((c) => (
             <ComboCard key={c.id} c={c} price={priceFor(c)} regular={regularOn(c, vehicle)} added={inCart(c.id)}
               onWant={() => onWant(c)} onDetails={onDetails} />

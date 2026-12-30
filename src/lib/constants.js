@@ -69,6 +69,7 @@ export const CAR_SERVICES = [
   },
   {
     id: "tratamiento-3en1-manual",
+    retired: true, // ya no se ofrece
     category: "car",
     name: "Tratamiento 3 en 1 Manual",
     price: 300000,
@@ -155,6 +156,7 @@ export const CAR_SERVICES = [
   },
   {
     id: "lavado-chasis",
+    retired: true, // ya no se ofrece
     category: "car",
     name: "Lavado de Chasis",
     price: 59000,
@@ -259,10 +261,9 @@ export const CAR_SERVICES = [
     id: "recubrimiento-ceramico",
     category: "car",
     name: "Recubrimiento Cerámico",
-    price: 1400000, // precio web fijo (−50 %): carro $1.400.000, camioneta $1.650.000
-    truckSurcharge: 250000,
-    webPrice: 1400000, // marca la promo web −50 % (el precio regular es el doble)
-    priceDisplay: "$1.400.000",
+    price: 0,
+    priceDisplay: "Bajo cotización",
+    cotizacion: true,
     time: "2 días",
     durationHours: 16,
     description: "Protección de alta gama con tecnología avanzada. Brillo profundo y dureza superior contra químicos, rayos UV y micro-rayones hasta por 5 años.",
@@ -285,6 +286,7 @@ export const MOTO_SERVICES = [
   },
   {
     id: "tratamiento-3en1-manual-moto",
+    retired: true, // ya no se ofrece
     category: "moto",
     name: "Tratamiento 3 en 1 Manual",
     price: 300000,
@@ -296,6 +298,7 @@ export const MOTO_SERVICES = [
   },
   {
     id: "tratamiento-3en1-maquina-moto",
+    retired: true, // ya no se ofrece
     category: "moto",
     name: "Tratamiento 3 en 1 a Máquina",
     price: 380000,
@@ -387,15 +390,15 @@ const COMBO_DEFS = [
     items: ["tratamiento-3en1-maquina", "lavado-cojineria", "descontaminacion-vidrios"],
     tagline: "Pintura corregida y sellada, sillas limpias y vidrios sin manchas." },
   { id: "combo-concesionario", category: "car", name: "Combo Concesionario", price: 799000, truckSurcharge: 10000, time: "3-4 días",
-    items: ["tratamiento-3en1-maquina", "mantenimiento-interior-alfombrado", "restauracion-farolas", "limpieza-motor", "lavado-chasis"],
-    tagline: "Por fuera, por dentro y por debajo, como salió del concesionario." },
+    items: ["tratamiento-3en1-maquina", "mantenimiento-interior-alfombrado", "restauracion-farolas", "limpieza-motor"],
+    tagline: "Por fuera y por dentro, como salió del concesionario." },
   { id: "combo-brillo-moto", category: "moto", name: "Combo Brillo Moto", price: 135000, time: "5-6 horas",
     items: ["lavada-esencial-moto", "brillado-tanque-moto", "brillado-farolas-moto"],
     tagline: "Lavado completo, tanque brillante y farolas claras." },
-  { id: "combo-como-nueva-moto", category: "moto", name: "Combo Como Nueva Moto", price: 319000, time: "6-7 horas",
+  { id: "combo-como-nueva-moto", retired: true, category: "moto", name: "Combo Como Nueva Moto", price: 319000, time: "6-7 horas",
     items: ["tratamiento-3en1-manual-moto", "brillado-farolas-moto", "descontaminacion-tuberia"],
     tagline: "Pintura descontaminada, corregida y sellada, con tubería y farolas." },
-  { id: "combo-full-moto", category: "moto", name: "Combo Full Moto", price: 369000, time: "7-8 horas",
+  { id: "combo-full-moto", retired: true, category: "moto", name: "Combo Full Moto", price: 369000, time: "7-8 horas",
     items: ["tratamiento-3en1-maquina-moto", "brillado-farolas-moto", "descontaminacion-tuberia"],
     tagline: "Corrección a máquina para el brillo más profundo, con tubería y farolas." },
 ];
@@ -414,10 +417,17 @@ const COMBO_LIST = COMBO_DEFS.map((c) => {
   };
 });
 // Recomendado = el combo con el que más dinero se ahorra (uno para carro y uno para moto)
-const bestSave = (cat) => Math.max(...COMBO_LIST.filter((c) => c.category === cat).map((c) => c.regular - c.price));
-export const COMBOS = COMBO_LIST.map((c) => ({ ...c, recommended: c.regular - c.price === bestSave(c.category) }));
+// (si solo queda un combo, no hay nada que recomendar)
+const active = (c) => !c.retired;
+const save = (c) => c.regular - c.price;
+const rivals = (cat) => COMBO_LIST.filter((c) => active(c) && c.category === cat);
+export const COMBOS = COMBO_LIST.filter(active).map((c) => ({ ...c, recommended: rivals(c.category).length > 1 && save(c) === Math.max(...rivals(c.category).map(save)) }));
+export const MAX_COMBO_SAVE = Math.max(...COMBOS.map(save));
 
-export const SERVICES = [...BASE, ...COMBOS];
+// SERVICES guarda también lo retirado (retired): las citas ya agendadas necesitan sus horas y su nombre.
+// Para mostrar, vender o cotizar se usa siempre OFFER.
+export const SERVICES = [...BASE, ...COMBO_LIST.filter((c) => c.retired), ...COMBOS];
+export const OFFER = SERVICES.filter(active);
 
 // Lista de precios para los bots: sale del mismo catálogo, así nunca dice un precio distinto al de la página.
 const pesos = (n) => "$" + n.toLocaleString("es-CO");
@@ -428,7 +438,7 @@ const botPrice = (s) => {
   const sizes = [s.truckSurcharge ? `camioneta ${pesos(priceOn(s, "truck"))}` : "", seven].filter(Boolean).join(", ");
   return pesos(s.price) + (sizes ? ` (${sizes})` : "") + (/día/.test(s.time) ? ` · ${s.time}` : "");
 };
-export const BOT_SERVICES = BASE.map((s) => ({ name: s.name, price: botPrice(s), vehicle: s.category }));
+export const BOT_SERVICES = BASE.filter(active).map((s) => ({ name: s.name, price: botPrice(s), vehicle: s.category }));
 
 // ─── PICKUP OPTIONS (Fixed pricing logic) ────────────────────────────────
 // El cliente trae y recoge = GRATIS

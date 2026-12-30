@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { addDays, fmtDate, fmtHour, hourOf, nowBogota } from "../../lib/agenda";
 import { AppIcon, card, SectionTag, ICONS } from "./appkit";
-import { SERVICES } from "../../lib/constants";
+import { SERVICES, MAX_COMBO_SAVE } from "../../lib/constants";
 
 // Piezas de diseño compartidas por la página principal y las páginas de cada servicio.
 export const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
-// Cerámico con promo web −50 %: precio fijo por vehículo; el regular es el doble
-export const CERAMIC_PROMO = { now: 1400000, before: 2800000, truckNow: 1650000, truckBefore: 3300000 };
 
 // Versión liviana (900 px) de las fotos del taller: el celular descarga un tercio.
 export const srcSetOf = (src) => (/\.webp$/.test(src) ? `${src.replace(/\.webp$/, "-900.webp")} 900w, ${src} 1400w` : undefined);
@@ -220,7 +218,7 @@ export function H2({ children, className = "", light = false }) {
 // ─── Beneficios exclusivos de la web (grande, para que se note) ─────
 export const WEB_PERKS = [
   ["Gratis", "Recogida y entrega", "En Manizales. Por otros medios cuesta $9.000.", "car"],
-  ["−50 %", "Recubrimiento cerámico", "Carro $1.400.000, camioneta $1.650.000.", "tag"],
+  [fmt(MAX_COMBO_SAVE), "Ahorro en combos", "Es lo máximo que te ahorras frente a pagar por separado.", "tag"],
   ["10 = 1", "Tarjeta de fidelidad", "10 sellos, 1 Lavada Esencial gratis. El primero va de regalo.", "card"],
   ["10 %", "Separas tu cupo", "El resto, al recibir tu vehículo.", "wallet"],
 ];

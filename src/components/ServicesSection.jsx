@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { SERVICES } from "../lib/constants";
+import { OFFER as SERVICES } from "../lib/constants";
 import { pixelViewContent, pixelContact } from "../lib/pixel";
 
 function ServicePod({ service, index, isTruck }) {

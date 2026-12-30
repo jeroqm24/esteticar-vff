@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { SERVICES, priceOn, sizeOf } from "../../lib/constants";
+import { SERVICES, OFFER, priceOn, sizeOf } from "../../lib/constants";
 import { fmtDate, fmtHour, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, telLink, openWA, last10, isPickup, stageOf, priceOf,
@@ -485,7 +485,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
 
         <Field label="Servicio" error={err.service} hint={f.service.trim() ? `Toma unas ${hrs} h de trabajo` : undefined}>
           <input className={inputCls} list="panel-servicios" value={f.service} onChange={(e) => pickService(e.target.value)} placeholder="Busca o escribe el servicio" />
-          <datalist id="panel-servicios">{SERVICES.map((s) => <option key={s.id} value={s.name}>{s.priceDisplay}</option>)}</datalist>
+          <datalist id="panel-servicios">{OFFER.map((s) => <option key={s.id} value={s.name}>{s.priceDisplay}</option>)}</datalist>
         </Field>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

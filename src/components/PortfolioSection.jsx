@@ -14,7 +14,6 @@ const DEFAULT_SERVICES = [
   "Recubrimiento Cerámico",
   "Porcelanizado",
   "Tratamiento 3 en 1 a Máquina",
-  "Tratamiento 3 en 1 Manual",
   "Mantenimiento Interior Sólo Cojinería",
   "Mantenimiento Interior Levantamiento del Alfombrado",
   "Lavado de Cojinería",

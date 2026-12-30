@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { SERVICES, priceOn, regularOn } from "../../lib/constants";
+import { SERVICES, OFFER, priceOn, regularOn } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
-import { I, btnDark, btnGold, press, H2, fmt, CERAMIC_PROMO, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
+import { I, btnDark, btnGold, press, H2, fmt, WebPerks, ServiceThumb, processOf, useNextSlot, LiveDot, DirectionsButton } from "./shared";
 import { EXPLAIN } from "./explain";
 import { IconDefs, AppIcon, card, SectionTag } from "./appkit";
 import { Delivery } from "./HowTo";
@@ -20,13 +20,11 @@ import { Delivery } from "./HowTo";
 
 // Titulares con promesa concreta (el anuncio debe decir lo mismo). Lo demás sale del catálogo.
 const COPY = {
-  "recubrimiento-ceramico": { h1: "Recubrimiento cerámico a mitad de precio", promise: "Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.", photo: "ceramic",
-    bullets: ["Protección hasta por 5 años", "Brillo profundo y efecto hidrofóbico: el agua y el polvo resbalan", "Más resistencia contra químicos, rayos UV y micro-rayones", "Precio fijo: carro $1.400.000 y camioneta $1.650.000, sin sorpresas"] },
+  "recubrimiento-ceramico": { h1: "Años de brillo y protección para tu carro", promise: "Hasta 5 años de protección contra sol, lluvia ácida, químicos y micro-rayones, con brillo de concesionario.", photo: "ceramic",
+    bullets: ["Protección hasta por 5 años", "Brillo profundo y efecto hidrofóbico: el agua y el polvo resbalan", "Más resistencia contra químicos, rayos UV y micro-rayones", "Precio según el tamaño y el estado de tu carro, confirmado antes de empezar"] },
   "recubrimiento-ceramico-moto": { h1: "Recubrimiento cerámico para tu moto", promise: "Protección de alta gama contra UV, químicos y micro-rayones hasta por 5 años.", photo: "moto" },
   "tratamiento-3en1-maquina": { h1: "Quita los micro-rayones y recupera el brillo en un día", promise: "Descontaminamos, corregimos con pulidora orbital y sellamos la pintura. Listo el mismo día.", photo: "paint",
     bullets: ["Descontaminación con arcilla", "Corrección con pulidora orbital de doble acción", "Quita swirls y micro-rayones", "Sellado protector final"] },
-  "tratamiento-3en1-manual": { h1: "Tu pintura descontaminada, corregida y sellada en una sesión", promise: "Triple intervención para devolverle el brillo a tu carro el mismo día.", photo: "paint",
-    bullets: ["Descontaminación de la pintura", "Corrección de brillo manual", "Sellado protector", "Listo el mismo día"] },
   "brillado-maquina": { h1: "Brillo tipo espejo en 2 a 3 horas", promise: "Pulido profesional con máquina para que tu carro refleje como nuevo.", photo: "paint" },
   "lavada-esencial-carro": { h1: "Tu carro limpio sin moverte de la casa", promise: "Lavada Esencial con protocolo de dos baldes. Pasamos por él y te lo devolvemos gratis.", photo: "car",
     bullets: ["Lavado exterior con protocolo de dos baldes", "Secado con microfibra premium", "Limpieza de rines", "Recogida y entrega gratis en Manizales reservando aquí"] },
@@ -70,9 +68,8 @@ export default function ServicePage() {
 }
 
 function ServiceView({ id }) {
-  const service = SERVICES.find((s) => s.id === id && (s.category === "car" || s.category === "moto"));
+  const service = OFFER.find((s) => s.id === id && (s.category === "car" || s.category === "moto"));
   const isMoto = service?.category === "moto";
-  const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
   const combo = !!service?.combo; // combos: oferta solo en la web, con el precio por separado tachado
   const comboParts = combo ? service.items.map((x) => SERVICES.find((s) => s.id === x)).filter(Boolean) : [];
   const [size, setSize] = useState("car"); // car | truck | seven
@@ -94,7 +91,7 @@ function ServiceView({ id }) {
   const steps = processOf(service, 900);
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
   // Otros del mismo tipo: primero los destacados, sin repetir el actual
-  const related = !service ? [] : SERVICES
+  const related = !service ? [] : OFFER
     .filter((r) => r.category === service.category && r.id !== service.id && !r.hidden && !r.combo)
     .sort((a, b) => rank(b) - rank(a))
     .slice(0, 4);
@@ -135,13 +132,6 @@ function ServiceView({ id }) {
           <p className="mt-1 font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
           {regular > price && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(regular - price)} ({Math.round((1 - price / regular) * 100)} %)</p>}
         </>
-      ) : ceramic ? (
-        <>
-          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Antes <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(price * 2)}</span> · −50 % web</p>
-          <p className="mt-1 font-heading text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[52px]">
-            {fmt(price)}
-          </p>
-        </>
       ) : service.cotizacion ? (
         <p className="font-heading text-[34px] font-extrabold leading-none tracking-[-0.03em]">A cotizar</p>
       ) : (
@@ -179,7 +169,7 @@ function ServiceView({ id }) {
           </figure>
           <div className="lg:order-1">
             <SectionTag tone="gold" icon="gift">
-              {combo ? "Oferta solo en la página web" : <>Reservando aquí: {ceramic ? "−50 % y recogida gratis" : "recogida gratis"}</>}
+              {combo ? "Oferta solo en la página web" : <>Reservando aquí: recogida gratis</>}
             </SectionTag>
             <h1 className="mt-4 font-heading text-[36px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#141210] [text-wrap:balance] sm:text-[52px]">
               {copy.h1 || (combo ? service.name : `${service.name} en Manizales`)}
@@ -203,7 +193,7 @@ function ServiceView({ id }) {
                 </p>
               )}
               <button onClick={reserve} className={`mt-5 h-14 w-full px-7 text-[17px] ${btnGold}`}>Reservar ahora <I.arrow /></button>
-              <p className="mt-3 text-center text-[13px] text-[#6b635a]">Separas con solo el 10 %. El resto, al recibir tu vehículo.</p>
+              <p className="mt-3 text-center text-[13px] text-[#6b635a]">{service.cotizacion ? "Reservas sin pagar nada. Te confirmamos el precio antes de empezar." : "Separas con solo el 10 %. El resto, al recibir tu vehículo."}</p>
             </div>
           </div>
         </section>
@@ -345,7 +335,6 @@ function ServiceView({ id }) {
                 <Link to={`/servicios/${r.id}`} className={`group block h-full overflow-hidden p-2 ${card} hover:ring-[#141210]/20 ${press}`}>
                   <div className="relative aspect-[4/3] overflow-hidden rounded-[15px]">
                     <ServiceThumb s={r} w={500} labels className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]" />
-                    {r.webPrice ? <span className="absolute left-2 top-2 whitespace-nowrap rounded-[4px] bg-[#D4A017] px-1.5 py-0.5 text-[12px] font-bold text-[#141210]">−50 % web</span> : null}
                   </div>
                   <div className="px-2 pb-2 pt-3 sm:px-2.5">
                     <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#141210]">{r.name}</p>

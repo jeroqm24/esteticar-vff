@@ -3,7 +3,7 @@ import { supabase } from "../../lib/supabase";
 import { fmtDate } from "../../lib/agenda";
 import { api } from "./lib";
 import { Btn, Icon, Card, Field, inputCls, Segmented, Skeleton, useUI } from "./ui";
-import { SERVICES } from "../../lib/constants";
+import { OFFER } from "../../lib/constants";
 
 const DAYS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"]];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6);
@@ -309,8 +309,7 @@ const URL_TAGS = "utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.na
 function Paginas() {
   const ui = useUI();
   const [cat, setCat] = useState("car");
-  const list = SERVICES.filter((x) => x.category === cat)
-    .sort((a, b) => Number(!!b.webPrice) - Number(!!a.webPrice));
+  const list = OFFER.filter((x) => x.category === cat);
   const copy = async (text, msg) => { await navigator.clipboard?.writeText(text).catch(() => {}); ui.toast(msg); };
   return (
     <Section title="Páginas para anuncios" text="Una página por servicio, sin menú, con el servicio ya elegido. Usa este enlace como destino del anuncio.">
