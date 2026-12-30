@@ -214,7 +214,7 @@ function ConfirmDeleteModal({ name, onConfirm, onCancel, loading }) {
   );
 }
 
-const VEHICLE_OPTIONS = ["Carro", "Camioneta", "Moto"];
+const VEHICLE_OPTIONS = ["Carro", "Camioneta", "Camioneta 7 puestos", "Moto"];
 const TRASLADO_OPTIONS = [
   { value: "", label: "Sin traslado" },
   { value: "Solo recogida", label: "Solo recogida · $7.000" },

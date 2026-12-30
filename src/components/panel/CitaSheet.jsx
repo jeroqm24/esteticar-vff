@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { SERVICES } from "../../lib/constants";
+import { SERVICES, priceOn, sizeOf } from "../../lib/constants";
 import { fmtDate, fmtHour, weekday, spanishDate, serviceHours, estimateDelivery, hourOf } from "../../lib/agenda";
 import {
   api, money, cap, firstName, prettyPhone, telLink, openWA, last10, isPickup, stageOf, priceOf,
@@ -373,7 +373,7 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, o
 }
 
 // ─── Crear o editar cita ────────────────────────────────────────────────────
-const VEHICLES = [["Carro", "Carro"], ["Camioneta", "Camioneta"], ["Moto", "Moto"]];
+const VEHICLES = [["Carro", "Carro"], ["Camioneta", "Camioneta"], ["Camioneta 7 puestos", "7 puestos"], ["Moto", "Moto"]];
 const bayList = (n) => Array.from({ length: n }, (_, i) => `Puesto ${i + 1}`);
 
 export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
@@ -412,7 +412,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
 
   const pickService = (name) => {
     const s = SERVICES.find((x) => norm(x.name) === norm(name));
-    setF((x) => ({ ...x, service: name, value: s && !x.value ? String(s.price + (x.vehicle_type === "Camioneta" && s.truckSurcharge ? s.truckSurcharge : 0)) : x.value }));
+    setF((x) => ({ ...x, service: name, value: s && !x.value ? String(priceOn(s, sizeOf(x.vehicle_type))) : x.value }));
   };
 
   const save = async () => {

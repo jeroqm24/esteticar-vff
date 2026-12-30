@@ -44,15 +44,24 @@ export const NAV_ITEMS = [
   { label: "Portafolio", href: "/portafolio" },
 ];
 
+// ─── TAMAÑO DEL VEHÍCULO ─────────────────────────
+// Un solo cálculo para la página, el cobro, el panel y los bots.
+// truckSurcharge / sevenSurcharge: cuánto más vale que en carro. Sin precio propio de 7 puestos, vale como camioneta.
+export const VEHICLE_LABEL = { car: "Carro", truck: "Camioneta", seven: "Camioneta 7 puestos", moto: "Moto" };
+export const sizeOf = (label) => (/7|siete/i.test(label || "") ? "seven" : /camioneta/i.test(label || "") ? "truck" : /moto/i.test(label || "") ? "moto" : "car");
+export const priceOn = (s, v) => s.price + (v === "seven" ? s.sevenSurcharge ?? s.truckSurcharge ?? 0 : v === "truck" ? s.truckSurcharge || 0 : 0);
+/** Lo que cuestan por separado los servicios de un combo, para ese tamaño de vehículo */
+export const regularOn = (c, v) => c.regulars?.[v] ?? c.regular;
+
 // ─── CAR SERVICES ────────────────────────────────
 export const CAR_SERVICES = [
   {
     id: "lavada-esencial-carro",
     category: "car",
     name: "Lavada Esencial Carro",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 55000,
     truckSurcharge: 10000,
+    priceDisplay: "$55.000",
     time: "2-2.5 horas",
     durationHours: 2,
     description: "Lavado exterior meticuloso con protocolo de dos baldes, secado con microfibra premium y limpieza de rines.",
@@ -74,9 +83,9 @@ export const CAR_SERVICES = [
     id: "tratamiento-3en1-maquina",
     category: "car",
     name: "Tratamiento 3 en 1 a Máquina",
-    price: 380000,
-    priceDisplay: "$380.000",
-    truckSurcharge: 10000,
+    price: 420000,
+    truckSurcharge: 30000,
+    priceDisplay: "$420.000",
     time: "5-6 horas",
     durationHours: 6,
     description: "Corrección profesional con pulidora orbital de doble acción. Máximo nivel de restauración de brillo.",
@@ -86,20 +95,46 @@ export const CAR_SERVICES = [
     id: "brillado-maquina",
     category: "car",
     name: "Brillado a Máquina",
-    price: 100000,
-    priceDisplay: "$100.000",
+    price: 120000,
+    truckSurcharge: 30000,
+    priceDisplay: "$120.000",
     time: "2-3 horas",
     durationHours: 3,
     description: "Pulido profesional con máquina rotativa para obtener un reflejo perfecto tipo espejo.",
     why: "Cuando necesitas ese brillo imposible que solo consigue la máquina.",
   },
   {
+    id: "brillado-mano",
+    category: "car",
+    name: "Brillado a Mano",
+    price: 80000,
+    truckSurcharge: 10000,
+    priceDisplay: "$80.000",
+    time: "2-3 horas",
+    durationHours: 3,
+    description: "Brillado de la pintura a mano, panel por panel, para devolverle vida al color.",
+    why: "Una forma más suave y económica de recuperar el brillo, sin máquina.",
+  },
+  {
+    id: "desmanchado",
+    category: "car",
+    name: "Desmanchado",
+    price: 80000,
+    truckSurcharge: 20000,
+    priceDisplay: "$80.000",
+    time: "1-2 horas",
+    durationHours: 2,
+    description: "Quitamos las manchas que el lavado normal no saca.",
+    why: "Cuando el carro está limpio pero las manchas siguen ahí.",
+  },
+  {
     id: "mantenimiento-interior-cojineria",
     category: "car",
     name: "Mantenimiento Interior Sólo Cojinería",
-    price: 300000,
-    truckSurcharge: 30000,
-    priceDisplay: "$300.000",
+    price: 350000,
+    truckSurcharge: 50000,
+    sevenSurcharge: 100000,
+    priceDisplay: "$350.000",
     time: "2 días",
     durationHours: 16,
     description: "Lavado esencial + lavada de sillas, lavada del techo y limpieza y aspirada de carteras.",
@@ -109,9 +144,10 @@ export const CAR_SERVICES = [
     id: "mantenimiento-interior-alfombrado",
     category: "car",
     name: "Mantenimiento Interior Levantamiento del Alfombrado",
-    price: 360000,
-    truckSurcharge: 30000,
-    priceDisplay: "$360.000",
+    price: 390000,
+    truckSurcharge: 60000,
+    sevenSurcharge: 110000,
+    priceDisplay: "$390.000",
     time: "2 días",
     durationHours: 16,
     description: "Lavado esencial + desmonte del alfombrado, lavada de sillas, lavada del techo y limpieza y aspirada de carteras.",
@@ -132,8 +168,8 @@ export const CAR_SERVICES = [
     id: "lavado-techo",
     category: "car",
     name: "Lavado de Techo",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 65000,
+    priceDisplay: "$65.000",
     time: "1-2 horas",
     durationHours: 2,
     description: "Limpieza especializada del cielo raso del vehículo, eliminación de manchas y restauración de la tela.",
@@ -143,8 +179,9 @@ export const CAR_SERVICES = [
     id: "lavado-cojineria",
     category: "car",
     name: "Lavado de Cojinería",
-    price: 199000,
-    priceDisplay: "$199.000",
+    price: 249000,
+    sevenSurcharge: 31000,
+    priceDisplay: "$249.000",
     time: "1 día",
     durationHours: 8,
     description: "Lavado profundo de asientos con extractor, eliminación de manchas y neutralización de olores.",
@@ -154,30 +191,52 @@ export const CAR_SERVICES = [
     id: "descontaminacion-vidrios",
     category: "car",
     name: "Descontaminación de Vidrios",
-    price: 60000,
-    priceDisplay: "$60.000 – $250.000",
-    time: "1-3 horas",
+    price: 280000,
+    priceDisplay: "$280.000",
+    time: "2-3 horas",
     durationHours: 3,
-    description: "Remoción de contaminación férrica, cal y residuos adheridos al vidrio para máxima visibilidad. $60.000 es solo el parabrisas delantero; todos los vidrios valen $250.000.",
+    description: "Remoción de contaminación férrica, cal y residuos adheridos al vidrio para máxima visibilidad. Incluye todos los vidrios del vehículo.",
     why: "Vidrios limpios no es solo estética. Es seguridad. Mejora la visibilidad nocturna hasta un 40%.",
+  },
+  {
+    id: "descontaminacion-panoramico",
+    category: "car",
+    name: "Descontaminación del Panorámico",
+    price: 75000,
+    priceDisplay: "$75.000",
+    time: "1 hora",
+    durationHours: 1,
+    description: "Remoción de cal, manchas de agua y residuos adheridos al vidrio panorámico delantero.",
+    why: "Es el vidrio por el que miras la vía. Limpio, ves mejor de noche y con lluvia.",
   },
   {
     id: "restauracion-farolas",
     category: "car",
     name: "Restauración de Farolas",
-    price: 180000,
-    priceDisplay: "$180.000",
+    price: 220000,
+    priceDisplay: "$220.000",
     time: "2-3 horas",
     durationHours: 3,
     description: "Pulido y sellado UV de farolas opacas. Restauración completa de transparencia y luminosidad.",
     why: "Farolas opacas reducen la iluminación hasta un 70%. Restaurarlas es proteger tu inversión.",
   },
   {
+    id: "mantenimiento-plasticos",
+    category: "car",
+    name: "Mantenimiento de Plásticos Internos",
+    price: 40000,
+    priceDisplay: "$40.000",
+    time: "1 hora",
+    durationHours: 1,
+    description: "Limpieza y cuidado de los plásticos del interior: tablero, puertas y consola.",
+    why: "Es lo que ves y tocas cada vez que manejas.",
+  },
+  {
     id: "limpieza-motor",
     category: "car",
     name: "Limpieza Técnica de Motor",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 40000,
+    priceDisplay: "$40.000",
     time: "2 horas",
     durationHours: 2,
     description: "Limpieza especializada del motor con protocolo de seguridad riguroso que protege cada componente eléctrico y mecánico.",
@@ -187,9 +246,10 @@ export const CAR_SERVICES = [
     id: "porcelanizado",
     category: "car",
     name: "Porcelanizado",
-    price: 0,
-    priceDisplay: "Bajo cotización",
-    cotizacion: true,
+    price: 750000,
+    truckSurcharge: 100000,
+    sevenSurcharge: 150000,
+    priceDisplay: "$750.000",
     time: "2 días",
     durationHours: 16,
     description: "Acabado terso y brillo radiante que repele el polvo y el agua. Protección de 6 meses a 1 año que resalta el color original.",
@@ -216,8 +276,8 @@ export const MOTO_SERVICES = [
     id: "lavada-esencial-moto",
     category: "moto",
     name: "Lavada Esencial Moto",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 55000,
+    priceDisplay: "$55.000",
     time: "2-2.5 horas",
     durationHours: 2,
     description: "Lavado completo exterior con atención a motor, rines, guardabarros y todos los detalles de la moto.",
@@ -249,8 +309,8 @@ export const MOTO_SERVICES = [
     id: "brillado-tanque-moto",
     category: "moto",
     name: "Brillado de Tanque",
-    price: 59000,
-    priceDisplay: "$59.000",
+    price: 50000,
+    priceDisplay: "$50.000",
     time: "1-2 horas",
     durationHours: 2,
     description: "Corrección y brillado del tanque de combustible, removiendo micro-rayones y restaurando el acabado.",
@@ -260,19 +320,30 @@ export const MOTO_SERVICES = [
     id: "brillado-farolas-moto",
     category: "moto",
     name: "Brillado de Farolas",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 35000,
+    priceDisplay: "$35.000",
     time: "1 hora",
     durationHours: 1,
     description: "Pulido profesional de la óptica de la farola para restaurar la transparencia y máxima luminosidad.",
     why: "Seguridad nocturna. Una farola transparente puede ser la diferencia entre ver y no ver.",
   },
   {
+    id: "restauracion-farola-moto",
+    category: "moto",
+    name: "Restauración de Farola",
+    price: 65000,
+    priceDisplay: "$65.000",
+    time: "1-2 horas",
+    durationHours: 2,
+    description: "Restauración de la farola opaca o amarilla de la moto para que vuelva a ser transparente.",
+    why: "Cuando el brillado ya no alcanza porque la farola está muy opaca.",
+  },
+  {
     id: "descontaminacion-tuberia",
     category: "moto",
     name: "Descontaminación de Tubería",
-    price: 49000,
-    priceDisplay: "$49.000",
+    price: 59000,
+    priceDisplay: "$59.000",
     time: "1-2 horas",
     durationHours: 2,
     description: "Limpieza profunda del sistema de escape, remoción de residuos de combustión y restauración del brillo metálico.",
@@ -307,16 +378,13 @@ export const MOTO_SERVICES = [
 // Combined for easy access
 // ─── COMBOS (oferta solo en la página web) ────────────────────────
 // Varios servicios juntos a un precio menor, como los combos del cine. "regular" es la suma por separado.
-// parts: qué cubre exactamente un servicio dentro del combo (los vidrios: todos $250.000, solo parabrisas $60.000).
 // time: suma de horas de taller de los servicios incluidos (la agenda reserva ese tiempo).
 const COMBO_DEFS = [
   { id: "combo-brillo", category: "car", name: "Combo Brillo", price: 179000, truckSurcharge: 10000, time: "1 día",
-    items: ["lavada-esencial-carro", "brillado-maquina", "descontaminacion-vidrios"],
-    parts: { "descontaminacion-vidrios": { name: "Descontaminación del parabrisas", price: 60000 } },
-    tagline: "Lavado, brillo a máquina y parabrisas impecable." },
+    items: ["lavada-esencial-carro", "brillado-maquina", "descontaminacion-panoramico"],
+    tagline: "Lavado, brillo a máquina y panorámico impecable." },
   { id: "combo-como-nuevo", category: "car", name: "Combo Como Nuevo", price: 829000, truckSurcharge: 10000, time: "2 días",
     items: ["tratamiento-3en1-maquina", "lavado-cojineria", "descontaminacion-vidrios"],
-    parts: { "descontaminacion-vidrios": { name: "Descontaminación de todos los vidrios", price: 250000 } },
     tagline: "Pintura corregida y sellada, sillas limpias y vidrios sin manchas." },
   { id: "combo-concesionario", category: "car", name: "Combo Concesionario", price: 799000, truckSurcharge: 10000, time: "3-4 días",
     items: ["tratamiento-3en1-maquina", "mantenimiento-interior-alfombrado", "restauracion-farolas", "limpieza-motor", "lavado-chasis"],
@@ -333,10 +401,12 @@ const COMBO_DEFS = [
 ];
 const BASE = [...CAR_SERVICES, ...MOTO_SERVICES];
 const COMBO_LIST = COMBO_DEFS.map((c) => {
-  const parts = c.items.map((id) => ({ ...BASE.find((s) => s.id === id), ...c.parts?.[id] })).filter((s) => s.id);
-  const regular = parts.reduce((t, s) => t + s.price, 0);
+  const parts = c.items.map((id) => BASE.find((s) => s.id === id)).filter(Boolean);
+  const sum = (v) => parts.reduce((t, s) => t + priceOn(s, v), 0);
+  const regulars = { car: sum("car"), truck: sum("truck"), seven: sum("seven") };
+  const regular = regulars.car;
   return {
-    ...c, combo: true, regular, webOnly: true,
+    ...c, combo: true, regular, regulars, webOnly: true,
     priceDisplay: "$" + c.price.toLocaleString("es-CO"),
     durationHours: parts.reduce((t, s) => t + (s.durationHours || 0), 0),
     description: `${c.tagline} Incluye: ${parts.map((s) => s.name).join(", ")}.`,
@@ -348,6 +418,17 @@ const bestSave = (cat) => Math.max(...COMBO_LIST.filter((c) => c.category === ca
 export const COMBOS = COMBO_LIST.map((c) => ({ ...c, recommended: c.regular - c.price === bestSave(c.category) }));
 
 export const SERVICES = [...BASE, ...COMBOS];
+
+// Lista de precios para los bots: sale del mismo catálogo, así nunca dice un precio distinto al de la página.
+const pesos = (n) => "$" + n.toLocaleString("es-CO");
+const botPrice = (s) => {
+  if (s.id.startsWith("recubrimiento-ceramico")) return "Bajo cotización · protección 5 años";
+  if (s.cotizacion) return "Bajo cotización";
+  const seven = s.sevenSurcharge ? `7 puestos ${pesos(priceOn(s, "seven"))}` : "";
+  const sizes = [s.truckSurcharge ? `camioneta ${pesos(priceOn(s, "truck"))}` : "", seven].filter(Boolean).join(", ");
+  return pesos(s.price) + (sizes ? ` (${sizes})` : "") + (/día/.test(s.time) ? ` · ${s.time}` : "");
+};
+export const BOT_SERVICES = BASE.map((s) => ({ name: s.name, price: botPrice(s), vehicle: s.category }));
 
 // ─── PICKUP OPTIONS (Fixed pricing logic) ────────────────────────────────
 // El cliente trae y recoge = GRATIS
@@ -504,7 +585,7 @@ export const TRANSFORMATIONS = [
     treatment: "Tratamiento 3 en 1 a Máquina",
     label: "Camaro ZL1 — Tratamiento 3 en 1 a Máquina",
     tag: "TRATAMIENTO 3 EN 1 A MÁQUINA",
-    price: "$380.000",
+    price: "$420.000",
     desc: "Corrección profesional con pulidora orbital de doble acción en 3 pasos. De una pintura opaca con swirl marks a un acabado de showroom con brillo de espejo.",
     process: [
       "Prelavado y descontaminación completa de la superficie",

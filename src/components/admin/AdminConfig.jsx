@@ -1,3 +1,4 @@
+import { BOT_SERVICES } from "../../lib/constants";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@supabase/supabase-js";
@@ -9,30 +10,7 @@ const supabase = createClient(
 
 const CONFIG_KEY = "default";
 
-const DEFAULT_SERVICES = [
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · 2 días · protección 5 años", vehicle: "car" },
-  { name: "Porcelanizado", price: "Bajo cotización · 2 días · protección 6m-1 año", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000 (camioneta $390.000)", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000 (camioneta $310.000)", vehicle: "car" },
-  { name: "Mantenimiento Interior Sólo Cojinería", price: "$300.000 (camioneta $330.000) · 2 días", vehicle: "car" },
-  { name: "Mantenimiento Interior Levantamiento del Alfombrado", price: "$360.000 (camioneta $390.000) · 2 días", vehicle: "car" },
-  { name: "Lavado de Cojinería", price: "$199.000", vehicle: "car" },
-  { name: "Restauración de Farolas", price: "$180.000", vehicle: "car" },
-  { name: "Descontaminación de Vidrios", price: "todos $250.000 · solo parabrisas $60.000", vehicle: "car" },
-  { name: "Brillado a Máquina", price: "$100.000", vehicle: "car" },
-  { name: "Lavado de Chasis", price: "$59.000", vehicle: "car" },
-  { name: "Lavado de Techo y Parasoles", price: "$49.000", vehicle: "car" },
-  { name: "Limpieza Técnica de Motor", price: "$49.000", vehicle: "car" },
-  { name: "Lavada Esencial Carro", price: "$49.000 (camioneta $59.000)", vehicle: "car" },
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · protección 5 años", vehicle: "moto" },
-  { name: "Porcelanizado", price: "Bajo cotización · protección 6m-1 año", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000", vehicle: "moto" },
-  { name: "Brillado de Tanque", price: "$59.000", vehicle: "moto" },
-  { name: "Descontaminación de Tubería", price: "$49.000", vehicle: "moto" },
-  { name: "Brillado de Farolas", price: "$49.000", vehicle: "moto" },
-  { name: "Lavada Esencial Moto", price: "$49.000", vehicle: "moto" },
-];
+const DEFAULT_SERVICES = BOT_SERVICES;
 
 async function loadConfig() {
   try {

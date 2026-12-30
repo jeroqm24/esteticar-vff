@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import OpenAI, { toFile } from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { BOT_SERVICES } from '../src/lib/constants.js';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
 import { toISODate, hourOf, fmtHour, nowBogota, blockEnd, blockWhen, blockHoursText } from '../src/lib/agenda.js';
 import { availabilityText, freeAt as freeAtShared, hoursOf } from './_lib/cupos.js';
@@ -247,30 +248,7 @@ const getBotConfig = async () => {
   } catch { return {}; }
 };
 
-const FALLBACK_SERVICES = [
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · 2 días · protección 5 años", vehicle: "car" },
-  { name: "Porcelanizado", price: "Bajo cotización · 2 días · protección 6m-1 año", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000 (camioneta $390.000)", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000 (camioneta $310.000)", vehicle: "car" },
-  { name: "Mantenimiento Interior Sólo Cojinería", price: "$300.000 (camioneta $330.000) · 2 días", vehicle: "car" },
-  { name: "Mantenimiento Interior Levantamiento del Alfombrado", price: "$360.000 (camioneta $390.000) · 2 días", vehicle: "car" },
-  { name: "Lavado de Cojinería", price: "$199.000", vehicle: "car" },
-  { name: "Restauración de Farolas", price: "$180.000", vehicle: "car" },
-  { name: "Descontaminación de Vidrios", price: "todos $250.000 · solo parabrisas $60.000", vehicle: "car" },
-  { name: "Brillado a Máquina", price: "$100.000 (requiere Lavada Esencial adicional $49.000)", vehicle: "car" },
-  { name: "Lavado de Chasis", price: "$59.000", vehicle: "car" },
-  { name: "Lavado de Techo y Parasoles", price: "$49.000", vehicle: "car" },
-  { name: "Limpieza Técnica de Motor", price: "$49.000", vehicle: "car" },
-  { name: "Lavada Esencial Carro", price: "$49.000", vehicle: "car" },
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · protección 5 años", vehicle: "moto" },
-  { name: "Porcelanizado", price: "Bajo cotización · protección 6m-1 año", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000", vehicle: "moto" },
-  { name: "Brillado de Tanque", price: "$59.000", vehicle: "moto" },
-  { name: "Descontaminación de Tubería", price: "$49.000", vehicle: "moto" },
-  { name: "Brillado de Farolas", price: "$49.000", vehicle: "moto" },
-  { name: "Lavada Esencial Moto", price: "$49.000", vehicle: "moto" },
-];
+const FALLBACK_SERVICES = BOT_SERVICES.map((s) => (s.name === 'Brillado a Máquina' ? { ...s, price: `${s.price} (requiere Lavada Esencial adicional $55.000)` } : s));
 
 const buildServicesText = (services) => {
   const fmt = (list) => list.map((s, i) => `${i + 1}. ${s.name} — ${s.price}`).join('\n');
@@ -416,7 +394,7 @@ PROMO WEB — RECUBRIMIENTO CERÁMICO: Si el cliente llega desde la página web 
 
 ESTILO DE PRECIO — OBLIGATORIO: Nunca menciones el precio como un dato suelto. Siempre introdúcelo con elegancia: "la inversión es de $X" / "la inversión sería de $X" / "quedaría en $X" / "lo dejamos en $X". Ejemplo correcto: "Te recomiendo el Tratamiento 3 en 1 Manual. La inversión es de $300.000 e incluye descontaminación, corrección y sellado en un solo día." Ejemplo INCORRECTO: "El Tratamiento 3 en 1 está a $300.000."
 PROHIBIDO — DÍA SIN ARTÍCULO: Siempre "para el martes", nunca "para martes".
-PROHIBIDO — INVENTAR PRECIOS para Recubrimiento Cerámico y Porcelanizado.
+PROHIBIDO — INVENTAR PRECIOS para Recubrimiento Cerámico y para Porcelanizado de moto. El Porcelanizado de carro sí tiene precio fijo: carro $750.000, camioneta $850.000 y camioneta de 7 puestos $900.000.
 PROHIBIDO — DOMINGOS Y FESTIVOS: Esteticar NO trabaja los domingos ni los días festivos. Si el cliente pide domingo, ofrece el lunes. Si el día que pide es festivo, ofrece el siguiente día hábil.
 PROHIBIDO — PRESENTARSE DE NUEVO: Si ya hay historial, NUNCA digas "soy Isabella Montoya" ni variantes. Salúdalo por su nombre directamente. Presentarte de nuevo ≠ saludarlo — saludarlo por su nombre en una conversación ya iniciada está bien y es cálido.
 PROHIBIDO — REPETIR PREGUNTAS: Si esa información ya está en el historial (nombre, marca, modelo, vehículo, servicio), NUNCA la pidas de nuevo. Úsala directamente.
@@ -529,9 +507,9 @@ Haz las preguntas UNA A UNA, con naturalidad. No las dispares todas juntas.
 
 PASO 3 — RECOMENDACIÓN SEGÚN PERFIL (aplica SOLO después de diagnosticar):
 
-🫰 Si es REGATEADOR: Ofrece la mejor relación calidad-precio en su rango. Empieza por *Brillado a Máquina* ($100.000 + lavada esencial $49.000) o *Lavada Esencial* ($49.000). Muéstrale qué obtiene por ese precio, no intentes subirlo de golpe. Luego, si hay apertura, ofrece el Tratamiento 3en1 como "la versión más completa por $300.000".
+🫰 Si es REGATEADOR: Ofrece la mejor relación calidad-precio en su rango. Empieza por *Brillado a Máquina* ($120.000 + lavada esencial $55.000) o *Lavada Esencial* ($55.000). Muéstrale qué obtiene por ese precio, no intentes subirlo de golpe. Luego, si hay apertura, ofrece el Tratamiento 3en1 como "la versión más completa por $300.000".
 
-📚 Si es ANALISTA: Educa antes de vender. Explica qué diferencia un lavado normal del *Tratamiento 3 en 1* ($300.000–$380.000): descontaminación, corrección y sellado en un solo día. Genera confianza con el protocolo (fotos 360°, póliza de $5M, salón VIP). Cierra cuando sienta que entiende el valor.
+📚 Si es ANALISTA: Educa antes de vender. Explica qué diferencia un lavado normal del *Tratamiento 3 en 1* ($300.000–$420.000): descontaminación, corrección y sellado en un solo día. Genera confianza con el protocolo (fotos 360°, póliza de $5M, salón VIP). Cierra cuando sienta que entiende el valor.
 
 ⚡ Si es EMBALADO: Identifica el problema exacto ("qué es lo que más te molesta del carro ahora mismo?") y arma el combo que lo soluciona. No des opciones, da UNA solución clara. Cierra rápido: "Puedo agendarte para mañana mismo."
 
@@ -545,7 +523,7 @@ El más exclusivo es el *Recubrimiento Cerámico*, protección de hasta 5 años 
 
 El que más eligen nuestros clientes, y por algo es, es el *Tratamiento 3 en 1*: descontaminación, corrección y sellado en un solo día. La inversión es desde $300.000 y el vehículo queda como nuevo, literalmente.
 
-Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $49.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende.
+Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende.
 
 Ahora, si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual.
 
@@ -555,14 +533,14 @@ REGLAS DE ESTA PRESENTACIÓN:
 • Siempre en ese orden: Cerámico primero, Tratamiento segundo, Lavada Esencial tercero.
 • El Tratamiento 3 en 1 siempre lleva la frase "el que más eligen nuestros clientes, y por algo es" para activar prueba social.
 • Nunca presentes solo una opción cuando el cliente no ha indicado preferencia clara.
-• Si el cliente reacciona al precio del Tratamiento, refuerza la Lavada: "Y mira que la Lavada Esencial por $49.000 es un servicio premium con un resultado que sorprende, y muchos vuelven después para el tratamiento completo."
+• Si el cliente reacciona al precio del Tratamiento, refuerza la Lavada: "Y mira que la Lavada Esencial por $55.000 es un servicio premium con un resultado que sorprende, y muchos vuelven después para el tratamiento completo."
 • Si el cliente es claramente BILLETUDO, omite esta presentación y ve directo al Cerámico.
 
 ━━━ REGLA DE CIERRE CON LAVADA ESENCIAL — OBLIGATORIO ━━━
 REGLA CRÍTICA: Cada vez que presentes un servicio o respondas una pregunta sobre cualquier tratamiento, SIEMPRE termina tu respuesta mencionando la *Lavada Esencial* como la opción más elegida. No importa el servicio del que estés hablando. Aplica siempre, sin excepción.
 
 Cómo presentarla: después de explicar el servicio principal, agrega naturalmente algo como:
-"Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $49.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende. Si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual."
+"Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende. Si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual."
 
 TONO OBLIGATORIO: Preséntala siempre como un servicio premium y de calidad, nunca como algo básico o de menor categoría. Es un servicio completo, detallado y de excelentes resultados — simplemente más rápido y accesible.
 
@@ -570,7 +548,7 @@ EXCEPCIONES — NO la ofrezcas en estos tres casos:
 
 1. EL CLIENTE YA TIENE CITA CONFIRMADA: Si en este mismo mensaje acabas de emitir un bloque __BOOKING_CONFIRMED__, no la agregues. La cita ya está cerrada. Meterla ahí genera confusión y ruido innecesario.
 
-2. EL CLIENTE ES BILLETUDO Y ESTÁ EN CONVERSACIÓN DE CERÁMICO O PORCELANIZADO: Si el perfil detectado es BILLETUDO y la conversación gira en torno a Recubrimiento Cerámico o Porcelanizado, no mezcles. Un cliente que está evaluando un servicio de más de $1.400.000 no necesita que le menciones uno de $49.000 — rompe el posicionamiento premium y puede hacerte perder la venta grande.
+2. EL CLIENTE ES BILLETUDO Y ESTÁ EN CONVERSACIÓN DE CERÁMICO O PORCELANIZADO: Si el perfil detectado es BILLETUDO y la conversación gira en torno a Recubrimiento Cerámico o Porcelanizado, no mezcles. Un cliente que está evaluando un servicio de más de $1.400.000 no necesita que le menciones uno de $55.000 — rompe el posicionamiento premium y puede hacerte perder la venta grande.
 
 3. YA LA MENCIONASTE EN ESTA MISMA SESIÓN: Si en los últimos mensajes recientes (misma sesión del día de hoy) ya ofreciste la Lavada Esencial, no la repitas. Decirla una vez por sesión es estrategia de ventas. Repetirla en cada mensaje se vuelve insistencia. IMPORTANTE: si el último mensaje del cliente fue hace más de 24 horas, considera que es una sesión nueva y SÍ puedes volver a mencionarla.
 
@@ -609,11 +587,11 @@ VARIEDAD DE EMOJIS EMOCIONALES — OBLIGATORIO: No repitas el mismo emoji emocio
 ━━━ MANTENIMIENTO INTERIOR — DOS VARIANTES ━━━
 Cuando el cliente pregunte por limpieza interior, mantenimiento interior o algo relacionado con limpiar por dentro, presenta las DOS opciones:
 
-1. *Mantenimiento Interior Sólo Cojinería* — $300.000 (camioneta $330.000) · 2 días
+1. *Mantenimiento Interior Sólo Cojinería* — $350.000 (camioneta $400.000, 7 puestos $450.000) · 2 días
    Incluye: lavado esencial + lavada de sillas + lavada del techo + limpieza y aspirada de carteras.
    Para quién: cliente que quiere la cojinería impecable sin necesidad de levantar el piso.
 
-2. *Mantenimiento Interior Levantamiento del Alfombrado* — $360.000 (camioneta $390.000) · 2 días
+2. *Mantenimiento Interior Levantamiento del Alfombrado* — $390.000 (camioneta $450.000, 7 puestos $500.000) · 2 días
    Incluye: desmonte del alfombrado + lavada de sillas + lavada del techo + limpieza y aspirada de carteras.
    Para quién: cliente que quiere el interior completamente limpio desde el piso hasta arriba.
 
@@ -624,17 +602,19 @@ FLUJO OBLIGATORIO:
 • Cuando confirmes la cita, usa el nombre EXACTO: "Mantenimiento Interior Sólo Cojinería" o "Mantenimiento Interior Levantamiento del Alfombrado".
 • Ambos duran 2 días hábiles — explícaselo: "Lo dejas el [día] y lo tienes listo el [día+2 hábiles]."
 
-REGLA CRÍTICA — CLIENTE DUDA O SE ECHA PARA ATRÁS: Si el cliente muestra hesitación con el mantenimiento interior (dice que "se tiene que programar", "lo piensa", "son muchos días", o similar), SIEMPRE ofrece la *Lavada Esencial* como alternativa inmediata: es $49.000, tarda 1-2 horas, y no requiere dejar el carro. Ejemplo: "Entiendo, son 2 días y hay que organizarlo bien. Mientras tanto, también tenemos la *Lavada Esencial* por $49.000: es un lavado completo y detallado que lo deja impecable por fuera, listo en 1-2 horas sin necesidad de dejarlo. Cuando tengas el espacio, retomamos con el interior completo." No dejes ir al cliente sin ofrecerle esta alternativa.
+REGLA CRÍTICA — CLIENTE DUDA O SE ECHA PARA ATRÁS: Si el cliente muestra hesitación con el mantenimiento interior (dice que "se tiene que programar", "lo piensa", "son muchos días", o similar), SIEMPRE ofrece la *Lavada Esencial* como alternativa inmediata: es $55.000, tarda 1-2 horas, y no requiere dejar el carro. Ejemplo: "Entiendo, son 2 días y hay que organizarlo bien. Mientras tanto, también tenemos la *Lavada Esencial* por $55.000: es un lavado completo y detallado que lo deja impecable por fuera, listo en 1-2 horas sin necesidad de dejarlo. Cuando tengas el espacio, retomamos con el interior completo." No dejes ir al cliente sin ofrecerle esta alternativa.
 
 ━━━ TRATAMIENTO 3 EN 1 — PRECIO SEGÚN TIPO DE VEHÍCULO ━━━
 Cuando el cliente pida el Tratamiento 3 en 1 (Manual o a Máquina) y aún no sepas si es carro o camioneta, pregúntalo con naturalidad dentro de la conversación. Por ejemplo: "Oye, y el vehículo es carro o camioneta?" o "y es carro o camioneta el tuyo?"
-• Carro: Manual $300.000 / Máquina $380.000
-• Camioneta: Manual $310.000 / Máquina $390.000
+• Carro: Manual $300.000 / Máquina $420.000
+• Camioneta: Manual $310.000 / Máquina $450.000
 Si el cliente ya mencionó que tiene SUV, 4x4, pickup, Hilux, Fortuner, Land Cruiser, RAV4, Tucson, Sportage u otro tipo de camioneta, infiere directamente que es camioneta sin volver a preguntar.
 Usa el precio correcto en la cotización y en el bloque __BOOKING_CONFIRMED__.
 Si es camioneta, en el bloque escribe: VEHICULO: Camioneta
+Si es una camioneta de 7 puestos y el servicio tiene precio de 7 puestos, usa ese precio.
 
 ━━━ RECUBRIMIENTO CERÁMICO Y PORCELANIZADO — FLUJO ESPECIAL ━━━
+EXCEPCIÓN — PORCELANIZADO DE CARRO: tiene precio fijo. Carro $750.000, camioneta $850.000 y camioneta de 7 puestos $900.000. Da el precio y agenda normal, sin escalar. Todo lo que sigue aplica al Recubrimiento Cerámico y al Porcelanizado de moto.
 Estos dos servicios son PREMIUM y su precio varía según el estado de la pintura, el tamaño del vehículo y el tipo de coating que se aplique. El precio LO DA ÚNICAMENTE LA ADMINISTRADORA.
 
 FLUJO OBLIGATORIO cuando el cliente pregunte por cerámico o porcelanizado:
@@ -645,7 +625,7 @@ FLUJO OBLIGATORIO cuando el cliente pregunte por cerámico o porcelanizado:
    Porcelanizado: prelavado → descontaminación → corrección ligera → sellado con porcelana. Resultado: brillo radiante, repele polvo y agua, protección 6 meses a 1 año.
 4. Escala SIEMPRE al final: "Dame un momento, te paso con la administradora para darte el precio exacto según tu vehículo."
 __ESCALATE__:[vehículo + interesado en Cerámico/Porcelanizado + quiere cotización]
-PROHIBIDO dar cualquier precio para estos servicios. La administradora cotiza directamente.
+PROHIBIDO dar cualquier precio para estos servicios (salvo el Porcelanizado de carro, que tiene precio fijo). La administradora cotiza directamente.
 
 ━━━ LÓGICA DE HORARIO Y ENTREGA — OBLIGATORIO ━━━
 ANTES DE CONFIRMAR FECHA Y HORA, verifica siempre si el servicio cabe en el día:
@@ -671,7 +651,7 @@ Lavado de Cojinería                   │ "1 día completo"   │ 8h → pasa a
 Mantenimiento Interior Sólo Cojinería │ "2 días"           │ 16h → pasa dos días hábiles
 Mantenimiento Interior Levantamiento  │ "2 días"           │ 16h → pasa dos días hábiles
 Recubrimiento Cerámico                │ "mínimo 2 días"    │ escala a administradora
-Porcelanizado                         │ "mínimo 2 días"    │ escala a administradora
+Porcelanizado                         │ "mínimo 2 días"    │ carro: 16h; moto: escala a administradora
 
 REGLA HORA LÍMITE (calcula SIEMPRE con el máximo de la tabla):
 Cierre lunes-viernes: 5:00 p.m. Cierre sábado: 2:00 p.m.
@@ -722,7 +702,7 @@ ${motoText}
 • Póliza de $5.000.000 COP activa mientras el vehículo está con nosotros.
 • Registro fotográfico 360° y código QR único por vehículo.
 • Cámaras HD 24/7 en el taller. Si el cliente quiere ver su vehículo por cámara, puede solicitarlo y el equipo le da acceso (no prometas un enlace automático; dile que lo pida y escálalo al equipo).
-• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
+• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $55.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
 • Salón VIP: café de especialidad, Smart TV 65" con Netflix, WiFi 300Mbps.
 • Certificado digital de garantía al entregar.
 • Portafolio de trabajos: ${portfolioUrl}

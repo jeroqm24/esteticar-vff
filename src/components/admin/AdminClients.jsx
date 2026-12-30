@@ -9,7 +9,7 @@ const LEAD_PROFILES = {
     emoji: "🫰", label: "El Regateador", color: "#dc2626",
     bg: "rgba(220,38,38,0.07)", border: "rgba(220,38,38,0.2)",
     remarketingDays: 3,
-    message: (name) => `Hola ${name || ""}👋 Te saluda Isabella de Esteticar. Tenemos una *Lavada Esencial* en $49.000 que deja el carro impecable, y esta semana hay espacio disponible. A qué hora te queda bien?`,
+    message: (name) => `Hola ${name || ""}👋 Te saluda Isabella de Esteticar. Tenemos una *Lavada Esencial* en $55.000 que deja el carro impecable, y esta semana hay espacio disponible. A qué hora te queda bien?`,
   },
   analista: {
     emoji: "📚", label: "El Analista", color: "#7c3aed",

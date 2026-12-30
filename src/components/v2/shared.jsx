@@ -44,7 +44,7 @@ export const PHOTOS = {
 };
 const PHOTO_OF = {
   "recubrimiento-ceramico": "ceramic", "tratamiento-3en1-maquina": "paint", "tratamiento-3en1-manual": "paint",
-  "brillado-maquina": "paint", "porcelanizado": "paint",
+  "brillado-maquina": "paint", "brillado-mano": "paint", "desmanchado": "paint", "porcelanizado": "paint",
 };
 // Foto de referencia (Unsplash, licencia libre) distinta para cada servicio: miniaturas y tarjetas.
 // Las fotos reales del taller se usan en el antes/después de cada página.
@@ -94,7 +94,7 @@ const PROCESS = {
 };
 // Nombre corto de cada servicio dentro de un combo (etiqueta sobre la foto)
 const SHORT = {
-  "lavada-esencial-carro": "Lavada", "brillado-maquina": "Brillado", "descontaminacion-vidrios": "Vidrios", "tratamiento-3en1-maquina": "3 en 1",
+  "lavada-esencial-carro": "Lavada", "brillado-maquina": "Brillado", "descontaminacion-vidrios": "Vidrios", "descontaminacion-panoramico": "Panorámico", "tratamiento-3en1-maquina": "3 en 1",
   "lavado-cojineria": "Cojinería", "mantenimiento-interior-alfombrado": "Interior", "restauracion-farolas": "Farolas", "limpieza-motor": "Motor",
   "lavado-chasis": "Chasis", "lavada-esencial-moto": "Lavada", "brillado-tanque-moto": "Tanque", "brillado-farolas-moto": "Farolas",
   "tratamiento-3en1-manual-moto": "3 en 1", "tratamiento-3en1-maquina-moto": "3 en 1", "descontaminacion-tuberia": "Tubería",
@@ -102,7 +102,7 @@ const SHORT = {
 export const shortOf = (id) => SHORT[id] || SERVICES.find((s) => s.id === id)?.name || id;
 // Combos: tres fotos de nuestro servidor, elegidas para que ninguna foto grande se repita entre combos
 const COMBO_PHOTOS = {
-  "combo-brillo": [["lavada-esencial-carro", "Lavada"], ["brillado-maquina", "Brillado"], ["descontaminacion-vidrios", "Parabrisas"]],
+  "combo-brillo": [["lavada-esencial-carro", "Lavada"], ["brillado-maquina", "Brillado"], ["descontaminacion-panoramico", "Panorámico"]],
   "combo-como-nuevo": [["tratamiento-3en1-manual", "3 en 1"], ["mantenimiento-interior-cojineria", "Cojinería"], ["recubrimiento-ceramico", "Sellado"]],
   "combo-concesionario": [["tratamiento-3en1-maquina", "3 en 1"], ["mantenimiento-interior-alfombrado", "Interior"], ["restauracion-farolas", "Farolas"]],
   "combo-brillo-moto": [["lavada-esencial-moto", "Lavada"], ["brillado-tanque-moto", "Tanque"], ["brillado-farolas-moto", "Farolas"]],
@@ -123,9 +123,13 @@ const setOf = (src) => (/images\.unsplash\.com/.test(src) ? [480, 800, 1200].map
 // Foto principal de cada servicio guardada en nuestro servidor (600 y 1200 px): carga mucho más rápido que desde Unsplash.
 // Si cambias una foto en UNSPLASH o PROCESS, vuelve a generar public/svc/<id>-600.webp y -1200.webp.
 // El celular guarda estas fotos mucho tiempo: si cambias una, guárdala con otro nombre y anótalo aquí (y en index.html).
-const SVC_FILE = { "lavada-esencial-moto": "lavada-esencial-moto-c" };
+const SVC_FILE = {
+  "lavada-esencial-moto": "lavada-esencial-moto-c", "brillado-mano": "brillado-mano", "desmanchado": "desmanchado",
+  // comparten foto con el servicio parecido
+  "descontaminacion-panoramico": "descontaminacion-vidrios", "mantenimiento-plasticos": "mantenimiento-interior-alfombrado", "restauracion-farola-moto": "brillado-farolas-moto",
+};
 function svcFile(id) { return SVC_FILE[id] || id; }
-const HERO_LOCAL = new Set(["brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"]);
+const HERO_LOCAL = new Set(["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"]);
 const heroOf = (id) => { if (!HERO_LOCAL.has(id)) return null; const f = svcFile(id); return { src: `/svc/${f}-1200.webp`, srcSet: `/svc/${f}-600.webp 600w, /svc/${f}-1200.webp 1200w` }; };
 
 // priority: la foto principal de la página (carga primero, sin esperar)

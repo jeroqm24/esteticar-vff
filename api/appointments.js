@@ -7,7 +7,7 @@ import { sendReservaMsg, ensureTemplates, templateStatus, checkWaba } from './_l
 import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf, cleanBlock, blockEnd, blockHours } from '../src/lib/agenda.js';
-import { SERVICES } from '../src/lib/constants.js';
+import { SERVICES, priceOn, sizeOf } from '../src/lib/constants.js';
 import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf } from './_lib/cupos.js';
 import { getPickupTeam, savePickupTeam, activeDrivers, pickupNote } from './_lib/equipo.js';
 import { loyaltyCard, loyaltyByPhone, phoneKey, isRedeemed, LOYALTY } from '../src/lib/loyalty.js';
@@ -280,14 +280,14 @@ const savePaymentInfo = async (req, res) => {
 
 /** Valor del servicio calculado en el servidor con el catálogo (no se confía en el navegador). */
 const priceFromCatalog = (ids, vehicle) => {
-  const truck = /camioneta/i.test(vehicle || '');
+  const size = sizeOf(vehicle);
   let total = 0; const names = [];
   for (const id of Array.isArray(ids) ? ids.slice(0, 10) : []) {
     const s = SERVICES.find((x) => x.id === id);
     if (!s) continue;
     names.push(s.name);
     if (s.cotizacion) { total += s.webPrice || 0; continue; }
-    total += s.price + (truck && s.truckSurcharge ? s.truckSurcharge : 0);
+    total += priceOn(s, size);
   }
   return { total, names };
 };

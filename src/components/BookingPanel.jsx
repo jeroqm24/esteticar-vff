@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { db } from "../lib/storage";
+import { VEHICLE_LABEL } from "../lib/constants";
 import LoyaltyCard from "./v2/LoyaltyCard";
 import { supabase } from "../lib/supabase";
 import { track, getAttribution, channelOf } from "../lib/track";
@@ -95,7 +96,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     try {
       const res = await db.appointments.book({
         service_ids: services.map((s) => s.id), service: serviceNames,
-        vehicle_type: vehicleType === "truck" ? "Camioneta" : vehicleType === "moto" ? "Moto" : "Carro",
+        vehicle_type: VEHICLE_LABEL[vehicleType] || "Carro",
         date, time, price_display: money(total),
         traslado: PICKUP[pickup].label, address: pickup === "home" ? address.trim() : "",
         client_name: name.trim(), client_phone: phone.trim(), receipt_path, attribution,

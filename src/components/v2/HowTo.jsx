@@ -70,7 +70,7 @@ const Phone = () => {
       <Chip p={p} x="138" y="40" w="88">
         <circle cx="152" cy="53" r="6" fill="#14804a" />
         <path d="m149.4 53.2 1.8 1.8 3.4-3.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="189" y="57.5" textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>$49.000</text>
+        <text x="189" y="57.5" textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="12" fill={INK}>$55.000</text>
       </Chip>
     </svg>
   );

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { COMBOS } from "../../lib/constants";
+import { COMBOS, regularOn } from "../../lib/constants";
 import { I, fmt, press, btnGold, ServiceThumb, shortOf } from "./shared";
 
 // Combos estilo cine: tres niveles, el del medio resaltado. Oferta solo en la página web.
@@ -36,7 +36,7 @@ function ComboCard({ c, price, regular, added, onWant, onDetails }) {
           {c.items.map((id) => (
             <li key={id} className="flex items-center gap-2.5 text-[14.5px] font-medium leading-tight">
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${hot ? "bg-[#D4A017]/15 text-[#8a650a]" : "bg-white/10 text-[#E9C766]"}`}><Check /></span>
-              {c.parts?.[id]?.name || FULL[id] || shortOf(id)}
+              {FULL[id] || shortOf(id)}
             </li>
           ))}
         </ul>
@@ -77,7 +77,7 @@ function ComboRow({ c, price, regular, added, onWant, onDetails }) {
       )}
       <Link to={`/servicios/${c.id}`} onClick={onDetails} className="min-w-0 flex-1" aria-label={`${c.name}: ver qué incluye`}>
         <h3 className="font-heading text-[18px] font-extrabold leading-tight tracking-[-0.02em]">{c.name.replace(/ Moto$/, "")}</h3>
-        <p className={`mt-1 text-[14px] leading-snug ${hot ? "text-[#5a534b]" : "text-white/75"}`}>{c.items.map((id) => (id.includes("3en1-manual") ? "3 en 1 manual" : id.includes("3en1-maquina") ? "3 en 1 a máquina" : id === "descontaminacion-vidrios" ? (c.parts?.[id]?.price > 60000 ? "Todos los vidrios" : "Parabrisas") : shortOf(id))).join(" + ")}</p>
+        <p className={`mt-1 text-[14px] leading-snug ${hot ? "text-[#5a534b]" : "text-white/75"}`}>{c.items.map((id) => (id.includes("3en1-manual") ? "3 en 1 manual" : id.includes("3en1-maquina") ? "3 en 1 a máquina" : id === "descontaminacion-vidrios" ? "Todos los vidrios" : shortOf(id))).join(" + ")}</p>
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
           <span className="font-heading text-[21px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{fmt(price)}</span>
           {save > 0 && <span className={`text-[13px] tabular-nums line-through ${hot ? "text-[#756d63]" : "text-white/60"}`}>{fmt(regular)}</span>}
@@ -100,7 +100,7 @@ function ComboRow({ c, price, regular, added, onWant, onDetails }) {
 
 // Nombre completo y corto para la lista de cada combo
 const FULL = {
-  "lavada-esencial-carro": "Lavada Esencial", "brillado-maquina": "Brillado a máquina", "descontaminacion-vidrios": "Descontaminación de vidrios",
+  "lavada-esencial-carro": "Lavada Esencial", "brillado-maquina": "Brillado a máquina", "descontaminacion-vidrios": "Descontaminación de todos los vidrios", "descontaminacion-panoramico": "Descontaminación del panorámico",
   "lavado-cojineria": "Lavado de cojinería", "mantenimiento-interior-alfombrado": "Interior con levantamiento del alfombrado",
   "restauracion-farolas": "Restauración de farolas", "limpieza-motor": "Limpieza técnica de motor", "lavado-chasis": "Lavado de chasis",
   "lavada-esencial-moto": "Lavada Esencial", "brillado-tanque-moto": "Brillado de tanque", "brillado-farolas-moto": "Brillado de farolas",
@@ -115,8 +115,7 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
   // El recomendado (el que más ahorra) siempre en la mitad
   const rest = all.filter((c) => !c.recommended);
   const list = [rest[0], ...all.filter((c) => c.recommended), ...rest.slice(1)].filter(Boolean);
-  const extra = (c) => priceFor(c) - c.price; // camioneta: el mismo recargo en el combo y por separado
-  const maxSave = Math.max(...list.map((c) => c.regular - c.price));
+  const maxSave = Math.max(...list.map((c) => regularOn(c, vehicle) - priceFor(c)));
 
   return (
     <section id="combos" aria-labelledby="combos-t" className="relative scroll-mt-20 overflow-hidden bg-[#141210] py-9 text-white lg:py-24">
@@ -133,10 +132,10 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
             </h2>
             <p className="mt-2 text-[15px] leading-relaxed text-white/75 lg:mt-3 lg:text-[17px]">Varios servicios en una sola visita. Ahorra hasta <strong className="font-bold tabular-nums text-white">{fmt(maxSave)}</strong>.</p>
           </div>
-          <div role="tablist" aria-label="Tipo de vehículo" className="inline-flex self-start rounded-full bg-white/[0.08] p-1 ring-1 ring-white/10 lg:self-auto">
-            {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
+          <div role="tablist" aria-label="Tipo de vehículo" className="flex rounded-full bg-white/[0.08] max-sm:[&>button]:flex-1 sm:inline-flex sm:self-start p-1 ring-1 ring-white/10 lg:self-auto">
+            {[["car", "Carro"], ["truck", "Camioneta"], ["seven", "7 puestos"], ["moto", "Moto"]].map(([id, label]) => (
               <button key={id} role="tab" aria-selected={vehicle === id} onClick={() => onVehicle(id)}
-                className={`h-10 rounded-full px-4 text-[14px] font-semibold transition-colors ${vehicle === id ? "bg-white text-[#141210]" : "text-white/70 hover:text-white"}`}>
+                className={`h-10 whitespace-nowrap rounded-full px-2 text-[14px] sm:px-4 font-semibold transition-colors ${vehicle === id ? "bg-white text-[#141210]" : "text-white/70 hover:text-white"}`}>
                 {label}
               </button>
             ))}
@@ -145,14 +144,14 @@ export default function Combos({ vehicle, onVehicle, priceFor, inCart, onWant, o
 
         <ul className="mt-5 grid grid-cols-1 gap-3 lg:hidden">
           {list.map((c) => (
-            <ComboRow key={c.id} c={c} price={priceFor(c)} regular={c.regular + extra(c)} added={inCart(c.id)}
+            <ComboRow key={c.id} c={c} price={priceFor(c)} regular={regularOn(c, vehicle)} added={inCart(c.id)}
               onWant={() => onWant(c)} onDetails={onDetails} />
           ))}
         </ul>
 
         <ul className="mt-9 hidden grid-cols-3 items-stretch gap-5 py-6 lg:grid">
           {list.map((c) => (
-            <ComboCard key={c.id} c={c} price={priceFor(c)} regular={c.regular + extra(c)} added={inCart(c.id)}
+            <ComboCard key={c.id} c={c} price={priceFor(c)} regular={regularOn(c, vehicle)} added={inCart(c.id)}
               onWant={() => onWant(c)} onDetails={onDetails} />
           ))}
         </ul>

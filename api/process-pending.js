@@ -2,6 +2,10 @@
 // Triggered by admin dashboard when bot is resumed and there's a pending client message.
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
+import { BOT_SERVICES } from '../src/lib/constants.js';
+
+const botList = (v) => BOT_SERVICES.filter((s) => s.vehicle === v)
+  .map((s) => `- ${s.name}: ${s.price}${/cotización/.test(s.price) ? ' (NO DAR PRECIO, escala a administradora)' : ''}`).join('\n');
 
 const anthropic   = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const WA_TOKEN    = process.env.WHATSAPP_TOKEN;
@@ -67,30 +71,10 @@ PROHIBIDO — INVENTAR PRECIOS: usa SOLO los precios del catálogo de abajo. Si 
 ESTILO DE PRECIO: siempre "la inversión es de $X", nunca menciones el precio como dato suelto.
 
 CATÁLOGO DE SERVICIOS Y PRECIOS (CARRO):
-- Recubrimiento Cerámico: precio bajo cotización, protección 5 años (NO DAR PRECIO — escala a administradora)
-- Porcelanizado: precio bajo cotización, protección 6m-1 año (NO DAR PRECIO — escala a administradora)
-- Tratamiento 3 en 1 a Máquina: $380.000 (camioneta $390.000)
-- Tratamiento 3 en 1 Manual: $300.000 (camioneta $310.000)
-- Mantenimiento Interior Sólo Cojinería: $300.000 (camioneta $330.000) · 2 días
-- Mantenimiento Interior Levantamiento del Alfombrado: $360.000 (camioneta $390.000) · 2 días
-- Lavado de Cojinería: $199.000
-- Restauración de Farolas: $180.000
-- Descontaminación de Vidrios: todos $250.000 / solo parabrisas $60.000
-- Brillado a Máquina: $100.000
-- Lavado de Chasis: $59.000
-- Lavado de Techo y Parasoles: $49.000
-- Limpieza Técnica de Motor: $49.000
-- Lavada Esencial Carro: $49.000
+${botList('car')}
 
 CATÁLOGO DE SERVICIOS Y PRECIOS (MOTO):
-- Recubrimiento Cerámico: precio bajo cotización (NO DAR PRECIO — escala a administradora)
-- Porcelanizado: precio bajo cotización (NO DAR PRECIO — escala a administradora)
-- Tratamiento 3 en 1 a Máquina: $380.000
-- Tratamiento 3 en 1 Manual: $300.000
-- Brillado de Tanque: $59.000
-- Descontaminación de Tubería: $49.000
-- Brillado de Farolas: $49.000
-- Lavada Esencial Moto: $49.000
+${botList('moto')}
 
 HORARIOS: Lunes a viernes 8am-5pm, sábados 8am-2pm. Domingos y festivos: cerrado.
 UBICACIÓN: Carrera 27 #48-26, Manizales.
@@ -104,7 +88,7 @@ Escala cuando:
 • Pide descuento, rebaja o precio especial
 • Quiere hablar con una persona o asesor humano
 • Queja o insatisfacción
-• Pregunta por cerámico o porcelanizado (precio lo da la administradora)`;
+• Pregunta por cerámico, o por porcelanizado de moto (precio lo da la administradora)`;
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');

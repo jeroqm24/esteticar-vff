@@ -3,6 +3,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
+import { BOT_SERVICES } from '../src/lib/constants.js';
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -197,30 +198,7 @@ const getBotConfig = async () => {
   } catch { return {}; }
 };
 
-const FALLBACK_SERVICES = [
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · 2 días · protección 5 años", vehicle: "car" },
-  { name: "Porcelanizado", price: "Bajo cotización · 2 días · protección 6m-1 año", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000 (camioneta $390.000)", vehicle: "car" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000 (camioneta $310.000)", vehicle: "car" },
-  { name: "Mantenimiento Interior Sólo Cojinería", price: "$300.000 (camioneta $330.000) · 2 días", vehicle: "car" },
-  { name: "Mantenimiento Interior Levantamiento del Alfombrado", price: "$360.000 (camioneta $390.000) · 2 días", vehicle: "car" },
-  { name: "Lavado de Cojinería", price: "$199.000", vehicle: "car" },
-  { name: "Restauración de Farolas", price: "$180.000", vehicle: "car" },
-  { name: "Descontaminación de Vidrios", price: "todos $250.000 · solo parabrisas $60.000", vehicle: "car" },
-  { name: "Brillado a Máquina", price: "$100.000", vehicle: "car" },
-  { name: "Lavado de Chasis", price: "$59.000", vehicle: "car" },
-  { name: "Lavado de Techo y Parasoles", price: "$49.000", vehicle: "car" },
-  { name: "Limpieza Técnica de Motor", price: "$49.000", vehicle: "car" },
-  { name: "Lavada Esencial Carro", price: "$49.000", vehicle: "car" },
-  { name: "Recubrimiento Cerámico", price: "Bajo cotización · protección 5 años", vehicle: "moto" },
-  { name: "Porcelanizado", price: "Bajo cotización · protección 6m-1 año", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 a Máquina", price: "$380.000", vehicle: "moto" },
-  { name: "Tratamiento 3 en 1 Manual", price: "$300.000", vehicle: "moto" },
-  { name: "Brillado de Tanque", price: "$59.000", vehicle: "moto" },
-  { name: "Descontaminación de Tubería", price: "$49.000", vehicle: "moto" },
-  { name: "Brillado de Farolas", price: "$49.000", vehicle: "moto" },
-  { name: "Lavada Esencial Moto", price: "$49.000", vehicle: "moto" },
-];
+const FALLBACK_SERVICES = BOT_SERVICES;
 
 const buildServicesText = (services) => {
   const fmt = (list) => list.map((s, i) => `${i + 1}. ${s.name} — ${s.price}`).join('\n');
@@ -291,7 +269,7 @@ PROMO WEB — RECUBRIMIENTO CERÁMICO: Quien escribe por este chat está en la p
 ESTILO DE PRECIO — OBLIGATORIO: Nunca menciones el precio como un dato suelto. Siempre introdúcelo con elegancia: "la inversión es de $X" / "la inversión sería de $X" / "quedaría en $X" / "lo dejamos en $X". Ejemplo correcto: "Te recomiendo el Tratamiento 3 en 1 Manual. La inversión es de $300.000 e incluye descontaminación, corrección y sellado en un solo día." Ejemplo INCORRECTO: "El Tratamiento 3 en 1 está a $300.000."
 REGLA DE UNA PREGUNTA: Nunca hagas más de una pregunta por mensaje.
 PROHIBIDO — DÍA SIN ARTÍCULO: Siempre "para el martes", nunca "para martes".
-PROHIBIDO — INVENTAR PRECIOS para Recubrimiento Cerámico y Porcelanizado.
+PROHIBIDO — INVENTAR PRECIOS para Recubrimiento Cerámico y para Porcelanizado de moto. El Porcelanizado de carro sí tiene precio fijo: carro $750.000, camioneta $850.000 y camioneta de 7 puestos $900.000.
 PROHIBIDO — REPETIR PREGUNTAS: Revisa el historial antes de pedir información.
 ━━━ REGLAS DE CALENDARIO — CRÍTICAS ━━━
 HOY ES: ${todayISO}. Esta fecha es la referencia absoluta.
@@ -351,17 +329,18 @@ NOTA: Para Recubrimiento Cerámico y Porcelanizado en motos, el precio se cotiza
 
 ━━━ TRATAMIENTO 3 EN 1 — PRECIO SEGÚN TIPO DE VEHÍCULO ━━━
 Cuando el cliente pida el Tratamiento 3 en 1 (Manual o a Máquina) y aún no sepas si es carro o camioneta, pregúntalo con naturalidad dentro de la conversación. Por ejemplo: "Oye, y el vehículo es carro o camioneta?" o "y es carro o camioneta el tuyo?"
-• Carro: Manual $300.000 / Máquina $380.000
-• Camioneta: Manual $310.000 / Máquina $390.000
+• Carro: Manual $300.000 / Máquina $420.000
+• Camioneta: Manual $310.000 / Máquina $450.000
 Si el cliente ya mencionó que tiene SUV, 4x4, pickup, Hilux, Fortuner, Land Cruiser, RAV4, Tucson, Sportage u otro tipo de camioneta, infiere directamente que es camioneta sin volver a preguntar.
 Usa el precio correcto en la cotización y en el bloque __BOOKING_CONFIRMED__.
 Si es camioneta, en el bloque escribe: VEHICULO: Camioneta
+Si es una camioneta de 7 puestos y el servicio tiene precio de 7 puestos, usa ese precio.
 
 ━━━ DIFERENCIADORES ━━━
 • Póliza de $5.000.000 COP activa mientras el vehículo está con nosotros.
 • Registro fotográfico 360° y código QR único.
 • Cámaras HD 24/7 en el taller. Si el cliente quiere ver su vehículo por cámara, puede solicitarlo y el equipo le da acceso (no prometas un enlace automático; dile que lo pida y escálalo al equipo).
-• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $49.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
+• Tarjeta de fidelidad (SOLO reservando por la página www.esteticarmanizales.com): cada servicio reservado en la página y entregado suma un sello en la tarjeta del cliente (por su celular). Con 10 sellos, su siguiente Lavada Esencial es gratis (si pide otro servicio, se le descuentan $55.000). Las reservas por WhatsApp u otros medios no suman: si el cliente pregunta, invítalo a reservar en la página. La tarjeta la ve al reservar y en su enlace de seguimiento. Cuenta desde el 17 de diciembre de 2026.
 • Salón VIP: café de especialidad, Smart TV 65" Netflix, WiFi 300Mbps.
 • Portafolio: ${portfolioUrl}
 

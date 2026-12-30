@@ -15,7 +15,7 @@ export const LOYALTY = {
   goal: 10,
   start: "2026-12-17",
   reward: "Lavada Esencial",
-  rewardValue: 49000,
+  rewardValue: 55000,
   welcome: 1, // sello de regalo con el que arranca la primera tarjeta
 };
 

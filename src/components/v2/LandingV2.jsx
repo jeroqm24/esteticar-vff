@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigationType } from "react-router-dom";
-import { BRAND, SERVICES } from "../../lib/constants";
+import { BRAND, SERVICES, priceOn } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
@@ -53,7 +53,7 @@ export default function LandingV2() {
     try { return JSON.parse(sessionStorage.getItem("ec_back")) || null; } catch { return null; }
   });
   const [cart, setCart] = useState([]);
-  const [vehicle, setVehicle] = useState(back?.vehicle || "car"); // car | truck | moto
+  const [vehicle, setVehicle] = useState(back?.vehicle || "car"); // car | truck | seven | moto
   const [bookingOpen, setBookingOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -107,8 +107,7 @@ export default function LandingV2() {
     try { sessionStorage.setItem("ec_back", JSON.stringify({ y: window.scrollY, vehicle, showAll })); } catch { /* modo privado */ }
   };
 
-  const isTruck = vehicle === "truck";
-  const priceFor = (s) => (isTruck && s.truckSurcharge ? s.price + s.truckSurcharge : s.price);
+  const priceFor = (s) => priceOn(s, vehicle);
   const catalog = useMemo(
     () => SERVICES.filter((s) => s.category === (vehicle === "moto" ? "moto" : "car") && !s.combo)
       .sort((a, b) => Number(b.id.startsWith("recubrimiento-ceramico")) - Number(a.id.startsWith("recubrimiento-ceramico"))),
@@ -324,9 +323,9 @@ export default function LandingV2() {
                 <p className="mt-1.5 text-[15px] text-[#5a534b] sm:mt-3">Agrega uno o varios. Elige tu vehículo y ves el precio exacto.</p>
               </div>
               <div role="tablist" aria-label="Tipo de vehículo" className="flex rounded-full bg-[#E6E1D7] p-1 max-sm:[&>button]:flex-1 sm:inline-flex sm:self-start">
-                {[["car", "Carro"], ["truck", "Camioneta"], ["moto", "Moto"]].map(([id, label]) => (
+                {[["car", "Carro"], ["truck", "Camioneta"], ["seven", "7 puestos"], ["moto", "Moto"]].map(([id, label]) => (
                   <button key={id} role="tab" aria-selected={vehicle === id} onClick={() => changeVehicle(id)}
-                    className={`h-10 rounded-full px-4 text-[14px] font-semibold transition-colors ${vehicle === id ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b] hover:text-[#141210]"}`}>
+                    className={`h-10 whitespace-nowrap rounded-full px-2 text-[14px] font-semibold transition-colors sm:px-4 ${vehicle === id ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b] hover:text-[#141210]"}`}>
                     {label}
                   </button>
                 ))}

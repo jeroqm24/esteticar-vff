@@ -41,6 +41,26 @@ export const EXPLAIN = {
     para: ["Tu carro se ve apagado", "Tienes una salida especial", "Quieres brillo rápido"],
     notas: ["Reflejo tipo espejo", "Color más vivo", "Listo en 2 a 3 horas"],
   },
+  "brillado-mano": {
+    simple: "Brillamos la pintura a mano para devolverle vida al color.",
+    para: ["Tu carro se ve apagado", "Lo prefieres sin máquina", "Quieres algo económico"],
+    notas: ["Más brillo", "Color más vivo", "Listo el mismo día"],
+  },
+  "desmanchado": {
+    simple: "Quitamos las manchas que el lavado normal no saca.",
+    para: ["Lo lavas y la mancha sigue", "Quieres venderlo", "Quieres verlo parejo"],
+    notas: ["Menos manchas", "Se ve más limpio", "Listo el mismo día"],
+  },
+  "descontaminacion-panoramico": {
+    simple: "Dejamos el vidrio de adelante transparente y sin manchas.",
+    para: ["Hay manchas de agua", "De noche ves borroso", "Las plumillas dejan rayas"],
+    notas: ["Vidrio transparente", "Mejor visibilidad", "Menos reflejos"],
+  },
+  "mantenimiento-plasticos": {
+    simple: "Limpiamos y cuidamos los plásticos de adentro.",
+    para: ["El tablero tiene polvo", "Los plásticos se ven opacos", "Quieres un interior cuidado"],
+    notas: ["Tablero limpio", "Puertas y consola limpias", "Listo el mismo día"],
+  },
   "mantenimiento-interior-cojineria": {
     simple: "Sillas, techo y puertas limpios por dentro, y lavado por fuera.",
     para: ["Hay manchas o mal olor", "Llevas niños o mascotas", "Compraste un carro usado"],
@@ -100,6 +120,11 @@ export const EXPLAIN = {
     simple: "Tu farola otra vez transparente para que alumbre mejor.",
     para: ["La farola está opaca", "De noche ves poco", "Quieres la moto más nueva"],
     notas: ["Farola transparente", "Más luz de noche", "Lista en 1 hora"],
+  },
+  "restauracion-farola-moto": {
+    simple: "Recuperamos la farola opaca o amarilla de tu moto.",
+    para: ["La farola está amarilla", "De noche alumbra poco", "El brillado ya no alcanza"],
+    notas: ["Farola transparente", "Más luz de noche", "Lista el mismo día"],
   },
   "descontaminacion-tuberia": {
     simple: "Limpiamos el exhosto y le devolvemos el brillo al metal.",

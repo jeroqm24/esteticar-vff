@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { SERVICES } from "../../lib/constants";
+import { SERVICES, priceOn, regularOn } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
@@ -49,7 +49,10 @@ const FAQS = (s) => {
   if (s.id.startsWith("recubrimiento-ceramico")) own.push(["¿Cuánto dura la protección?", "Hasta 5 años, según el uso y el cuidado que le des. Te explicamos cómo lavarlo para que dure al máximo."]);
   if (s.id.startsWith("porcelanizado")) own.push(["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."]);
   if (s.cotizacion) own.push(["¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
-  if (s.truckSurcharge) own.push(["¿Cuesta más en camioneta?", `Sí, ${fmt(s.truckSurcharge)} más${s.webPrice ? " por ser más grande" : ""}. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
+  if (s.truckSurcharge || s.sevenSurcharge) {
+    const more = [s.truckSurcharge && `${fmt(s.truckSurcharge)} más en camioneta`, s.sevenSurcharge && `${fmt(s.sevenSurcharge)} más en una de 7 puestos`].filter(Boolean).join(" y ");
+    own.push([s.truckSurcharge ? "¿Cuesta más en camioneta?" : "¿Cuesta más en una de 7 puestos?", `Sí: ${more}. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
+  }
   own.push(["¿Cuánto se demora?", `${s.time.replace("-", " a ")}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
   return [
     ...own,
@@ -71,8 +74,8 @@ function ServiceView({ id }) {
   const isMoto = service?.category === "moto";
   const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
   const combo = !!service?.combo; // combos: oferta solo en la web, con el precio por separado tachado
-  const comboParts = combo ? service.items.map((x) => ({ ...SERVICES.find((s) => s.id === x), ...service.parts?.[x] })).filter((s) => s.id) : [];
-  const [truck, setTruck] = useState(false);
+  const comboParts = combo ? service.items.map((x) => SERVICES.find((s) => s.id === x)).filter(Boolean) : [];
+  const [size, setSize] = useState("car"); // car | truck | seven
   const [open, setOpen] = useState(false);
   const seen = useRef(null);
   const navigate = useNavigate();
@@ -82,11 +85,12 @@ function ServiceView({ id }) {
   // Abre arriba al instante, como una página nueva (sin deslizar)
   useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, []);
 
-  const price = !service ? 0 : service.cotizacion ? 0 : service.price + (truck && service.truckSurcharge ? service.truckSurcharge : 0);
+  const price = !service ? 0 : service.cotizacion ? 0 : priceOn(service, size);
+  const regular = service?.combo ? regularOn(service, size) : 0; // lo mismo por separado
   const copy = (service && COPY[service.id]) || {};
   const bullets = copy.bullets || (combo ? [...comboParts.map((p) => p.name), "Oferta solo en la página web"] : bulletsFrom(service?.description));
   const ex = service && EXPLAIN[service.id];
-  const vehicleType = isMoto ? "moto" : truck ? "truck" : "car";
+  const vehicleType = isMoto ? "moto" : size;
   const steps = processOf(service, 900);
   const rank = (r) => (r.id.startsWith("recubrimiento-ceramico") ? 3 : ["lavada-esencial-carro", "tratamiento-3en1-maquina", "porcelanizado-moto"].includes(r.id) ? 2 : COPY[r.id] ? 1 : 0);
   // Otros del mismo tipo: primero los destacados, sin repetir el actual
@@ -127,9 +131,9 @@ function ServiceView({ id }) {
     <div>
       {combo ? (
         <>
-          {service.regular > service.price && <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Por separado <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(service.regular + (truck ? service.truckSurcharge || 0 : 0))}</span></p>}
+          {regular > price && <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Por separado <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(regular)}</span></p>}
           <p className="mt-1 font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
-          {service.regular > service.price && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(service.regular - service.price)} ({Math.round((1 - service.price / service.regular) * 100)} %)</p>}
+          {regular > price && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(regular - price)} ({Math.round((1 - price / regular) * 100)} %)</p>}
         </>
       ) : ceramic ? (
         <>
@@ -183,11 +187,11 @@ function ServiceView({ id }) {
             <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#5a534b] [text-wrap:pretty] sm:text-[18px]">{copy.promise || (combo ? service.tagline : service.description)}</p>
 
             <div className={`mt-6 p-5 sm:p-6 ${card}`}>
-              {!isMoto && service.truckSurcharge ? (
+              {!isMoto && (service.truckSurcharge || service.sevenSurcharge) ? (
                 <div role="tablist" aria-label="Tipo de vehículo" className="mb-4 inline-flex rounded-full bg-[#F7F5F0] p-1">
-                  {[[false, "Carro"], [true, ceramic ? "Camioneta" : `Camioneta (+${fmt(service.truckSurcharge)})`]].map(([v, l]) => (
-                    <button key={l} role="tab" aria-selected={truck === v} onClick={() => setTruck(v)}
-                      className={`h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${truck === v ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b]"}`}>{l}</button>
+                  {[["car", "Carro"], ["truck", "Camioneta"], ...(service.sevenSurcharge || combo ? [["seven", "7 puestos"]] : [])].map(([v, l]) => (
+                    <button key={l} role="tab" aria-selected={size === v} onClick={() => setSize(v)}
+                      className={`h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${size === v ? "bg-white text-[#141210] shadow-[0_1px_3px_rgba(60,40,10,0.15)]" : "text-[#5a534b]"}`}>{l}</button>
                   ))}
                 </div>
               ) : null}

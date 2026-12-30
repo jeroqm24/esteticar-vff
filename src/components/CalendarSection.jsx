@@ -497,27 +497,27 @@ function DayTimeline({ day, appointments, isAdmin, onAddAppointment, onUpdateSta
 // null = precio por cotización (campo editable en el modal)
 const SERVICE_PRICES = {
   // CARROS
-  "Lavada Esencial Carro": 49000,
-  "Brillado a Máquina": 100000,
+  "Lavada Esencial Carro": 55000,
+  "Brillado a Máquina": 120000,
   "Lavado de Chasis": 59000,
-  "Lavado de Techo y Parasoles": 49000,
-  "Descontaminación de Vidrios (todos)": 250000,
-  "Descontaminación de Vidrios (parabrisas)": 60000,
-  "Restauración de Farolas": 180000,
-  "Lavado de Cojinería": 199000,
-  "Mantenimiento Interior Sólo Cojinería": 300000,
-  "Mantenimiento Interior Levantamiento del Alfombrado": 360000,
-  "Mantenimiento Interior": 300000,
+  "Lavado de Techo y Parasoles": 65000,
+  "Descontaminación de Vidrios (todos)": 280000,
+  "Descontaminación de Vidrios (parabrisas)": 75000,
+  "Restauración de Farolas": 220000,
+  "Lavado de Cojinería": 249000,
+  "Mantenimiento Interior Sólo Cojinería": 350000,
+  "Mantenimiento Interior Levantamiento del Alfombrado": 390000,
+  "Mantenimiento Interior": 350000,
   "Tratamiento 3 en 1 Manual": 300000,
-  "Tratamiento 3 en 1 a Máquina": 380000,
-  "Limpieza Técnica de Motor": 49000,
+  "Tratamiento 3 en 1 a Máquina": 420000,
+  "Limpieza Técnica de Motor": 40000,
   "Recubrimiento Cerámico": null,
   "Porcelanizado": null,
   // MOTOS
-  "Lavada Esencial Moto": 49000,
-  "Brillado de Farolas": 49000,
-  "Brillado de Tanque": 59000,
-  "Descontaminación de Tubería": 49000,
+  "Lavada Esencial Moto": 55000,
+  "Brillado de Farolas": 35000,
+  "Brillado de Tanque": 50000,
+  "Descontaminación de Tubería": 59000,
 };
 
 function formatCOP(amount) {
@@ -625,10 +625,11 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
   const TRUCK_SURCHARGE = {
     "Lavada Esencial Carro": 10000,
     "Tratamiento 3 en 1 Manual": 10000,
-    "Tratamiento 3 en 1 a Máquina": 10000,
-    "Mantenimiento Interior Sólo Cojinería": 30000,
-    "Mantenimiento Interior Levantamiento del Alfombrado": 30000,
-    "Mantenimiento Interior": 30000,
+    "Tratamiento 3 en 1 a Máquina": 30000,
+    "Mantenimiento Interior Sólo Cojinería": 50000,
+    "Mantenimiento Interior Levantamiento del Alfombrado": 60000,
+    "Mantenimiento Interior": 50000,
+    "Brillado a Máquina": 30000,
   };
   const truckExtra = form.vehicleType === "Camioneta" ? (TRUCK_SURCHARGE[form.service] || 0) : 0;
   const extraServicesTotal = (form.extraServices || []).reduce((sum, s) => {

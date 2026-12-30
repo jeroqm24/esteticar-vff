@@ -69,7 +69,7 @@ function ServicePod({ service, index, isTruck }) {
             <div className="mb-6">
               {!service.cotizacion && service.truckSurcharge && !isTruck && (
                 <span className="inline-block font-ui text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full border border-ec-gold/20 text-ec-gold/60 bg-ec-gold/[0.04] mb-2">
-                  Camioneta · +$10.000
+                  Camioneta · +${service.truckSurcharge.toLocaleString("es-CO")}
                 </span>
               )}
               <span

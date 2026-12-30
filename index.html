@@ -110,7 +110,7 @@
               "closes": "14:00"
             }
           ],
-          "priceRange": "$49.000 – $3.300.000 COP",
+          "priceRange": "$35.000 – $3.300.000 COP",
           "currenciesAccepted": "COP",
           "paymentAccepted": "Efectivo, Transferencia, Nequi, Daviplata",
           "areaServed": {
@@ -186,7 +186,7 @@
           "offers": {
             "@type": "Offer",
             "priceCurrency": "COP",
-            "priceRange": "$300.000 - $390.000",
+            "priceRange": "$300.000 - $450.000",
             "availability": "https://schema.org/InStock"
           }
         },
@@ -199,7 +199,7 @@
           "offers": {
             "@type": "Offer",
             "priceCurrency": "COP",
-            "priceRange": "$49.000 - $199.000",
+            "priceRange": "$40.000 - $280.000",
             "availability": "https://schema.org/InStock"
           }
         },
@@ -266,9 +266,9 @@
     <!-- Página de un servicio: su foto principal se pide de una vez, en el tamaño justo -->
     <script>
       (function () {
-        var m = location.pathname.match(/^\/servicios\/([a-z0-9-]+)\/?$/), ids = ["brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"];
+        var m = location.pathname.match(/^\/servicios\/([a-z0-9-]+)\/?$/), ids = ["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"];
         if (!m || ids.indexOf(m[1]) < 0) return;
-        var l = document.createElement("link"), b = "/svc/" + ({"lavada-esencial-moto":"lavada-esencial-moto-c"}[m[1]] || m[1]);
+        var l = document.createElement("link"), b = "/svc/" + ({"lavada-esencial-moto":"lavada-esencial-moto-c","descontaminacion-panoramico":"descontaminacion-vidrios","mantenimiento-plasticos":"mantenimiento-interior-alfombrado","restauracion-farola-moto":"brillado-farolas-moto"}[m[1]] || m[1]);
         l.rel = "preload"; l.as = "image"; l.href = b + "-1200.webp"; l.setAttribute("fetchpriority", "high");
         l.setAttribute("imagesrcset", b + "-600.webp 600w, " + b + "-1200.webp 1200w");
         l.setAttribute("imagesizes", "(min-width: 1024px) 48vw, 100vw");
@@ -317,15 +317,15 @@
         <h2>Servicios de Detailing en Manizales</h2>
         <ul>
           <li>Recubrimiento Cerámico: carro $1.400.000 y camioneta $1.650.000 por la página web (regular $2.800.000 y $3.300.000)</li>
-          <li>Porcelanizado — cotización en persona</li>
-          <li>Tratamiento 3 en 1 con brillada a máquina — $380.000</li>
+          <li>Porcelanizado: carro $750.000, camioneta $850.000 y 7 puestos $900.000</li>
+          <li>Tratamiento 3 en 1 con brillada a máquina — $420.000</li>
           <li>Tratamiento 3 en 1 Manual — $300.000</li>
-          <li>Lavado de Cojinería — $199.000</li>
-          <li>Restauración de Farolas — $180.000</li>
-          <li>Brillado a Máquina — $100.000</li>
-          <li>Descontaminación de Vidrios — desde $60.000</li>
-          <li>Lavada Esencial Carro — $49.000</li>
-          <li>Lavada Esencial Moto — $49.000</li>
+          <li>Lavado de Cojinería — $249.000</li>
+          <li>Restauración de Farolas — $220.000</li>
+          <li>Brillado a Máquina — $120.000</li>
+          <li>Descontaminación de Vidrios — panorámico $75.000, todos los vidrios $280.000</li>
+          <li>Lavada Esencial Carro — $55.000</li>
+          <li>Lavada Esencial Moto — $55.000</li>
         </ul>
         <h2>Ubicación</h2>
         <p>Carrera 27 #48-26, Manizales, Caldas, Colombia. Teléfono: +57 315 607 1041</p>
