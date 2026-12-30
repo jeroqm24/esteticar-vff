@@ -45,7 +45,7 @@ const FAQS = (s) => {
   const vehicle = s.category === "moto" ? "tu moto" : "tu carro";
   const long = (s.durationHours || 0) >= 8;
   const own = [];
-  if (s.combo) own.push(["¿Por qué el combo sale más barato?", "Porque hacemos todo en una sola visita. Es una oferta solo para quienes reservan en esta página web: por WhatsApp o en el taller no aplica."]);
+  if (s.combo && s.regular > s.price) own.push(["¿Por qué el combo sale más barato?", "Porque hacemos todo en una sola visita. Es una oferta solo para quienes reservan en esta página web: por WhatsApp o en el taller no aplica."]);
   if (s.id.startsWith("recubrimiento-ceramico")) own.push(["¿Cuánto dura la protección?", "Hasta 5 años, según el uso y el cuidado que le des. Te explicamos cómo lavarlo para que dure al máximo."]);
   if (s.id.startsWith("porcelanizado")) own.push(["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses según el uso y el cuidado. Recomendamos renovarlo cada año."]);
   if (s.cotizacion) own.push(["¿Por qué no tiene precio fijo?", `El valor depende del tipo, el tamaño y el estado de ${vehicle}. Te lo confirmamos al revisarlo, antes de empezar, y solo sigues si estás de acuerdo.`]);
@@ -71,7 +71,7 @@ function ServiceView({ id }) {
   const isMoto = service?.category === "moto";
   const ceramic = !!service?.webPrice; // solo el cerámico de carro tiene la promo web −50 %
   const combo = !!service?.combo; // combos: oferta solo en la web, con el precio por separado tachado
-  const comboParts = combo ? service.items.map((x) => SERVICES.find((s) => s.id === x)).filter(Boolean) : [];
+  const comboParts = combo ? service.items.map((x) => ({ ...SERVICES.find((s) => s.id === x), ...service.parts?.[x] })).filter((s) => s.id) : [];
   const [truck, setTruck] = useState(false);
   const [open, setOpen] = useState(false);
   const seen = useRef(null);
@@ -127,9 +127,9 @@ function ServiceView({ id }) {
     <div>
       {combo ? (
         <>
-          <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Por separado <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(service.regular + (truck ? service.truckSurcharge || 0 : 0))}</span></p>
+          {service.regular > service.price && <p className={`text-[15px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Por separado <span className="tabular-nums line-through decoration-[#D4A017]">{fmt(service.regular + (truck ? service.truckSurcharge || 0 : 0))}</span></p>}
           <p className="mt-1 font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(service.regular - service.price)} ({Math.round((1 - service.price / service.regular) * 100)} %)</p>
+          {service.regular > service.price && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#D4A017] px-3 py-1 text-[13px] font-bold tabular-nums text-[#141210]">Ahorras {fmt(service.regular - service.price)} ({Math.round((1 - service.price / service.regular) * 100)} %)</p>}
         </>
       ) : ceramic ? (
         <>

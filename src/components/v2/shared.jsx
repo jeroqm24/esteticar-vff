@@ -102,7 +102,7 @@ const SHORT = {
 export const shortOf = (id) => SHORT[id] || SERVICES.find((s) => s.id === id)?.name || id;
 // Combos: tres fotos de nuestro servidor, elegidas para que ninguna foto grande se repita entre combos
 const COMBO_PHOTOS = {
-  "combo-brillo": [["lavada-esencial-carro", "Lavada"], ["brillado-maquina", "Brillado"], ["descontaminacion-vidrios", "Vidrios"]],
+  "combo-brillo": [["lavada-esencial-carro", "Lavada"], ["brillado-maquina", "Brillado"], ["descontaminacion-vidrios", "Parabrisas"]],
   "combo-como-nuevo": [["tratamiento-3en1-manual", "3 en 1"], ["mantenimiento-interior-cojineria", "Cojinería"], ["recubrimiento-ceramico", "Sellado"]],
   "combo-concesionario": [["tratamiento-3en1-maquina", "3 en 1"], ["mantenimiento-interior-alfombrado", "Interior"], ["restauracion-farolas", "Farolas"]],
   "combo-brillo-moto": [["lavada-esencial-moto", "Lavada"], ["brillado-tanque-moto", "Tanque"], ["brillado-farolas-moto", "Farolas"]],

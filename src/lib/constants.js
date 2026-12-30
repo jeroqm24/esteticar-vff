@@ -62,8 +62,8 @@ export const CAR_SERVICES = [
     id: "tratamiento-3en1-manual",
     category: "car",
     name: "Tratamiento 3 en 1 Manual",
-    price: 290000,
-    priceDisplay: "$290.000",
+    price: 300000,
+    priceDisplay: "$300.000",
     truckSurcharge: 10000,
     time: "4-5 horas",
     durationHours: 5,
@@ -74,8 +74,8 @@ export const CAR_SERVICES = [
     id: "tratamiento-3en1-maquina",
     category: "car",
     name: "Tratamiento 3 en 1 a Máquina",
-    price: 350000,
-    priceDisplay: "$350.000",
+    price: 380000,
+    priceDisplay: "$380.000",
     truckSurcharge: 10000,
     time: "5-6 horas",
     durationHours: 6,
@@ -97,8 +97,9 @@ export const CAR_SERVICES = [
     id: "mantenimiento-interior-cojineria",
     category: "car",
     name: "Mantenimiento Interior Sólo Cojinería",
-    price: 290000,
-    priceDisplay: "$290.000",
+    price: 300000,
+    truckSurcharge: 30000,
+    priceDisplay: "$300.000",
     time: "2 días",
     durationHours: 16,
     description: "Lavado esencial + lavada de sillas, lavada del techo y limpieza y aspirada de carteras.",
@@ -108,8 +109,9 @@ export const CAR_SERVICES = [
     id: "mantenimiento-interior-alfombrado",
     category: "car",
     name: "Mantenimiento Interior Levantamiento del Alfombrado",
-    price: 350000,
-    priceDisplay: "$350.000",
+    price: 360000,
+    truckSurcharge: 30000,
+    priceDisplay: "$360.000",
     time: "2 días",
     durationHours: 16,
     description: "Lavado esencial + desmonte del alfombrado, lavada de sillas, lavada del techo y limpieza y aspirada de carteras.",
@@ -156,7 +158,7 @@ export const CAR_SERVICES = [
     priceDisplay: "$60.000 – $250.000",
     time: "1-3 horas",
     durationHours: 3,
-    description: "Remoción de contaminación férrica, cal y residuos adheridos a los vidrios para máxima visibilidad.",
+    description: "Remoción de contaminación férrica, cal y residuos adheridos al vidrio para máxima visibilidad. $60.000 es solo el parabrisas delantero; todos los vidrios valen $250.000.",
     why: "Vidrios limpios no es solo estética. Es seguridad. Mejora la visibilidad nocturna hasta un 40%.",
   },
   {
@@ -225,8 +227,8 @@ export const MOTO_SERVICES = [
     id: "tratamiento-3en1-manual-moto",
     category: "moto",
     name: "Tratamiento 3 en 1 Manual",
-    price: 290000,
-    priceDisplay: "$290.000",
+    price: 300000,
+    priceDisplay: "$300.000",
     time: "3-4 horas",
     durationHours: 4,
     description: "Descontaminación, corrección de brillo manual y sellado en toda la carrocería de la moto. Triple intervención en una sola sesión.",
@@ -236,8 +238,8 @@ export const MOTO_SERVICES = [
     id: "tratamiento-3en1-maquina-moto",
     category: "moto",
     name: "Tratamiento 3 en 1 a Máquina",
-    price: 350000,
-    priceDisplay: "$350.000",
+    price: 380000,
+    priceDisplay: "$380.000",
     time: "4-5 horas",
     durationHours: 5,
     description: "Corrección profesional con pulidora orbital de doble acción aplicada a la carrocería y tanque. Máxima restauración de brillo.",
@@ -305,13 +307,16 @@ export const MOTO_SERVICES = [
 // Combined for easy access
 // ─── COMBOS (oferta solo en la página web) ────────────────────────
 // Varios servicios juntos a un precio menor, como los combos del cine. "regular" es la suma por separado.
+// parts: qué cubre exactamente un servicio dentro del combo (los vidrios: todos $250.000, solo parabrisas $60.000).
 // time: suma de horas de taller de los servicios incluidos (la agenda reserva ese tiempo).
 const COMBO_DEFS = [
   { id: "combo-brillo", category: "car", name: "Combo Brillo", price: 179000, truckSurcharge: 10000, time: "1 día",
     items: ["lavada-esencial-carro", "brillado-maquina", "descontaminacion-vidrios"],
-    tagline: "Lavado, brillo a máquina y vidrios impecables." },
-  { id: "combo-como-nuevo", category: "car", name: "Combo Como Nuevo", price: 499000, truckSurcharge: 10000, time: "2 días",
+    parts: { "descontaminacion-vidrios": { name: "Descontaminación del parabrisas", price: 60000 } },
+    tagline: "Lavado, brillo a máquina y parabrisas impecable." },
+  { id: "combo-como-nuevo", category: "car", name: "Combo Como Nuevo", price: 829000, truckSurcharge: 10000, time: "2 días",
     items: ["tratamiento-3en1-maquina", "lavado-cojineria", "descontaminacion-vidrios"],
+    parts: { "descontaminacion-vidrios": { name: "Descontaminación de todos los vidrios", price: 250000 } },
     tagline: "Pintura corregida y sellada, sillas limpias y vidrios sin manchas." },
   { id: "combo-concesionario", category: "car", name: "Combo Concesionario", price: 799000, truckSurcharge: 10000, time: "3-4 días",
     items: ["tratamiento-3en1-maquina", "mantenimiento-interior-alfombrado", "restauracion-farolas", "limpieza-motor", "lavado-chasis"],
@@ -328,14 +333,14 @@ const COMBO_DEFS = [
 ];
 const BASE = [...CAR_SERVICES, ...MOTO_SERVICES];
 const COMBO_LIST = COMBO_DEFS.map((c) => {
-  const parts = c.items.map((id) => BASE.find((s) => s.id === id)).filter(Boolean);
+  const parts = c.items.map((id) => ({ ...BASE.find((s) => s.id === id), ...c.parts?.[id] })).filter((s) => s.id);
   const regular = parts.reduce((t, s) => t + s.price, 0);
   return {
     ...c, combo: true, regular, webOnly: true,
     priceDisplay: "$" + c.price.toLocaleString("es-CO"),
     durationHours: parts.reduce((t, s) => t + (s.durationHours || 0), 0),
     description: `${c.tagline} Incluye: ${parts.map((s) => s.name).join(", ")}.`,
-    why: "Todo en una sola visita y a menor precio que por separado. Oferta solo reservando en la página web.",
+    why: (regular > c.price ? "Todo en una sola visita y a menor precio que por separado. " : "Todo en una sola visita. ") + "Oferta solo reservando en la página web.",
   };
 });
 // Recomendado = el combo con el que más dinero se ahorra (uno para carro y uno para moto)
@@ -499,7 +504,7 @@ export const TRANSFORMATIONS = [
     treatment: "Tratamiento 3 en 1 a Máquina",
     label: "Camaro ZL1 — Tratamiento 3 en 1 a Máquina",
     tag: "TRATAMIENTO 3 EN 1 A MÁQUINA",
-    price: "$350.000",
+    price: "$380.000",
     desc: "Corrección profesional con pulidora orbital de doble acción en 3 pasos. De una pintura opaca con swirl marks a un acabado de showroom con brillo de espejo.",
     process: [
       "Prelavado y descontaminación completa de la superficie",
