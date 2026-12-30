@@ -489,7 +489,7 @@ export function CitaEditor({ appt, data, cfg, today, onClose, onSaved }) {
         </Field>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Vehículo"><Segmented value={f.vehicle_type} onChange={set("vehicle_type")} options={VEHICLES} className="!flex w-full [&>button]:flex-1" /></Field>
+          <Field label="Vehículo"><Segmented value={f.vehicle_type} onChange={set("vehicle_type")} options={VEHICLES} className="!flex w-full [&>button]:flex-1 [&>button]:!px-1.5" /></Field>
           <Field label="Placa"><input className={`${inputCls} uppercase`} value={f.placa} onChange={set("placa")} placeholder="ABC123" maxLength={8} /></Field>
         </div>
 
