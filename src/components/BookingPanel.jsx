@@ -17,6 +17,8 @@ const PICKUP = {
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const money = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
 
+const FieldMsg = ({ id, text }) => (text ? <p id={`${id}-msg`} role="alert" className="mt-2 text-[14px] font-medium text-red-700">{text}</p> : null);
+
 export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType }) {
   const [step, setStep] = useState(1);
   // Si quita todos los servicios, vuelve al inicio
@@ -49,8 +51,15 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const lastStep = payReady ? 3 : 2;
   const confirmed = !!result && (!payReady || paid);
 
-  const dataOk = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 10 && (pickup === "shop" || address.trim().length > 5);
-  const canNext = step === 1 ? services.length > 0 && date && time : step === 2 ? dataOk : !!file;
+  // Lo que falta en cada paso, dicho en palabras: el botón nunca se queda apagado sin explicar por qué.
+  const digits = phone.replace(/\D/g, "").length;
+  const missing = {
+    ...(name.trim().length > 1 ? {} : { "bk-name": "Escribe tu nombre." }),
+    ...(digits >= 10 ? {} : { "bk-phone": digits ? "Ese número está incompleto: son 10 dígitos." : "Escribe tu número de WhatsApp." }),
+    ...(pickup === "shop" || address.trim().length > 5 ? {} : { "bk-address": "Escribe la dirección y el barrio donde lo recogemos." }),
+  };
+  const [tried, setTried] = useState(false); // los avisos salen solo después de tocar "Continuar"
+  const missOf = (id) => (tried && missing[id]) || "";
 
   const uploadReceipt = async () => {
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
@@ -118,16 +127,29 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     } finally { setLoading(false); }
   };
 
-  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setStep(1); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
+  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setStep(1); setTried(false); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
   const close = () => { if (confirmed) reset(); onClose(); };
   const next = () => {
-    if (!canNext) return;
-    if (step === 1) setStep(2);
-    else if (step === 2) { if (payReady) setStep(3); else submit(); } // con anticipo: primero el pago
+    if (step === 1) {
+      if (!date || !time) return setError("Elige el día y la hora para continuar.");
+      setError(""); setStep(2);
+    } else if (step === 2) {
+      const first = Object.keys(missing)[0];
+      if (first) {
+        setTried(true);
+        const el = document.getElementById(first);
+        el?.focus({ preventScroll: true });
+        el?.parentElement.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+      if (payReady) setStep(3); else submit(); // con anticipo: primero el pago
+    } else if (!file) setError("Sube la foto o captura del pago para reservar.");
     else sendReceipt();                  // paso 3: comprobante + reserva
   };
 
   const input = "h-14 w-full rounded-xl border border-black/[0.12] bg-white px-4 text-[16px] text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900";
+  const inputOf = (id) => (missOf(id) ? input.replace("border-black/[0.12]", "border-red-600").replace("focus:border-neutral-900", "focus:border-red-600") : input);
+  const aria = (id) => (missOf(id) ? { "aria-invalid": true, "aria-describedby": `${id}-msg` } : {});
   const label = "mb-2 block text-[14px] font-semibold text-neutral-800";
   const titles = ["¿Qué día te queda bien?", "¿A nombre de quién?", "Paga el 10 % y confirma"];
 
@@ -219,11 +241,13 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                     <div className="space-y-5">
                       <div>
                         <label htmlFor="bk-name" className={label}>Tu nombre</label>
-                        <input id="bk-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre y apellido" className={input} />
+                        <input id="bk-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre y apellido" className={inputOf("bk-name")} {...aria("bk-name")} />
+                        <FieldMsg id="bk-name" text={missOf("bk-name")} />
                       </div>
                       <div>
                         <label htmlFor="bk-phone" className={label}>Tu WhatsApp</label>
-                        <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={input} />
+                        <input id="bk-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" className={inputOf("bk-phone")} {...aria("bk-phone")} />
+                        <FieldMsg id="bk-phone" text={missOf("bk-phone")} />
                       </div>
                       <div>
                         <p className={label}>¿Cómo nos entregas el vehículo?</p>
@@ -243,13 +267,14 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                       {pickup === "home" && (
                         <div>
                           <label htmlFor="bk-address" className={label}>¿Dónde lo recogemos?</label>
-                          <input id="bk-address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección y barrio en Manizales" className={input} />
+                          <input id="bk-address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección y barrio en Manizales" className={inputOf("bk-address")} {...aria("bk-address")} />
+                          <FieldMsg id="bk-address" text={missOf("bk-address")} />
                         </div>
                       )}
                     </div>
                   )}
 
-                  {step === 3 && <PayStep pagos={pagos} deposit={deposit} pct={pct} total={total} file={file} setFile={setFile} />}
+                  {step === 3 && <PayStep pagos={pagos} deposit={deposit} pct={pct} total={total} file={file} setFile={(f) => { setFile(f); setError(""); }} onTooBig={() => setError("Esa imagen pesa más de 8 MB. Sube una captura de pantalla del pago.")} />}
                 </>
               )}
             </div>
@@ -278,7 +303,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   {step >= 2 && (
                     <button onClick={() => { setStep(step - 1); setError(""); }} className="h-14 rounded-full border border-black/15 px-6 text-[16px] font-semibold text-neutral-800 hover:border-black/40">Atrás</button>
                   )}
-                  <button onClick={next} disabled={!canNext || loading}
+                  <button onClick={next} disabled={loading || !services.length}
                     className={`h-14 flex-1 rounded-full text-[16px] font-bold transition-opacity disabled:opacity-30 ${step === lastStep ? "bg-[#D4A017] text-black hover:bg-[#E3B12A]" : "bg-[#141210] text-white hover:bg-[#2a2622]"}`}>
                     {loading ? "Enviando…" : step === 1 ? "Continuar" : step === 2 ? (payReady ? "Continuar al pago" : "Reservar") : "Enviar y reservar"}
                   </button>
@@ -486,7 +511,7 @@ function PaidScreen({ verified, token, code, name, services, when, pickup, addre
   );
 }
 
-function PayStep({ pagos, deposit, pct, total, file, setFile }) {
+function PayStep({ pagos, deposit, pct, total, file, setFile, onTooBig }) {
   const [copied, setCopied] = useState("");
   const copy = (k, v) => { navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }); };
   const rows = [
@@ -531,7 +556,7 @@ function PayStep({ pagos, deposit, pct, total, file, setFile }) {
           <span className="text-[15px] font-semibold text-[#141210]">{file ? "Cambiar archivo" : "Subir foto o captura"}</span>
           <span className="text-[13px] text-neutral-500">{file ? file.name : "JPG, PNG o PDF, máximo 8 MB"}</span>
           <input type="file" accept="image/*,application/pdf" className="sr-only"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f && f.size <= 8 * 1024 * 1024) setFile(f); }} />
+            onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size <= 8 * 1024 * 1024) setFile(f); else onTooBig(); }} />
         </label>
       </div>
       <p className="text-[13px] leading-relaxed text-neutral-500">
