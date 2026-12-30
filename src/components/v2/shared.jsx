@@ -95,7 +95,7 @@ const SHORT = {
   "lavada-esencial-carro": "Lavada", "brillado-maquina": "Brillado", "descontaminacion-vidrios": "Vidrios", "descontaminacion-panoramico": "Panorámico", "tratamiento-3en1-maquina": "3 en 1",
   "lavado-cojineria": "Cojinería", "mantenimiento-interior-alfombrado": "Interior", "restauracion-farolas": "Farolas", "limpieza-motor": "Motor",
   "lavado-chasis": "Chasis", "lavada-esencial-moto": "Lavada", "brillado-tanque-moto": "Tanque", "brillado-farolas-moto": "Farolas",
-  "tratamiento-3en1-manual-moto": "3 en 1", "tratamiento-3en1-maquina-moto": "3 en 1", "descontaminacion-tuberia": "Tubería",
+  "tratamiento-3en1-manual-moto": "3 en 1", "tratamiento-3en1-maquina-moto": "3 en 1", "descontaminacion-tuberia": "Tubería", "restauracion-farola-moto": "Farola restaurada",
 };
 export const shortOf = (id) => SHORT[id] || SERVICES.find((s) => s.id === id)?.name || id;
 // Combos: tres fotos de nuestro servidor, elegidas para que ninguna foto grande se repita entre combos
@@ -104,8 +104,8 @@ const COMBO_PHOTOS = {
   "combo-como-nuevo": [["tratamiento-3en1-manual", "3 en 1"], ["mantenimiento-interior-cojineria", "Cojinería"], ["recubrimiento-ceramico", "Sellado"]],
   "combo-concesionario": [["tratamiento-3en1-maquina", "3 en 1"], ["mantenimiento-interior-alfombrado", "Interior"], ["restauracion-farolas", "Farolas"]],
   "combo-brillo-moto": [["lavada-esencial-moto", "Lavada"], ["brillado-tanque-moto", "Tanque"], ["brillado-farolas-moto", "Farolas"]],
-  "combo-como-nueva-moto": [["porcelanizado-moto", "3 en 1"], ["descontaminacion-tuberia", "Tubería"], ["recubrimiento-ceramico-moto", "Sellado"]],
-  "combo-full-moto": [["tratamiento-3en1-maquina-moto", "3 en 1"], ["brillado-farolas-moto", "Farolas"], ["descontaminacion-tuberia", "Tubería"]],
+  "combo-como-nueva-moto": [["porcelanizado-moto", "Tanque"], ["descontaminacion-tuberia", "Tubería"], ["recubrimiento-ceramico-moto", "Lavada"]],
+  "combo-full-moto": [["tratamiento-3en1-maquina-moto", "Tubería"], ["brillado-farolas-moto", "Farola"], ["brillado-tanque-moto", "Tanque"]],
 };
 const comboSteps = (s) => (COMBO_PHOTOS[s.id] || s.items.slice(0, 3).map((id) => [id, shortOf(id)])).map(([id, label]) => {
   const it = SERVICES.find((x) => x.id === id);

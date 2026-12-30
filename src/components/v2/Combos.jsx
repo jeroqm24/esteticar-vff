@@ -104,7 +104,7 @@ const FULL = {
   "lavado-cojineria": "Lavado de cojinería", "mantenimiento-interior-alfombrado": "Interior con levantamiento del alfombrado",
   "restauracion-farolas": "Restauración de farolas", "limpieza-motor": "Limpieza técnica de motor", "lavado-chasis": "Lavado de chasis",
   "lavada-esencial-moto": "Lavada Esencial", "brillado-tanque-moto": "Brillado de tanque", "brillado-farolas-moto": "Brillado de farolas",
-  "descontaminacion-tuberia": "Descontaminación de tubería",
+  "descontaminacion-tuberia": "Descontaminación de tubería", "restauracion-farola-moto": "Restauración de farola",
   "tratamiento-3en1-maquina": "Tratamiento 3 en 1 a máquina", "tratamiento-3en1-manual-moto": "Tratamiento 3 en 1 manual",
   "tratamiento-3en1-maquina-moto": "Tratamiento 3 en 1 a máquina",
 };

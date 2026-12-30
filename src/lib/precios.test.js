@@ -25,6 +25,12 @@ describe("precios", () => {
     expect([c.price, regularOn(c, "car")]).toEqual([829000, 949000]);
   });
 
+  it("ningún combo baja más que el Como Nuevo (13 %), en ningún tamaño", () => {
+    for (const c of COMBOS) for (const v of c.category === "moto" ? ["moto"] : ["car", "truck", "seven"]) {
+      expect(Math.round((1 - priceOn(c, v) / regularOn(c, v)) * 100), `${c.name} ${v}`).toBeLessThanOrEqual(13);
+    }
+  });
+
   it("el tamaño guardado en la reserva se vuelve a leer igual al cobrar", () => {
     for (const v of ["car", "truck", "seven", "moto"]) expect(sizeOf(VEHICLE_LABEL[v])).toBe(v);
   });
@@ -34,7 +40,7 @@ describe("precios", () => {
   });
 
   it("lo retirado no se vende ni lo dicen los bots, pero las citas viejas conservan sus datos", () => {
-    for (const id of ["tratamiento-3en1-manual", "lavado-chasis", "tratamiento-3en1-manual-moto", "tratamiento-3en1-maquina-moto", "combo-como-nueva-moto", "combo-full-moto"]) {
+    for (const id of ["tratamiento-3en1-manual", "lavado-chasis", "tratamiento-3en1-manual-moto", "tratamiento-3en1-maquina-moto"]) {
       expect(OFFER.some((s) => s.id === id)).toBe(false);
       expect(SERVICES.some((s) => s.id === id)).toBe(true);
     }
