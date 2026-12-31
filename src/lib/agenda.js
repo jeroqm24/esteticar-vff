@@ -83,6 +83,7 @@ export function spanishDate(iso, time) {
 
 // ─── Duraciones ────────────────────────────────────────────────────
 const WORKDAY = 9;
+const WORKWEEK = 51; // lunes a viernes 9 h + sábado 6 h
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 /** "45 minutos" → 0.75 · "1:30-2 horas" → 2 · "2 días" → 18 · "1-2 días" → 18 (horas de taller, con fracción) */
 export function hoursFromText(t) {
@@ -90,6 +91,7 @@ export function hoursFromText(t) {
   const nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map((n) => parseFloat(n.replace(",", ".")));
   const max = nums.length ? Math.max(...nums) : 0;
   if (!max) return 0;
+  if (/semana/.test(s)) return Math.ceil(max) * WORKWEEK;
   return /dia/.test(s) ? Math.ceil(max) * WORKDAY : /min/.test(s) ? max / 60 : max;
 }
 /** Horas de puesto de varios servicios: suma los minutos reales y al final redondea a la hora completa. */
@@ -274,8 +276,8 @@ export function occupancy(cfg, cells, appts = [], blocks = [], services = []) {
 
 /** Cupos por día y hora de entrada para un trabajo de `needHours` horas. */
 export function availability(cfg, { appts, blocks, services, fromDate, days = 14, needHours = 3, now = nowBogota() }) {
-  const startDate = addDays(fromDate, -10); // incluir trabajos largos que empezaron antes
-  const cells = buildCells(cfg, startDate, days + 40);
+  const startDate = addDays(fromDate, -21); // incluir trabajos largos que empezaron antes
+  const cells = buildCells(cfg, startDate, days + 51);
   const occ = occupancy(cfg, cells, appts, [], services);
   const all = blocks || [];
   // Para entrar cuenta cualquier bloqueo; para atravesarlo trabajando, solo los que no son una pausa corta

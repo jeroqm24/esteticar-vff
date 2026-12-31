@@ -122,6 +122,7 @@
             "Detailing automotriz",
             "Recubrimiento cerámico",
             "Porcelanizado",
+            "Wrap vehicular",
             "Brillado a máquina",
             "Lavado de cojinería",
             "Restauración de faros",
@@ -266,7 +267,7 @@
     <!-- Página de un servicio: su foto principal se pide de una vez, en el tamaño justo -->
     <script>
       (function () {
-        var m = location.pathname.match(/^\/servicios\/([a-z0-9-]+)\/?$/), ids = ["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"];
+        var m = location.pathname.match(/^\/servicios\/([a-z0-9-]+)\/?$/), ids = ["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto","wrap"];
         if (!m || ids.indexOf(m[1]) < 0) return;
         var l = document.createElement("link"), b = "/svc/" + ({"lavada-esencial-moto":"lavada-esencial-moto-c","descontaminacion-panoramico":"descontaminacion-vidrios","mantenimiento-plasticos":"mantenimiento-interior-alfombrado","restauracion-farola-moto":"brillado-farolas-moto"}[m[1]] || m[1]);
         l.rel = "preload"; l.as = "image"; l.href = b + "-1200.webp"; l.setAttribute("fetchpriority", "high");
@@ -317,6 +318,7 @@
         <h2>Servicios de Detailing en Manizales</h2>
         <ul>
           <li>Recubrimiento Cerámico: bajo cotización</li>
+          <li>Wrap (cambio de color con vinilo): bajo cotización</li>
           <li>Porcelanizado: carro $750.000, camioneta $850.000 y 7 puestos $900.000</li>
           <li>Tratamiento 3 en 1 con brillada a máquina — $420.000</li>
           <li>Lavado de Cojinería — $249.000</li>

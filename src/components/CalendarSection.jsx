@@ -485,6 +485,7 @@ const SERVICE_PRICES = {
   "Limpieza Técnica de Motor": 40000,
   "Recubrimiento Cerámico": null,
   "Porcelanizado": null,
+  "Wrap": null,
   // MOTOS
   "Lavada Esencial Moto": 55000,
   "Brillado de Farolas": 35000,
@@ -511,6 +512,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
     "Limpieza Técnica de Motor",
     "Recubrimiento Cerámico",
     "Porcelanizado",
+    "Wrap",
   ];
   const MOTO_SERVICES = [
     "Lavada Esencial Moto", "Brillado de Farolas", "Brillado de Tanque", "Descontaminación de Tubería",

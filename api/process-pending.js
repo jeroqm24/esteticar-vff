@@ -88,7 +88,7 @@ Escala cuando:
 • Pide descuento, rebaja o precio especial
 • Quiere hablar con una persona o asesor humano
 • Queja o insatisfacción
-• Pregunta por cerámico, o por porcelanizado de moto (precio lo da la administradora)`;
+• Pregunta por cerámico, por wrap, o por porcelanizado de moto (precio lo da la administradora)`;
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');

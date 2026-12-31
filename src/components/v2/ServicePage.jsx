@@ -31,6 +31,8 @@ const COPY = {
   "mantenimiento-interior-cojineria": { h1: "Sillas y techo como nuevos", promise: "Lavado profundo de la cojinería y el techo, con limpieza y aspirada de carteras.", photo: "car" },
   "mantenimiento-interior-alfombrado": { h1: "El interior de tu carro, limpio hasta debajo del alfombrado", promise: "Desmontamos el alfombrado, lavamos sillas y techo y dejamos todo como nuevo.", photo: "car" },
   "porcelanizado": { h1: "Brillo que repele el polvo y el agua por meses", promise: "Porcelanizado con protección de 6 meses a 1 año que resalta el color original.", photo: "paint" },
+  "wrap": { h1: "Cambia el color de tu carro sin pintarlo", promise: "Wrap en vinilo: eliges el color y la pintura original queda debajo.", photo: "car",
+    bullets: ["Eliges el color y el acabado", "La pintura original queda debajo", "Listo en 1 semana aproximadamente", "Precio según el tamaño y el acabado, confirmado antes de empezar"] },
   "porcelanizado-moto": { h1: "Tu moto brillante y protegida por meses", promise: "Porcelanizado que repele el polvo y el agua, con protección de 6 meses a 1 año.", photo: "moto" },
 };
 
@@ -54,7 +56,7 @@ const FAQS = (s) => {
   own.push(["¿Cuánto se demora?", `${timeLabel(s.time)}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
   return [
     ...own,
-    ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
+    ["¿Cómo separo mi cupo?", s.cotizacion ? "Eliges día y hora y reservas sin pagar nada. Te confirmamos el precio antes de empezar." : "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
     ["¿Recogen el vehículo?", "Sí. Reservando por esta página, la recogida y la entrega dentro de Manizales son gratis. Si prefieres, lo traes a Carrera 27 #48-26."],
     ["¿Y si algo le pasa mientras está con ustedes?", "Tienes garantía escrita: respondemos hasta por $5.000.000 durante todo el tiempo que tu vehículo esté con nosotros."],
     ["¿Qué es la tarjeta de fidelidad?", "Arranca con el primer sello de regalo y cada servicio que reservas por esta página suma otro. Con 10 sellos, tu siguiente Lavada Esencial es gratis."],
@@ -233,7 +235,7 @@ function ServiceView({ id }) {
                   ["clock", "Tiempo", timeLabel(service.time)],
                   ex.dura ? ["shield", "Protección", ex.dura] : ["shield", "Garantía", "Escrita"],
                   ["car", "Recogida y entrega", "Gratis"],
-                  ["wallet", "Separas con", "El 10 %"],
+                  ["wallet", "Separas con", service.cotizacion ? "$0" : "El 10 %"],
                 ].map(([icon, k, v]) => (
                   <div key={k} className={`p-4 sm:p-5 ${card}`}>
                     <AppIcon name={icon} size="sm" />

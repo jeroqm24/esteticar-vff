@@ -103,6 +103,11 @@ export const EXPLAIN = {
   },
   "porcelanizado": porcelain("tu carro"),
   "recubrimiento-ceramico": ceramic("tu carro"),
+  "wrap": {
+    simple: "Forramos tu carro con vinilo del color que elijas.",
+    para: ["Quieres otro color", "No quieres pintarlo", "Buscas un carro diferente"],
+    notas: ["Color nuevo", "Tu pintura queda debajo", "Listo en 1 semana aprox."],
+  },
 
   "lavada-esencial-moto": {
     simple: "Lavamos tu moto completa: motor, rines y cada rincón.",

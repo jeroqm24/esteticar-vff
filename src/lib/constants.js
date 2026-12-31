@@ -269,6 +269,18 @@ export const CAR_SERVICES = [
     description: "Protección de alta gama con tecnología avanzada. Brillo profundo y dureza superior contra químicos, rayos UV y micro-rayones hasta por 5 años.",
     why: "La inversión definitiva para mantener tu vehículo siempre como nuevo. Efecto hidrofóbico inigualable que ningún otro tratamiento logra.",
   },
+  {
+    id: "wrap",
+    category: "car",
+    name: "Wrap",
+    price: 0,
+    priceDisplay: "Bajo cotización",
+    cotizacion: true,
+    time: "1 semana aprox.",
+    durationHours: 51,
+    description: "Cambia el color de tu carro con vinilo, sin pintarlo. La pintura original queda debajo.",
+    why: "Le das otra imagen a tu carro sin pasar por pintura. Te cotizamos según el tamaño y el acabado que elijas.",
+  },
 ];
 
 // ─── MOTO SERVICES ────────────────────────────────

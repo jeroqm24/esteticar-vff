@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SERVICES, COMBOS, BOT_TIMES } from "./constants.js";
-import { hoursFromText, serviceHours, sumHours } from "./agenda.js";
+import { hoursFromText, serviceHours, sumHours, estimateDelivery, availability, DEFAULT_AGENDA } from "./agenda.js";
 
 // Tiempos del dueño (31 dic 2026), en horas. Un día de taller = 9 h.
 const LIST = {
@@ -8,7 +8,7 @@ const LIST = {
   "mantenimiento-interior-cojineria": 18, "mantenimiento-interior-alfombrado": 18, "limpieza-motor": 0.5, "lavado-techo": 1,
   "lavado-cojineria": 9, "descontaminacion-vidrios": 3, "descontaminacion-panoramico": 0.75, "restauracion-farolas": 2,
   "recubrimiento-ceramico": 18, "recubrimiento-ceramico-moto": 18, "desmanchado": 0.75, "mantenimiento-plasticos": 0.5,
-  "brillado-farolas-moto": 0.5, "restauracion-farola-moto": 1, "brillado-tanque-moto": 1.5, "descontaminacion-tuberia": 0.5,
+  "brillado-farolas-moto": 0.5, "restauracion-farola-moto": 1, "brillado-tanque-moto": 1.5, "descontaminacion-tuberia": 0.5, "wrap": 51,
 };
 const byId = (id) => SERVICES.find((s) => s.id === id);
 
@@ -33,6 +33,16 @@ describe("tiempos", () => {
 
   it("los combos por horas apartan lo que suman sus servicios", () => {
     for (const c of COMBOS.filter((x) => /hora/.test(x.time))) expect(sumHours([c]), c.name).toBe(sumHours(c.items.map(byId)));
+  });
+
+  it("un wrap ocupa el puesto una semana y no se queda pegado después", () => {
+    // lunes 1 de febrero de 2027, sin festivos esa semana
+    expect(estimateDelivery(DEFAULT_AGENDA, "2027-02-01", "08:00", 51)).toEqual({ date: "2027-02-06", time: "14:00" });
+    const a = { date: "2027-02-01", time: "08:00", service: "Wrap", status: "confirmada", created_date: "2027-01-20" };
+    const free = (d) => availability(DEFAULT_AGENDA, { appts: [a], services: SERVICES, fromDate: d, days: 1, needHours: 1, now: { date: "0000-00-00", hour: 0 } })[0].slots[0].free;
+    expect(free("2027-02-05")).toBe(DEFAULT_AGENDA.bays - 1);
+    expect(free("2027-02-08")).toBe(DEFAULT_AGENDA.bays);
+    expect(free("2027-03-01")).toBe(DEFAULT_AGENDA.bays);
   });
 
   it("los bots dicen los tiempos del catálogo", () => {

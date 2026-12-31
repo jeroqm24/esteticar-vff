@@ -204,7 +204,7 @@ const CAR_SERVICES = [
   "Descontaminación de Vidrios (todos)","Descontaminación de Vidrios (parabrisas)",
   "Restauración de Farolas","Lavado de Cojinería","Mantenimiento Interior Sólo Cojinería",
   "Mantenimiento Interior Levantamiento del Alfombrado",
-  "Tratamiento 3 en 1 a Máquina","Limpieza Técnica de Motor","Recubrimiento Cerámico","Porcelanizado",
+  "Tratamiento 3 en 1 a Máquina","Limpieza Técnica de Motor","Recubrimiento Cerámico","Porcelanizado","Wrap",
 ];
 const MOTO_SERVICES = [
   "Lavada Esencial Moto","Brillado de Farolas","Brillado de Tanque",

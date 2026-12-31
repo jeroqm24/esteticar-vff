@@ -122,12 +122,12 @@ const setOf = (src) => (/images\.unsplash\.com/.test(src) ? [480, 800, 1200].map
 // Si cambias una foto en UNSPLASH o PROCESS, vuelve a generar public/svc/<id>-600.webp y -1200.webp.
 // El celular guarda estas fotos mucho tiempo: si cambias una, guárdala con otro nombre y anótalo aquí (y en index.html).
 const SVC_FILE = {
-  "lavada-esencial-moto": "lavada-esencial-moto-c", "brillado-mano": "brillado-mano", "desmanchado": "desmanchado",
+  "lavada-esencial-moto": "lavada-esencial-moto-c", "brillado-mano": "brillado-mano", "desmanchado": "desmanchado", "wrap": "wrap",
   // comparten foto con el servicio parecido
   "descontaminacion-panoramico": "descontaminacion-vidrios", "mantenimiento-plasticos": "mantenimiento-interior-alfombrado", "restauracion-farola-moto": "brillado-farolas-moto",
 };
 function svcFile(id) { return SVC_FILE[id] || id; }
-const HERO_LOCAL = new Set(["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto"]);
+const HERO_LOCAL = new Set(["brillado-mano","desmanchado","descontaminacion-panoramico","mantenimiento-plasticos","restauracion-farola-moto","brillado-farolas-moto","brillado-maquina","brillado-tanque-moto","descontaminacion-tuberia","descontaminacion-vidrios","lavada-esencial-carro","lavada-esencial-moto","lavado-chasis","lavado-cojineria","lavado-techo","limpieza-motor","mantenimiento-interior-alfombrado","mantenimiento-interior-cojineria","porcelanizado","porcelanizado-moto","recubrimiento-ceramico","recubrimiento-ceramico-moto","restauracion-farolas","tratamiento-3en1-manual","tratamiento-3en1-manual-moto","tratamiento-3en1-maquina","tratamiento-3en1-maquina-moto","wrap"]);
 const heroOf = (id) => { if (!HERO_LOCAL.has(id)) return null; const f = svcFile(id); return { src: `/svc/${f}-1200.webp`, srcSet: `/svc/${f}-600.webp 600w, /svc/${f}-1200.webp 1200w` }; };
 
 // priority: la foto principal de la página (carga primero, sin esperar)
