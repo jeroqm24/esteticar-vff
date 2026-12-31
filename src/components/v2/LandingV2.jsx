@@ -226,7 +226,7 @@ export default function LandingV2() {
               Tu vehículo, como el día que lo estrenaste.
             </h1>
             <p className="mt-2.5 max-w-[34rem] text-[16px] sm:mt-5 sm:text-[18px] leading-relaxed text-[#5a534b] [text-wrap:pretty]">
-              Lavado, pintura, cerámico e interiores. Reservas en 1 minuto y vamos por él.
+              Lavado, brillo, cerámico e interiores. Reservas en 1 minuto y vamos por él.
             </p>
             <IconDefs />
             <ul className="mt-4 grid max-w-[36rem] grid-cols-3 divide-x divide-[#141210]/[0.07] rounded-[20px] bg-white py-3 sm:mt-8 sm:rounded-[24px] sm:py-5 ring-1 ring-[#141210]/[0.06] shadow-[0_18px_40px_-28px_rgba(90,60,10,0.45)]">
