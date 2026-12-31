@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigationType } from "react-router-dom";
-import { BRAND, OFFER, MAX_COMBO_SAVE, priceOn } from "../../lib/constants";
+import { BRAND, OFFER, MAX_COMBO_SAVE, priceOn, timeLabel } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
@@ -40,7 +40,7 @@ const ANNOUNCEMENTS = [
 const FAQS = [
   ["¿Cómo separo mi cupo?", "Eliges servicio, día y hora, y transfieres el 10 % por Nequi o Bre-B. Subes el comprobante y listo. El resto lo pagas al recibir tu vehículo."],
   ["¿Cómo funciona la tarjeta de fidelidad?", "Arranca con el primer sello de regalo y cada servicio que reservas aquí suma otro. Con 10 sellos, tu siguiente Lavada Esencial es gratis. Sin registrarte."],
-  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 5 y 6 horas. Te lo entregamos el mismo día."],
+  ["¿Cuánto se demora el Tratamiento 3 en 1?", "Entre 3 y 4 horas. Te lo entregamos el mismo día."],
   ["¿Cuánto dura el porcelanizado?", "Entre 6 y 12 meses, según el uso."],
 ];
 
@@ -343,7 +343,7 @@ export default function LandingV2() {
                         <p className="text-[16px] font-semibold leading-snug text-[#141210] group-hover:underline group-hover:decoration-[#D4A017] group-hover:underline-offset-4">{s.name}</p>
                         <p className="mt-1 line-clamp-1 max-w-2xl text-[14px] leading-relaxed text-[#5a534b] sm:line-clamp-2">{s.description}</p>
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-[#8a650a]">
-                          <span className="font-normal text-[#857d73]">{s.time} ·</span> <span className="inline-flex items-center gap-1 whitespace-nowrap">Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" /></span>
+                          <span className="font-normal text-[#857d73]">{timeLabel(s.time)} ·</span> <span className="inline-flex items-center gap-1 whitespace-nowrap">Ver detalles <I.chevron width="14" height="14" className="transition-transform group-hover:translate-x-0.5" /></span>
                         </p>
                       </div>
                     </Link>
@@ -599,7 +599,7 @@ function ServiceRow({ s, price, added, popular, onToggle, onDetails }) {
           <span className="text-[16px] font-bold tabular-nums text-[#141210]">{s.cotizacion ? "A cotizar" : fmt(price)}</span>
           {popular && <span className="text-[13px] font-semibold text-[#8a650a]">Más pedido</span>}
         </p>
-        <p className="mt-0.5 text-[13px] tabular-nums text-[#756d63]">{!s.cotizacion && <>Separas con <strong className="font-semibold text-[#8a650a]">{fmt(Math.round(price * 0.1))}</strong> · </>}{s.time}</p>
+        <p className="mt-0.5 text-[13px] tabular-nums text-[#756d63]">{!s.cotizacion && <>Separas con <strong className="font-semibold text-[#8a650a]">{fmt(Math.round(price * 0.1))}</strong> · </>}{timeLabel(s.time)}</p>
       </Link>
       <div className="relative h-[96px] w-[96px] shrink-0">
         <Link to={`/servicios/${s.id}`} onClick={onDetails} tabIndex={-1} aria-hidden="true"><ServiceThumb s={s} w={300} className="h-[96px] w-[96px] overflow-hidden rounded-[16px]" /></Link>

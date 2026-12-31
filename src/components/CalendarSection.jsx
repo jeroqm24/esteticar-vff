@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db } from "../lib/storage";
-import { SERVICES, MAX_BAYS, WORK_DAYS } from "../lib/constants";
+import { SERVICES, MAX_BAYS, WORK_DAYS, timeLabel } from "../lib/constants";
+import { serviceHours } from "../lib/agenda";
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
   isSameDay, isToday, addMonths, subMonths, getDay,
@@ -39,38 +40,9 @@ const getServiceColor = (service) => {
 
 // Duration in hours by service (keys must be substrings of the service name).
 // More specific keys first so the find() picks the right one.
-const SERVICE_DURATIONS = {
-  "Descontaminación de Vidrios (parabrisas)": 1,
-  "Descontaminación de Vidrios": 2,       // catches "(todos)"
-  "Tratamiento 3 en 1 a Máquina": 5,
-  "Tratamiento 3 en 1 Manual": 4,
-  "Mantenimiento Interior Sólo Cojinería": 16,
-  "Mantenimiento Interior Levantamiento del Alfombrado": 16,
-  "Mantenimiento Interior": 16,
-  "Lavado de Cojinería": 4,
-  "Restauración de Farolas": 2,
-  "Brillado a Máquina": 3,
-  "Recubrimiento Cerámico": 6,
-  "Porcelanizado": 5,
-  "Limpieza Técnica de Motor": 1,
-  "Lavado de Techo": 1,                   // catches "y Parasoles"
-  "Lavado de Chasis": 1,
-  "Lavada Esencial": 2,                   // catches Carro y Moto
-  "Brillado de Farolas": 1,
-  "Brillado de Tanque": 1,
-  "Descontaminación de Tubería": 1,
-  default: 2,
-};
 
-const getServiceDuration = (service) => {
-  if (!service) return SERVICE_DURATIONS.default;
-  const svcs = service.split(',').map(s => s.trim()).filter(Boolean);
-  const total = svcs.reduce((sum, svc) => {
-    const key = Object.keys(SERVICE_DURATIONS).find(k => svc.includes(k) || k.includes(svc));
-    return sum + (SERVICE_DURATIONS[key] || 0);
-  }, 0);
-  return total || SERVICE_DURATIONS.default;
-};
+// Horas de puesto: las del catálogo, iguales a las de la página.
+const getServiceDuration = (service) => (service ? serviceHours(service, SERVICES) : 2);
 
 // ─── Helpers ──────────────────────────────────────────────────────
 // Returns integer hour for display grouping in timeline
@@ -548,26 +520,6 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
   const defaultService = "Lavada Esencial Carro";
   const toDateInput = (d) => format(d instanceof Date ? d : new Date(), "yyyy-MM-dd");
 
-  const SERVICE_DURATION_DISPLAY = {
-    "Lavada Esencial Carro": "2-2.5 horas",
-    "Brillado a Máquina": "2-3 horas",
-    "Lavado de Chasis": "2 horas",
-    "Lavado de Techo y Parasoles": "1-2 horas",
-    "Descontaminación de Vidrios (todos)": "1-3 horas",
-    "Descontaminación de Vidrios (parabrisas)": "1 hora",
-    "Restauración de Farolas": "2-3 horas",
-    "Lavado de Cojinería": "1 día completo",
-    "Mantenimiento Interior Sólo Cojinería": "2 días",
-    "Mantenimiento Interior Levantamiento del Alfombrado": "2 días",
-    "Mantenimiento Interior": "2 días",
-    "Tratamiento 3 en 1 Manual": "4-5 horas",
-    "Tratamiento 3 en 1 a Máquina": "5-6 horas",
-    "Limpieza Técnica de Motor": "2 horas",
-    "Lavada Esencial Moto": "2-2.5 horas",
-    "Brillado de Farolas": "1 hora",
-    "Brillado de Tanque": "1-2 horas",
-    "Descontaminación de Tubería": "1-2 horas",
-  };
 
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -929,7 +881,7 @@ function AddAppointmentModal({ day, defaultHour, appointments = [], onClose, onS
                   <span className="font-body text-sm text-ec-dark font-medium">
                     {allSelectedServices.length > 1
                       ? `~${newDuration} horas`
-                      : (SERVICE_DURATION_DISPLAY[form.service] || "Consultar")}
+                      : (timeLabel(SERVICES.find((s) => s.name === form.service)?.time) || "Consultar")}
                   </span>
                 </>
               )}

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db, email } from "../../lib/storage";
 import { adminHeaders } from "../../lib/adminFetch";
+import { SERVICES } from "../../lib/constants";
+import { serviceHours } from "../../lib/agenda";
 
 const fmtTime = (t) => {
   if (!t) return null;
@@ -12,39 +14,12 @@ const fmtTime = (t) => {
   return `${h12}:${String(m || 0).padStart(2, "0")} ${suffix}`;
 };
 
-const SERVICE_DURATIONS = {
-  "Descontaminación de Vidrios (parabrisas)": 1,
-  "Descontaminación de Vidrios": 2,
-  "Tratamiento 3 en 1 a Máquina": 5,
-  "Tratamiento 3 en 1 Manual": 4,
-  "Mantenimiento Interior Sólo Cojinería": 16,
-  "Mantenimiento Interior Levantamiento del Alfombrado": 16,
-  "Mantenimiento Interior": 16,
-  "Lavado de Cojinería": 4,
-  "Restauración de Farolas": 2,
-  "Brillado a Máquina": 3,
-  "Recubrimiento Cerámico": 6,
-  "Porcelanizado": 5,
-  "Limpieza Técnica de Motor": 1,
-  "Lavado de Techo": 1,
-  "Lavado de Chasis": 1,
-  "Lavada Esencial": 2,
-  "Brillado de Farolas": 1,
-  "Brillado de Tanque": 1,
-  "Descontaminación de Tubería": 1,
-  default: 2,
-};
 
 const calcEntrega = (appt) => {
   if (!appt?.time) return null;
   const [h] = appt.time.split(":").map(Number);
   if (isNaN(h)) return null;
-  const svcs = (appt.service || "").split(",").map(s => s.trim()).filter(Boolean);
-  let dur = svcs.reduce((sum, svc) => {
-    const key = Object.keys(SERVICE_DURATIONS).find(k => svc.includes(k) || k.includes(svc));
-    return sum + (SERVICE_DURATIONS[key] || 0);
-  }, 0);
-  if (!dur) dur = SERVICE_DURATIONS.default;
+  const dur = serviceHours(appt.service, SERVICES);
   const exitH = Math.min(h + dur, 23);
   const suffix = exitH < 12 ? "a.m." : "p.m.";
   const h12 = exitH % 12 || 12;

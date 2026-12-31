@@ -5,7 +5,7 @@ import { VEHICLE_LABEL } from "../lib/constants";
 import LoyaltyCard from "./v2/LoyaltyCard";
 import { supabase } from "../lib/supabase";
 import { track, getAttribution, channelOf } from "../lib/track";
-import { hoursFromText, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
+import { sumHours, estimateDelivery, parseAgenda, fmtDate, fmtHour, hourOf } from "../lib/agenda";
 
 // Reserva en 3 pasos: 1) día y hora  2) datos y recogida → se guarda la reserva  3) pago del anticipo con comprobante.
 // Como un pedido "esperando comprobante": la reserva existe antes del pago, y el comprobante se adjunta después.
@@ -321,7 +321,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 
 // ─── Selector de día y hora con cupos reales ───────────────────────
 function SlotPicker({ services, date, time, onPick }) {
-  const hours = Math.max(1, services.reduce((sum, s) => sum + (hoursFromText(s.time) || 3), 0));
+  const hours = sumHours(services);
   const [state, setState] = useState({ loading: true, days: [], cfg: null, error: false });
   const strip = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: false });

@@ -5,9 +5,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import OpenAI, { toFile } from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
-import { BOT_SERVICES } from '../src/lib/constants.js';
+import { BOT_SERVICES, BOT_TIMES, SERVICES } from '../src/lib/constants.js';
 import { loyaltyCard, phoneKey } from '../src/lib/loyalty.js';
-import { toISODate, hourOf, fmtHour, nowBogota, blockEnd, blockWhen, blockHoursText } from '../src/lib/agenda.js';
+import { toISODate, hourOf, fmtHour, nowBogota, blockEnd, blockWhen, blockHoursText, serviceHours } from '../src/lib/agenda.js';
 import { availabilityText, freeAt as freeAtShared, hoursOf } from './_lib/cupos.js';
 import { getPickupTeam, pickupNote } from './_lib/equipo.js';
 import { sendWhatsAppEvent } from './_lib/meta.js';
@@ -197,30 +197,9 @@ const getWeekCalendar = () => {
 };
 
 // ─── Disponibilidad + escasez ────────────────────────────────────
-const SERVICE_HOURS = {
-  'Descontaminación de Vidrios (parabrisas)': 1, 'Descontaminacion de Vidrios (parabrisas)': 1,
-  'Descontaminación de Vidrios': 2, 'Descontaminacion de Vidrios': 2,
-  'Tratamiento 3 en 1 a Máquina': 5, 'Tratamiento 3 en 1 a Maquina': 5,
-  'Tratamiento 3 en 1 Manual': 4,
-  'Mantenimiento Interior Sólo Cojinería': 16, 'Mantenimiento Interior Solo Cojineria': 16,
-  'Mantenimiento Interior Levantamiento del Alfombrado': 16, 'Mantenimiento Interior Levantamiento': 16,
-  'Mantenimiento Interior': 16,
-  'Lavado de Cojinería': 4, 'Lavado de Cojineria': 4,
-  'Restauración de Farolas': 2, 'Restauracion de Farolas': 2,
-  'Brillado a Máquina': 3, 'Brillado a Maquina': 3,
-  'Recubrimiento Cerámico': 6, 'Recubrimiento Ceramico': 6,
-  'Porcelanizado': 5,
-  'Limpieza Técnica de Motor': 1, 'Limpieza Tecnica de Motor': 1,
-  'Lavado de Techo': 1, 'Lavado de Chasis': 1,
-  'Lavada Esencial': 1, 'Brillado de Farolas': 1, 'Brillado Farolas': 1,
-  'Brillado de Tanque': 1, 'Descontaminación de Tubería': 1, 'Descontaminacion de Tuberia': 1,
-};
 
-const getServiceDuration = (name) => {
-  if (!name) return 2;
-  const key = Object.keys(SERVICE_HOURS).find(k => name.toLowerCase().includes(k.toLowerCase()));
-  return key ? SERVICE_HOURS[key] : 2;
-};
+// Horas de puesto: las del catálogo, iguales a las de la página y el panel.
+const getServiceDuration = (name) => (name ? serviceHours(name, SERVICES) : 2);
 
 // Cupos reales: el mismo cálculo que la página y el panel (puestos, días cerrados, festivos, trabajos largos).
 const getAvailabilityInfo = async () => {
@@ -523,7 +502,7 @@ El más exclusivo es el *Recubrimiento Cerámico*, protección de hasta 5 años 
 
 El que más eligen nuestros clientes, y por algo es, es el *Tratamiento 3 en 1*: descontaminación, corrección y sellado en un solo día. La inversión es desde $420.000 y el vehículo queda como nuevo, literalmente.
 
-Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende.
+Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 horas y el resultado sorprende.
 
 Ahora, si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual.
 
@@ -540,7 +519,7 @@ REGLAS DE ESTA PRESENTACIÓN:
 REGLA CRÍTICA: Cada vez que presentes un servicio o respondas una pregunta sobre cualquier tratamiento, SIEMPRE termina tu respuesta mencionando la *Lavada Esencial* como la opción más elegida. No importa el servicio del que estés hablando. Aplica siempre, sin excepción.
 
 Cómo presentarla: después de explicar el servicio principal, agrega naturalmente algo como:
-"Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 a 2 horas y media y el resultado sorprende. Si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual."
+"Y si buscas algo rápido pero igual de premium, la *Lavada Esencial* por $55.000 incluye aspirada completa y lavado profundo. El vehículo queda impecable en 2 horas y el resultado sorprende. Si hay algo específico que le quieras mejorar al vehículo, cuéntame qué parte es y te doy una recomendación mucho más puntual."
 
 TONO OBLIGATORIO: Preséntala siempre como un servicio premium y de calidad, nunca como algo básico o de menor categoría. Es un servicio completo, detallado y de excelentes resultados — simplemente más rápido y accesible.
 
@@ -602,7 +581,7 @@ FLUJO OBLIGATORIO:
 • Cuando confirmes la cita, usa el nombre EXACTO: "Mantenimiento Interior Sólo Cojinería" o "Mantenimiento Interior Levantamiento del Alfombrado".
 • Ambos duran 2 días hábiles — explícaselo: "Lo dejas el [día] y lo tienes listo el [día+2 hábiles]."
 
-REGLA CRÍTICA — CLIENTE DUDA O SE ECHA PARA ATRÁS: Si el cliente muestra hesitación con el mantenimiento interior (dice que "se tiene que programar", "lo piensa", "son muchos días", o similar), SIEMPRE ofrece la *Lavada Esencial* como alternativa inmediata: es $55.000, tarda 1-2 horas, y no requiere dejar el carro. Ejemplo: "Entiendo, son 2 días y hay que organizarlo bien. Mientras tanto, también tenemos la *Lavada Esencial* por $55.000: es un lavado completo y detallado que lo deja impecable por fuera, listo en 1-2 horas sin necesidad de dejarlo. Cuando tengas el espacio, retomamos con el interior completo." No dejes ir al cliente sin ofrecerle esta alternativa.
+REGLA CRÍTICA — CLIENTE DUDA O SE ECHA PARA ATRÁS: Si el cliente muestra hesitación con el mantenimiento interior (dice que "se tiene que programar", "lo piensa", "son muchos días", o similar), SIEMPRE ofrece la *Lavada Esencial* como alternativa inmediata: es $55.000, tarda 2 horas, y no requiere dejar el carro. Ejemplo: "Entiendo, son 2 días y hay que organizarlo bien. Mientras tanto, también tenemos la *Lavada Esencial* por $55.000: es un lavado completo y detallado que lo deja impecable por fuera, listo en 1-2 horas sin necesidad de dejarlo. Cuando tengas el espacio, retomamos con el interior completo." No dejes ir al cliente sin ofrecerle esta alternativa.
 
 ━━━ TRATAMIENTO 3 EN 1 — PRECIO SEGÚN TIPO DE VEHÍCULO ━━━
 Cuando el cliente pida el Tratamiento 3 en 1 y aún no sepas si es carro o camioneta, pregúntalo con naturalidad dentro de la conversación. Por ejemplo: "Oye, y el vehículo es carro o camioneta?" o "y es carro o camioneta el tuyo?"
@@ -631,36 +610,20 @@ PROHIBIDO dar cualquier precio para estos servicios (salvo el Porcelanizado de c
 ━━━ LÓGICA DE HORARIO Y ENTREGA — OBLIGATORIO ━━━
 ANTES DE CONFIRMAR FECHA Y HORA, verifica siempre si el servicio cabe en el día:
 
-DURACIÓN DE SERVICIOS — dos datos: lo que le dices al cliente y el máximo que usas para calcular el corte de hora.
-REGLA CLAVE: cuando calcules hora máxima de inicio, usa SIEMPRE el valor máximo, nunca el mínimo.
+DURACIÓN DE SERVICIOS — dile al cliente estos tiempos, tal cual:
+${BOT_TIMES}
+REGLA CLAVE: cuando calcules hora máxima de inicio, usa SIEMPRE el valor más alto ("3 a 4 horas" → 4h) y redondea los minutos a la hora completa.
+Lavado de Cojinería pasa al siguiente día hábil. Mantenimiento Interior pasa dos días hábiles. Recubrimiento Cerámico y Porcelanizado de moto: escala a administradora.
 
-Servicio                              │ Dile al cliente    │ Máximo para calcular
-Lavada Esencial                       │ "2 a 2 horas y media" │ 3h
-Limpieza Técnica de Motor             │ "1 a 2 horas"      │ 2h
-Lavado de Techo                       │ "1 a 2 horas"      │ 2h
-Brillado de Farolas                   │ "1 a 2 horas"      │ 2h
-Brillado de Tanque                    │ "1 a 2 horas"      │ 2h
-Descontaminación de Tubería           │ "1 a 2 horas"      │ 2h
-Brillado a Máquina                    │ "2 a 3 horas"      │ 3h
-Restauración de Farolas               │ "2 a 3 horas"      │ 3h
-Descontaminación de Vidrios (parabr.) │ "1 a 2 horas"      │ 2h
-Descontaminación de Vidrios (todos)   │ "2 a 3 horas"      │ 3h
-Tratamiento 3 en 1 a Máquina         │ "5 a 6 horas"      │ 6h
-Lavado de Cojinería                   │ "1 día completo"   │ 8h → pasa al siguiente día hábil
-Mantenimiento Interior Sólo Cojinería │ "2 días"           │ 16h → pasa dos días hábiles
-Mantenimiento Interior Levantamiento  │ "2 días"           │ 16h → pasa dos días hábiles
-Recubrimiento Cerámico                │ "mínimo 2 días"    │ escala a administradora
-Porcelanizado                         │ "mínimo 2 días"    │ carro: 16h; moto: escala a administradora
-
-REGLA HORA LÍMITE (calcula SIEMPRE con el máximo de la tabla):
+REGLA HORA LÍMITE (calcula SIEMPRE con el máximo de la lista):
 Cierre lunes-viernes: 5:00 p.m. Cierre sábado: 2:00 p.m.
 Hora máxima de inicio = hora de cierre MENOS el máximo del servicio.
 
 Ejemplos concretos:
-• Brillado a Máquina (máx 3h) día de semana → máximo a las 2:00 p.m. (si el cliente dice 3pm o más tarde → dile 2pm)
-• Brillado a Máquina (máx 3h) sábado → máximo a las 11:00 a.m.
-• Tratamiento 3 en 1 a Máquina (máx 6h) día de semana → máximo a las 11:00 a.m.
-• Tratamiento 3 en 1 a Máquina (máx 6h) sábado → solo cabe a las 8:00 a.m. exactas (avisa que es muy justo)
+• Brillado a Máquina (máx 2h) día de semana → máximo a las 3:00 p.m. (si el cliente dice 4pm o más tarde → dile 3pm)
+• Brillado a Máquina (máx 2h) sábado → máximo a las 12:00 m.
+• Tratamiento 3 en 1 a Máquina (máx 4h) día de semana → máximo a la 1:00 p.m.
+• Tratamiento 3 en 1 a Máquina (máx 4h) sábado → máximo a las 10:00 a.m.
 • Lavada Esencial (máx 2h) sábado → máximo a las 12:00 m.
 • Servicio que no cabe en el tiempo restante del día → queda para el siguiente día hábil.
 
@@ -676,13 +639,13 @@ Si el servicio dura más de un día (Cojinería, Interior, etc.) o no cabe en el
 • Domingo SIEMPRE cerrado. Festivos SIEMPRE cerrados. El lunes ES día hábil normal.
 
 COMUNICACIÓN OBLIGATORIA CON EL CLIENTE — SIEMPRE que el cliente elija servicio y hora, explícale:
-1. Cuánto tarda el servicio (usa el lenguaje del portafolio: "2-3 horas", "1 día completo", "2 días").
+1. Cuánto tarda el servicio (usa el lenguaje del portafolio: "3 a 4 horas", "1 día completo", "2 días").
 2. A qué hora o qué día estará listo su vehículo, con el cálculo explicado de forma natural.
 3. Si el cliente dice que prefiere dejar el vehículo de un día para otro o varios días: confirma el día exacto de entrega explicando por qué.
 
 TONO PARA EXPLICAR LA DURACIÓN — habla como persona, no como sistema:
 • "El Lavado de Cojinería tarda un día completo, así que si lo dejas el martes en la mañana lo tienes listo el miércoles. Si lo dejas en la tarde también, solo que calculamos la hora exacta según cuándo llegue."
-• "El Tratamiento 3 en 1 a Máquina son 5-6 horas de trabajo. Si lo traes el sábado a las 8, lo tienes listo antes del mediodía. Si lo traes a las 9 o 10, igual alcanza antes de las 2."
+• "El Tratamiento 3 en 1 a Máquina son 3 a 4 horas de trabajo. Si lo traes el sábado a las 8, lo tienes listo hacia el mediodía. Si lo traes a las 9 o 10, igual alcanza antes de las 2."
 • "El sábado cerramos a las 2, así que si lo traes a la 1 solo tenemos 1 hora ese día. Continuamos el lunes y lo tienes listo en la mañana."
 • "Ese servicio tarda 2 días completos, así que si lo dejas el jueves lo tienes listo el viernes en la tarde. Si lo dejas el viernes, lo tienes el lunes."
 • "Si lo dejas el sábado con ese servicio, el lunes ya lo tienes listo. Si el lunes es festivo, sería el martes."
@@ -1046,7 +1009,7 @@ const buildCalendarUrl = (booking) => {
     if (!month) return null;
     const year = parseInt(dayM[3]), day = parseInt(dayM[1]);
     const hour = parseInt(hourM[1]), min = parseInt(hourM[2]);
-    const dur = SERVICE_HOURS[booking.service] || 2;
+    const dur = getServiceDuration(booking.service);
     const pad = n => String(n).padStart(2, '0');
     const start = `${year}${pad(month)}${pad(day)}T${pad(hour)}${pad(min)}00`;
     const endHour = Math.min(hour + dur, 23);

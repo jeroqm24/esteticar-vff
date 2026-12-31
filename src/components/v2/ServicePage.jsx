@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { SERVICES, OFFER, priceOn, regularOn } from "../../lib/constants";
+import { SERVICES, OFFER, priceOn, regularOn, timeLabel } from "../../lib/constants";
 import { track } from "../../lib/track";
 import BookingPanel from "./LazyBooking";
 import PaymentLogos from "./PaymentLogos";
@@ -25,7 +25,7 @@ const COPY = {
   "recubrimiento-ceramico-moto": { h1: "Recubrimiento cerámico para tu moto", promise: "Protección de alta gama contra UV, químicos y micro-rayones hasta por 5 años.", photo: "moto" },
   "tratamiento-3en1-maquina": { h1: "Quita los micro-rayones y recupera el brillo en un día", promise: "Descontaminamos, corregimos con pulidora orbital y sellamos la pintura. Listo el mismo día.", photo: "paint",
     bullets: ["Descontaminación con arcilla", "Corrección con pulidora orbital de doble acción", "Quita swirls y micro-rayones", "Sellado protector final"] },
-  "brillado-maquina": { h1: "Brillo tipo espejo en 2 a 3 horas", promise: "Pulido profesional con máquina para que tu carro refleje como nuevo.", photo: "paint" },
+  "brillado-maquina": { h1: "Brillo tipo espejo en 2 horas o menos", promise: "Pulido profesional con máquina para que tu carro refleje como nuevo.", photo: "paint" },
   "lavada-esencial-carro": { h1: "Tu carro limpio sin moverte de la casa", promise: "Lavada Esencial con protocolo de dos baldes. Pasamos por él y te lo devolvemos gratis.", photo: "car",
     bullets: ["Lavado exterior con protocolo de dos baldes", "Secado con microfibra premium", "Limpieza de rines", "Recogida y entrega gratis en Manizales reservando aquí"] },
   "mantenimiento-interior-cojineria": { h1: "Sillas y techo como nuevos", promise: "Lavado profundo de la cojinería y el techo, con limpieza y aspirada de carteras.", photo: "car" },
@@ -51,7 +51,7 @@ const FAQS = (s) => {
     const more = [s.truckSurcharge && `${fmt(s.truckSurcharge)} más en camioneta`, s.sevenSurcharge && `${fmt(s.sevenSurcharge)} más en una de 7 puestos`].filter(Boolean).join(" y ");
     own.push([s.truckSurcharge ? "¿Cuesta más en camioneta?" : "¿Cuesta más en una de 7 puestos?", `Sí: ${more}. Lo eliges arriba, junto al precio, y ves el total antes de reservar.`]);
   }
-  own.push(["¿Cuánto se demora?", `${s.time.replace("-", " a ")}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
+  own.push(["¿Cuánto se demora?", `${timeLabel(s.time)}.${long ? " Por eso conviene dejarlo: lo recogemos y te lo llevamos gratis." : ""} Antes de reservar ves la hora de entrega, y después lo sigues desde el celular.`]);
   return [
     ...own,
     ["¿Cómo separo mi cupo?", "Eliges día y hora y transfieres solo el 10 % por Nequi o Bre-B. Subes la foto del comprobante y te confirmamos. El resto lo pagas al recibir tu vehículo con Nequi, Daviplata, Bre-B o tarjeta."],
@@ -113,7 +113,7 @@ function ServiceView({ id }) {
   }, [service]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Próximo cupo real (lo mismo que verá al reservar)
-  const slotText = useNextSlot(service?.durationHours || 3);
+  const slotText = useNextSlot(Math.ceil(service?.durationHours || 3));
 
   if (!service) return <Navigate to="/" replace />;
 
@@ -137,7 +137,7 @@ function ServiceView({ id }) {
       ) : (
         <p className="font-heading text-[48px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[56px]">{fmt(price)}</p>
       )}
-      <p className={`mt-2 text-[14px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Tiempo: {service.time.replace("-", " a ")}</p>
+      <p className={`mt-2 text-[14px] ${dark ? "text-white/60" : "text-[#6b635a]"}`}>Tiempo: {timeLabel(service.time)}</p>
     </div>
   );
 
@@ -230,7 +230,7 @@ function ServiceView({ id }) {
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:gap-4">
                 {[
-                  ["clock", "Tiempo", service.time.replace("-", " a ")],
+                  ["clock", "Tiempo", timeLabel(service.time)],
                   ex.dura ? ["shield", "Protección", ex.dura] : ["shield", "Garantía", "Escrita"],
                   ["car", "Recogida y entrega", "Gratis"],
                   ["wallet", "Separas con", "El 10 %"],

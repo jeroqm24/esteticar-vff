@@ -39,7 +39,7 @@ export const EXPLAIN = {
   "brillado-maquina": {
     simple: "Pulimos la pintura con máquina para un brillo tipo espejo.",
     para: ["Tu carro se ve apagado", "Tienes una salida especial", "Quieres brillo rápido"],
-    notas: ["Reflejo tipo espejo", "Color más vivo", "Listo en 2 a 3 horas"],
+    notas: ["Reflejo tipo espejo", "Color más vivo", "Listo en 2 horas o menos"],
   },
   "brillado-mano": {
     simple: "Brillamos la pintura a mano para devolverle vida al color.",
@@ -114,12 +114,12 @@ export const EXPLAIN = {
   "brillado-tanque-moto": {
     simple: "Corregimos y brillamos el tanque de tu moto.",
     para: ["El tanque tiene rayones", "Se ve opaco", "Quieres un cambio rápido"],
-    notas: ["Tanque brillante", "Menos rayones", "Listo en 1 a 2 horas"],
+    notas: ["Tanque brillante", "Menos rayones", "Listo en hora y media"],
   },
   "brillado-farolas-moto": {
     simple: "Tu farola otra vez transparente para que alumbre mejor.",
     para: ["La farola está opaca", "De noche ves poco", "Quieres la moto más nueva"],
-    notas: ["Farola transparente", "Más luz de noche", "Lista en 1 hora"],
+    notas: ["Farola transparente", "Más luz de noche", "Lista en 30 minutos"],
   },
   "restauracion-farola-moto": {
     simple: "Recuperamos la farola opaca o amarilla de tu moto.",

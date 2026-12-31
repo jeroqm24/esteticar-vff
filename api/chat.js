@@ -3,7 +3,8 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
-import { BOT_SERVICES } from '../src/lib/constants.js';
+import { BOT_SERVICES, BOT_TIMES, SERVICES } from '../src/lib/constants.js';
+import { serviceHours } from '../src/lib/agenda.js';
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -77,29 +78,9 @@ const getNextHolidaysText = () => {
 };
 
 // ─── Disponibilidad ────────────────────────────────────────────────
-const SERVICE_HOURS = {
-  'Descontaminación de Vidrios (parabrisas)': 1, 'Descontaminacion de Vidrios (parabrisas)': 1,
-  'Descontaminación de Vidrios': 2, 'Descontaminacion de Vidrios': 2,
-  'Tratamiento 3 en 1 a Máquina': 5, 'Tratamiento 3 en 1 a Maquina': 5,
-  'Tratamiento 3 en 1 Manual': 4,
-  'Mantenimiento Interior Sólo Cojinería': 16, 'Mantenimiento Interior Solo Cojineria': 16,
-  'Mantenimiento Interior Levantamiento del Alfombrado': 16, 'Mantenimiento Interior Levantamiento': 16,
-  'Mantenimiento Interior': 16,
-  'Lavado de Cojinería': 4, 'Lavado de Cojineria': 4,
-  'Restauración de Farolas': 2, 'Restauracion de Farolas': 2,
-  'Brillado a Máquina': 3, 'Brillado a Maquina': 3,
-  'Recubrimiento Cerámico': 6, 'Recubrimiento Ceramico': 6,
-  'Porcelanizado': 5, 'Limpieza Técnica de Motor': 1, 'Limpieza Tecnica de Motor': 1,
-  'Lavado de Techo': 1, 'Lavado de Chasis': 1,
-  'Lavada Esencial': 1, 'Brillado de Farolas': 1, 'Brillado Farolas': 1,
-  'Brillado de Tanque': 1, 'Descontaminación de Tubería': 1, 'Descontaminacion de Tuberia': 1,
-};
 
-const getServiceDuration = (name) => {
-  if (!name) return 2;
-  const key = Object.keys(SERVICE_HOURS).find(k => name.toLowerCase().includes(k.toLowerCase()));
-  return key ? SERVICE_HOURS[key] : 2;
-};
+// Horas de puesto: las del catálogo, iguales a las de la página y el panel.
+const getServiceDuration = (name) => (name ? serviceHours(name, SERVICES) : 2);
 
 const extractHour = (str) => {
   if (!str) return null;
@@ -255,6 +236,9 @@ const buildPrompt = async (advisorName, sessionId = null) => {
 
 HOY: ${today} (${todayISO}). SALUDO ACTIVO: "${greeting}". MAÑANA: ${tomorrow}.
 DISPONIBILIDAD REAL (máx. 3 vehículos simultáneos, próximos 14 días hábiles): ${availability}${scarcity}
+
+CUÁNTO TARDA CADA SERVICIO (usa solo estos tiempos):
+${BOT_TIMES}
 
 ━━━ REGLAS ABSOLUTAS ━━━
 SIEMPRE tutea. Nunca uses usted.

@@ -84,24 +84,23 @@ export function spanishDate(iso, time) {
 // ─── Duraciones ────────────────────────────────────────────────────
 const WORKDAY = 9;
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-/** "2-2.5 horas" → 3 · "2 días" → 18 · "1-2 días" → 18 (horas de taller) */
+/** "45 minutos" → 0.75 · "1:30-2 horas" → 2 · "2 días" → 18 · "1-2 días" → 18 (horas de taller, con fracción) */
 export function hoursFromText(t) {
-  const s = norm(t);
+  const s = norm(t).replace(/(\d+):(\d\d)/g, (_, h, m) => String(+h + m / 60));
   const nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map((n) => parseFloat(n.replace(",", ".")));
   const max = nums.length ? Math.max(...nums) : 0;
   if (!max) return 0;
-  return /dia/.test(s) ? Math.ceil(max) * WORKDAY : Math.ceil(max);
+  return /dia/.test(s) ? Math.ceil(max) * WORKDAY : /min/.test(s) ? max / 60 : max;
 }
+/** Horas de puesto de varios servicios: suma los minutos reales y al final redondea a la hora completa. */
+export const sumHours = (list) => Math.max(1, Math.ceil(list.reduce((t, s) => t + (hoursFromText(s?.time) || 3), 0) - 1e-6));
 /** Horas de puesto para un texto de servicios ("A + B") usando el catálogo. Desconocido = 3 h. */
 export function serviceHours(serviceText, services = []) {
   const parts = String(serviceText || "").split(/\s*\+\s*|,\s*/).filter(Boolean);
   if (!parts.length) return 3;
-  let total = 0;
-  for (const p of parts) {
-    const hit = services.find((s) => norm(s.name) === norm(p)) || services.find((s) => norm(p).includes(norm(s.name)));
-    total += hit ? hoursFromText(hit.time) || 3 : 3;
-  }
-  return Math.max(1, total);
+  return sumHours(parts.map((p) => services.find((s) => norm(s.name) === norm(p))
+    || services.find((s) => norm(p).includes(norm(s.name)))
+    || services.find((s) => norm(s.name).includes(norm(p)))));
 }
 
 // ─── Festivos de Colombia ──────────────────────────────────────────
