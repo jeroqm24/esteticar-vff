@@ -86,12 +86,15 @@ export const db = {
   appointments: {
     // Reserva pública desde la página web (sin sesión; el servidor valida y fija estado y código).
     book: async (data) => {
+      const ctl = new AbortController();
+      const late = setTimeout(() => ctl.abort(), 30000); // si no responde, se avisa; repetir no duplica la cita
       const res = await fetch('/api/appointments?action=book', {
-        method: 'POST',
+        method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
       const body = await res.json().catch(() => ({}));
+      clearTimeout(late);
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
       return body;
     },

@@ -13,7 +13,7 @@
       "destination": "/api/instagram?action=refresh"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|svc/).*)",
       "destination": "/index.html"
     }
   ],

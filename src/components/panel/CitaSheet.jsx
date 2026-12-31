@@ -20,7 +20,14 @@ export async function decidePayment(a, approve, ui, amount = null) {
     });
     if (!ok) return null;
   }
-  const row = await api("/api/appointments?action=payment-decision", { method: "POST", body: JSON.stringify({ id: a.id, approve, amount }) });
+  const send = (force) => api("/api/appointments?action=payment-decision", { method: "POST", body: JSON.stringify({ id: a.id, approve, amount, force }) });
+  let row;
+  try { row = await send(false); }
+  catch (e) {
+    if (!e.full) throw e;
+    if (!(await ui.confirm({ title: "Esa hora ya se ocupó", text: `La reserva de ${firstName(a.client_name)} estaba cancelada y otra cita tomó su puesto. Puedes confirmarla igual, o editarla primero y ponerle otra hora.`, confirm: "Confirmar igual", cancel: "Mejor la edito" }))) return null;
+    row = await send(true);
+  }
   if (!row.wa_sent) {
     const where = isPickup(a) && a.address ? `Pasamos por tu vehículo a ${a.address}.${row.pickup_note ? `\n\n${row.pickup_note}` : ""}` : `Te esperamos en ${ADDRESS}.`;
     openWA(a.client_phone, approve
@@ -125,6 +132,22 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, o
     onClose();
   };
 
+  // Restaurar: si otra cita ya tomó ese puesto, se pregunta antes de cruzarlas
+  const restore = async () => {
+    setBusy(true);
+    const send = (force) => api("/api/appointments", { method: "PATCH", body: JSON.stringify({ id: a.id, updates: { status: "confirmada" }, force }) });
+    try {
+      try { await send(false); }
+      catch (e) {
+        if (!e.full) throw e;
+        if (!(await ui.confirm({ title: "Esa hora ya se ocupó", text: "Otra cita tomó ese puesto. ¿Restaurarla igual? Luego puedes editarla y ponerle otra hora.", confirm: "Restaurar igual", cancel: "No" }))) { setBusy(false); return; }
+        await send(true);
+      }
+      ui.toast("Cita restaurada"); onChanged();
+    } catch (e) { ui.toast(`No se restauró: ${e.message}`, { tone: "error" }); }
+    setBusy(false);
+  };
+
   const remove = async () => {
     // Se borra de una vez en la base de datos (agenda, pagos, clientes y ventas quedan al día). Si solo quieres liberar la hora, usa Cancelar.
     const ok = await ui.confirm({ title: "¿Eliminar esta cita?", text: "Se borra para siempre, junto con su comprobante, y deja de contar en Ventas. Si solo quieres liberar la hora, mejor cancélala.", confirm: "Eliminar", cancel: "No", danger: true });
@@ -162,7 +185,7 @@ export function CitaSheet({ appt, data, today, onClose, onChanged, changeAppt, o
       }
       footer={a.cancelled ? (
         <div className="flex gap-2">
-          <Btn v="dark" className="flex-1" disabled={busy} onClick={() => patch({ status: "confirmada" }, "Cita restaurada")}><Icon name="restore" size={17} />Restaurar cita</Btn>
+          <Btn v="dark" className="flex-1" disabled={busy} onClick={restore}><Icon name="restore" size={17} />Restaurar cita</Btn>
           <Btn v="dangerSoft" onClick={remove}><Icon name="trash" size={17} />Eliminar</Btn>
         </div>
       ) : (

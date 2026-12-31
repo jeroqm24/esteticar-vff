@@ -8,7 +8,7 @@ import { sendPurchase, browserSignals } from './_lib/meta.js';
 import { readReceipt, checkReceipt } from './_lib/receipt.js';
 import { parseAgenda, availability, estimateDelivery, serviceHours, nowBogota, addDays, toISODate, spanishDate, hourOf, cleanBlock, blockEnd, blockHours } from '../src/lib/agenda.js';
 import { SERVICES, priceOn, sizeOf } from '../src/lib/constants.js';
-import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf } from './_lib/cupos.js';
+import { freeAt as freeAtShared, overbookedAfterInsert, hoursOf, loadAgenda, loadAgendaAppts, loadBlocks } from './_lib/cupos.js';
 import { getPickupTeam, savePickupTeam, activeDrivers, pickupNote } from './_lib/equipo.js';
 import { loyaltyCard, loyaltyByPhone, phoneKey, isRedeemed, LOYALTY } from '../src/lib/loyalty.js';
 
@@ -60,12 +60,15 @@ const notifyManualBooking = async (row, drivers) => {
     (row.deposit_amount ? `\n\n👉 Revisa en https://www.esteticarmanizales.com/hoy` : '') +
     `\n\n📋 https://esteticar-vff.vercel.app/admin`;
 
+  const send = (body) => fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, ...body }),
+  });
   try {
-    await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: 'Markdown' }),
-    });
+    const r = await send({ text: msg, parse_mode: 'Markdown' });
+    // Un nombre o dirección con _ o * daña el formato y Telegram rechaza el aviso: se manda sin formato
+    if (!r.ok) await send({ text: msg.replace(/\*/g, '') });
   } catch (_) {}
 };
 
@@ -137,19 +140,6 @@ const getAgenda = async () => {
   const { data } = await supabaseAdmin.from('bot_config').select('value').eq('key', AGENDA_KEY).maybeSingle();
   return parseAgenda(data?.value);
 };
-const AGENDA_FIELDS = 'id, date, time, service, duration_hours, delivery_at, stage, status, created_date';
-// Las fechas se guardan como texto ("martes, 8 de septiembre a las 15:30"), así que se filtra por creación.
-const loadAgendaAppts = async () => {
-  const since = new Date(Date.now() - 240 * 86400000).toISOString();
-  let { data, error } = await supabaseAdmin.from('appointments').select(AGENDA_FIELDS)
-    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")');
-  if (error && /delivery_at|stage/.test(error.message || '')) {
-    // Falta correr el SQL de la agenda: calcular solo con la duración del servicio.
-    ({ data } = await supabaseAdmin.from('appointments').select('id, date, time, service, duration_hours, status, created_date')
-      .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")'));
-  }
-  return data || [];
-};
 const freeAt = (date, time, hours, opts) => freeAtShared(supabaseAdmin, date, time, hours, opts);
 
 // Panel: ¿esta cita cabe? Devuelve el aviso si no cabe, o null.
@@ -165,9 +155,12 @@ const panelSlotFull = async (a, excludeId) => {
 const handleAvailability = async (req, res) => {
   const hours = Math.max(1, Math.min(60, parseInt(req.query.hours, 10) || 3));
   const days = Math.max(1, Math.min(31, parseInt(req.query.days, 10) || 14));
-  const cfg = await getAgenda();
   const today = nowBogota().date;
-  const [appts, blocks] = await Promise.all([loadAgendaAppts(), getBlocks()]);
+  res.setHeader('Cache-Control', 'no-store');
+  let cfg, appts, blocks;
+  // Si algo no se pudo leer, no se inventan cupos: la página reintenta sola
+  try { [cfg, appts, blocks] = await Promise.all([loadAgenda(supabaseAdmin), loadAgendaAppts(supabaseAdmin), loadBlocks(supabaseAdmin)]); }
+  catch (e) { console.error('[cupos]', e?.message); return res.status(503).json({ error: 'No pudimos leer los cupos. Intenta de nuevo.' }); }
   const find = (n) => availability(cfg, { appts, blocks, services: SERVICES, fromDate: today, days: n, needHours: hours });
   let out = find(days);
   // Vacaciones largas: si no queda nada en estos días, se buscan las primeras fechas libres más adelante
@@ -281,15 +274,15 @@ const savePaymentInfo = async (req, res) => {
 /** Valor del servicio calculado en el servidor con el catálogo (no se confía en el navegador). */
 const priceFromCatalog = (ids, vehicle) => {
   const size = sizeOf(vehicle);
-  let total = 0; const names = [];
+  let total = 0, quote = false; const names = [];
   for (const id of Array.isArray(ids) ? ids.slice(0, 10) : []) {
     const s = SERVICES.find((x) => x.id === id);
     if (!s) continue;
     names.push(s.name);
-    if (s.cotizacion) { continue; }
+    if (s.cotizacion) { quote = true; continue; }
     total += priceOn(s, size);
   }
-  return { total, names };
+  return { total, names, quote };
 };
 
 const RECEIPT_RE = /^web\/\d{4}-\d{2}\/[A-Za-z0-9]{16,40}\.(jpg|jpeg|png|webp|heic|pdf)$/;
@@ -333,15 +326,18 @@ const handlePublicBooking = async (req, res) => {
   // Mismo formato que usa el bot ("jueves, 17 de diciembre de 2026 a las 9:00 a.m.") para recordatorios y admin
   const dateText = spanishDate(date, time);
 
-  // Evitar dobles envíos: misma persona, mismo día y hora → devolver la cita existente.
+  // Evitar dobles envíos: misma persona, mismo servicio, día y hora → devolver la cita existente.
   const { data: dup } = await supabaseAdmin.from('appointments')
-    .select('id, confirmation_code').eq('client_phone', phone).eq('date', dateText)
+    .select('id, confirmation_code').eq('client_phone', phone).eq('date', dateText).eq('service', service)
     .not('status', 'in', '("cancelada","cancelled")').limit(1);
   if (dup?.length) return res.status(200).json({ id: dup[0].id, confirmation_code: dup[0].confirmation_code, duplicate: true });
 
   // Que el puesto siga libre (otra persona pudo reservar al mismo tiempo)
   const hoursNeeded = serviceHours(service, SERVICES);
-  if ((await freeAt(date, time, hoursNeeded)) < 1) return res.status(409).json({ error: 'Ese horario se acaba de ocupar. Elige otro, por favor.' });
+  let free;
+  try { free = await freeAt(date, time, hoursNeeded); }
+  catch (e) { console.error('[book] cupos', e?.message); return res.status(503).json({ error: 'No pudimos guardar tu reserva. Intenta de nuevo.' }); }
+  if (free < 1) return res.status(409).json({ error: 'Ese horario se acaba de ocupar. Elige otro, por favor.' });
 
   const pagos = await getPagos();
   const serviceValue = catalog.total || null;
@@ -357,7 +353,7 @@ const handlePublicBooking = async (req, res) => {
     vehicle_type: vehicle,
     placa: str(b.placa, 10).toUpperCase() || null,
     duration_hours: hoursNeeded,
-    price_display: serviceValue ? '$' + serviceValue.toLocaleString('es-CO') : (str(b.price_display, 40) || null),
+    price_display: serviceValue ? '$' + serviceValue.toLocaleString('es-CO') + (catalog.quote ? ' + cotización' : '') : (catalog.names.length ? 'A cotizar' : str(b.price_display, 40) || null),
     // Por la web la recogida y la entrega son gratis
     traslado: pickupLabel ? (needsAddress ? `${pickupLabel} · gratis (web)` : pickupLabel) : 'sin traslado',
     client_name: name,
@@ -459,7 +455,7 @@ const handleAttachReceipt = async (req, res) => {
   const attribution = { ...(appt.attribution || {}), receipt: read ? { ...read, ok: check.ok, motivos: check.motivos, checked_at: new Date().toISOString() } : { ok: false, motivos: check.motivos } };
 
   if (check.ok) {
-    const row = await decidePayment(appt.id, true, { attribution }).catch((e) => { console.error('[auto approve]', e.message); return null; });
+    const row = await decidePayment(appt.id, true, { attribution }).catch((e) => { console.error('[auto approve]', e.message); if (e.full) check = { ok: false, motivos: [e.message] }; return null; });
     if (row) {
       await notifyTelegram(`✅ Pago verificado solo · ${appt.client_name || ''} · ${appt.service || ''}\n${moneyLine(read.monto, appt.service_value)}`);
       return res.status(200).json({ ok: true, verified: true, status: 'aprobado', tracking_token: row.tracking_token, wa_sent: row.wa_sent });
@@ -634,19 +630,25 @@ const handlePaymentDecision = async (req, res) => {
   if (!id) return res.status(400).json({ error: 'Falta la cita' });
   // Cuánto llegó de verdad (el cliente puede pagar más del anticipo, incluso todo)
   const amount = Math.max(0, Math.min(50000000, parseInt(String(req.body?.amount ?? '').replace(/\D/g, ''), 10) || 0));
-  try { return res.status(200).json(await decidePayment(id, approve, {}, amount || null)); }
-  catch (e) { return res.status(500).json({ error: e.message }); }
+  try { return res.status(200).json(await decidePayment(id, approve, {}, amount || null, !!req.body?.force)); }
+  catch (e) { if (e.full) return res.status(409).json({ full: true, error: e.message }); return res.status(500).json({ error: e.message }); }
 };
 
 // Aprobar o rechazar un pago: WhatsApp al cliente y, al aprobar, la venta a Meta.
 // La usan el botón del panel y la verificación automática del comprobante.
-async function decidePayment(id, approve, extra = {}, amount = null) {
+async function decidePayment(id, approve, extra = {}, amount = null, force = false) {
   const upd = approve
     ? { payment_status: 'aprobado', ...extra }
     : { payment_status: 'rechazado', status: 'cancelada', ...extra };
   if (approve) {
     // Enlace "Mi carro" listo para mandarlo en el mensaje de confirmación
-    const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token, attribution, deposit_amount').eq('id', id).maybeSingle();
+    const { data: cur } = await supabaseAdmin.from('appointments').select('tracking_token, attribution, deposit_amount, id, date, time, service, duration_hours, status, created_date').eq('id', id).maybeSingle();
+    // La reserva estaba cancelada (pago rechazado antes): vuelve a quedar confirmada, si su hora sigue libre
+    if (/cancel/i.test(cur?.status || '')) {
+      const full = !force && await panelSlotFull(cur, cur.id);
+      if (full) throw Object.assign(new Error('El pago está bien, pero esa hora ya se ocupó con otra cita.'), { full: true });
+      upd.status = 'confirmada';
+    }
     if (!cur?.tracking_token) upd.tracking_token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => REF_CHARS[x % REF_CHARS.length]).join('');
     // Lo que pagó: lo que confirma el equipo, o lo que se leyó del comprobante, o el anticipo
     const attr = upd.attribution || cur?.attribution || {};
@@ -796,6 +798,14 @@ const handleTeam = async (req, res, admin) => {
 };
 
 export default async function handler(req, res) {
+  try { return await route(req, res); }
+  catch (e) {
+    console.error('[appointments]', e?.message);
+    return res.status(503).json({ error: 'No pudimos conectar con la agenda. Intenta de nuevo.' });
+  }
+}
+
+async function route(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
@@ -875,12 +885,14 @@ export default async function handler(req, res) {
     const safe = Object.fromEntries(Object.entries(updates).filter(([k]) => ALLOWED.includes(k)));
     if (Object.keys(safe).length === 0) return res.status(400).json({ error: 'No valid fields' });
     // Mover o cambiar el servicio de una cita: que no se cruce con otras (salvo que el admin confirme)
-    if (!req.body.force && ('date' in safe || 'time' in safe || 'service' in safe || 'duration_hours' in safe)) {
+    if (!req.body.force && ('date' in safe || 'time' in safe || 'service' in safe || 'duration_hours' in safe || 'status' in safe)) {
       let q = supabaseAdmin.from('appointments').select('id, date, time, service, duration_hours, status, stage, created_date');
       q = id ? q.eq('id', id) : q.eq('confirmation_code', confirmation_code);
       const { data: cur } = await q.maybeSingle();
       const next = cur && { ...cur, ...safe };
-      if (next && !/cancel/i.test(next.status || '') && next.stage !== 'entregado') {
+      // Un cambio de estado solo se revisa al restaurar una cancelada: su hora pudo ocuparse
+      const moves = 'date' in safe || 'time' in safe || 'service' in safe || 'duration_hours' in safe || /cancel/i.test(cur?.status || '');
+      if (next && moves && !/cancel/i.test(next.status || '') && next.stage !== 'entregado') {
         const full = await panelSlotFull(next, cur.id);
         if (full) return res.status(409).json({ full: true, error: full });
       }
@@ -911,6 +923,16 @@ export default async function handler(req, res) {
     if (insertErr) {
       console.error('APPT INSERT ERROR:', JSON.stringify(insertErr), 'ROW:', JSON.stringify(row));
       return res.status(500).json({ error: insertErr.message });
+    }
+
+    // La página pudo tomar ese último puesto en el mismo segundo
+    if (!body.force && !/cancel/i.test(row.status || '') && toISODate(inserted.date, inserted.created_date) && inserted.time) {
+      try {
+        if (await overbookedAfterInsert(supabaseAdmin, inserted)) {
+          await supabaseAdmin.from('appointments').delete().eq('id', inserted.id);
+          return res.status(409).json({ full: true, error: 'Ese horario se acaba de ocupar.' });
+        }
+      } catch (e) { console.error('[panel] verificación de cupo', e?.message); }
     }
 
     // Notificar Telegram — await para que Vercel no corte la función antes de que el fetch complete

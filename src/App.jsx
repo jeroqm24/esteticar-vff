@@ -1,10 +1,9 @@
-import React, { useState, useEffect, lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import React, { useState, useEffect, Suspense } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { lazySafe as lazy } from "./lib/lazySafe";
+import SafeZone from "./components/SafeZone";
 import LandingV2 from "./components/v2/LandingV2";
 
-const LandingPage = lazy(() => import("./components/LandingPage"));
-
-const PortfolioPage = lazy(() => import("./components/PortfolioPage"));
 const MiCarro = lazy(() => import("./components/v2/MiCarro"));
 const Privacidad = lazy(() => import("./components/v2/Privacidad"));
 const ServicePage = lazy(() => import("./components/v2/ServicePage"));
@@ -21,6 +20,7 @@ function App() {
   }, []);
 
   return (
+    <SafeZone>
     <Router>
       {adminMode && (
         <div className="fixed inset-0 z-[200] bg-ec-cream overflow-hidden">
@@ -32,8 +32,9 @@ function App() {
       <Suspense fallback={<div className="fixed inset-0 bg-ec-cream" />}>
       <Routes>
         <Route path="/" element={<LandingV2 />} />
-        <Route path="/clasica" element={<LandingPage />} />
-        <Route path="/portafolio" element={<PortfolioPage />} />
+        {/* La página vieja y el portafolio tenían precios anteriores: llevan a los de hoy */}
+        <Route path="/clasica" element={<Navigate to="/" replace />} />
+        <Route path="/portafolio" element={<Navigate to="/#precios" replace />} />
         <Route path="/mi-carro/:token" element={<MiCarro />} />
         <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/servicios/:id" element={<ServicePage />} />
@@ -47,6 +48,7 @@ function App() {
       </Routes>
       </Suspense>
     </Router>
+    </SafeZone>
   );
 }
 

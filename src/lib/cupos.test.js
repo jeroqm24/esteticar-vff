@@ -6,7 +6,7 @@ import { freeAt, overbookedAfterInsert, availabilityText } from "../../api/_lib/
 const fakeDb = ({ appts = [], blocks = [], agenda = { bays: 2 } } = {}) => ({
   from(table) {
     const q = {
-      select: () => q, gte: () => q, not: () => q, eq(k, v) { q.key = v; return q; },
+      select: () => q, gte: () => q, order: () => q, not: () => q, eq(k, v) { q.key = v; return q; },
       maybeSingle: async () => ({ data: table === "bot_config" ? { value: q.key === "agenda" ? agenda : blocks } : null }),
       then: (ok) => ok({ data: appts.filter((a) => !/cancel/.test(a.status || "")), error: null }),
     };
@@ -61,8 +61,8 @@ describe("cupos compartidos (página, panel y bot)", () => {
     const first = appt({ id: "a", created_date: "2026-12-18T10:00:00.100Z" });
     const second = appt({ id: "b", created_date: "2026-12-18T10:00:00.200Z" });
     const db = fakeDb({ appts: [appt({ created_date: "2026-12-17T09:00:00Z" }), first, second] });
-    expect(await overbookedAfterInsert(db, first)).toBe(false);
-    expect(await overbookedAfterInsert(db, second)).toBe(true);
+    expect(await overbookedAfterInsert(db, first, 0)).toBe(false);
+    expect(await overbookedAfterInsert(db, second, 0)).toBe(true);
   });
 
   it("el texto del bot solo ofrece horas libres de verdad", async () => {

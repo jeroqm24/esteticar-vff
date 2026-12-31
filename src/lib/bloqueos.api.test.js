@@ -10,7 +10,7 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     from: (table) => {
       const q = {
-        select: () => q, gte: () => q, limit: () => q, not: () => q, eq: (_, v) => { q.key = v; return q; },
+        select: () => q, gte: () => q, order: () => q, limit: () => q, not: () => q, eq: (_, v) => { q.key = v; return q; },
         maybeSingle: async () => (db.fail ? { data: null, error: new Error("caída") } : { data: q.key in db.config ? { value: db.config[q.key] } : null, error: null }),
         upsert: async (row) => { db.config[row.key] = row.value; return { error: null }; },
         then: (ok) => ok({ data: table === "appointments" ? db.appts : [], error: null }),

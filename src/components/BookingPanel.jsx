@@ -18,6 +18,28 @@ const PICKUP = {
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const money = (n) => "$" + Number(n || 0).toLocaleString("es-CO");
 
+// Pide algo al servidor sin quedarse esperando para siempre: con internet flojo, corta y avisa.
+const ask = async (path, opts = {}, ms = 15000) => {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(path, { ...opts, signal: ctl.signal });
+    const j = await r.json();
+    if (!r.ok) throw Object.assign(new Error(j.error || "error"), { status: r.status });
+    return j;
+  } finally { clearTimeout(t); }
+};
+const post = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Lo mismo, con dos intentos más si falla (solo para leer) */
+const askAgain = async (path) => {
+  for (let i = 0; ; i++) {
+    try { return await ask(path, {}, 12000); } catch (e) { if (i >= 2) throw e; await pause(700 * (i + 1)); }
+  }
+};
+const slotsPath = (hours) => `/api/appointments?action=availability&days=14&hours=${hours}`;
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heic", "application/pdf": "pdf" };
+
 const FieldMsg = ({ id, text }) => (text ? <p id={`${id}-msg`} role="alert" className="mt-2 text-[14px] font-medium text-red-700">{text}</p> : null);
 
 export default function BookingPanel({ isOpen, onClose, services, onRemoveService, vehicleType }) {
@@ -40,16 +62,30 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const [checking, setChecking] = useState(false);   // pantalla "verificando tu pago"
   const [verify, setVerify] = useState(null);        // respuesta de la verificación automática
 
+  const uploaded = useRef(null); // comprobante ya subido: si toca elegir otra hora, no se pide de nuevo
+
   useEffect(() => {
     if (!isOpen || pagos) return;
-    fetch("/api/appointments?action=payment-info").then((r) => (r.ok ? r.json() : null)).then((j) => setPagos(j || {})).catch(() => setPagos({}));
+    let alive = true;
+    askAgain("/api/appointments?action=payment-info").then((j) => alive && setPagos(j)).catch(() => {});
+    return () => { alive = false; };
   }, [isOpen, pagos]);
 
+  // Agregó otro servicio después de elegir la hora: el trabajo dura más y hay que revisar que quepa
+  const hours = sumHours(services);
+  const hoursRef = useRef(hours);
+  useEffect(() => {
+    if (hours > hoursRef.current && step > 1 && !result) setStep(1);
+    hoursRef.current = hours;
+  }, [hours]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const total = services.reduce((sum, s) => sum + s.price, 0);
+  const quote = services.some((s) => s.cotizacion); // algo va a cotización
+  const totalText = quote ? (total > 0 ? `${money(total)} + cotización` : "A cotizar") : money(total);
   const pct = pagos?.deposit_pct || 10;
   const deposit = Math.round((total * pct) / 100);
   const payReady = !!(pagos && (pagos.nequi || pagos.breb || pagos.bancolombia)) && deposit > 0;
-  const lastStep = payReady ? 3 : 2;
+  const lastStep = payReady || (total > 0 && !pagos) ? 3 : 2;
   const confirmed = !!result && (!payReady || paid);
 
   // Lo que falta en cada paso, dicho en palabras: el botón nunca se queda apagado sin explicar por qué.
@@ -63,12 +99,15 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
   const missOf = (id) => (tried && missing[id]) || "";
 
   const uploadReceipt = async () => {
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const r = await fetch("/api/appointments?action=receipt-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ext }) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || "upload");
-    const up = await supabase.storage.from("comprobantes").uploadToSignedUrl(j.path, j.token, file, { contentType: file.type || undefined });
+    if (uploaded.current?.file === file) return uploaded.current.path;
+    const ext = EXT[file.type] || (file.name.split(".").pop() || "jpg").toLowerCase();
+    const j = await ask("/api/appointments?action=receipt-url", post({ ext }));
+    const up = await Promise.race([
+      supabase.storage.from("comprobantes").uploadToSignedUrl(j.path, j.token, file, { contentType: file.type || undefined }),
+      pause(60000).then(() => ({ error: true })),
+    ]);
     if (up.error) throw new Error("upload");
+    uploaded.current = { file, path: j.path };
     return j.path;
   };
 
@@ -77,7 +116,10 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
     setLoading(true); setError("");
     let receipt_path;
     try { receipt_path = await uploadReceipt(); }
-    catch { setError("No pudimos subir el comprobante. Revisa tu conexión e intenta otra vez."); setLoading(false); return; }
+    catch (e) {
+      setError(e?.status === 400 ? "Ese archivo no se puede leer. Sube una captura de pantalla o un PDF del pago." : "No pudimos subir el comprobante. Revisa tu conexión y toca de nuevo: tu pago no se pierde.");
+      setLoading(false); return;
+    }
     await submit(receipt_path);
   };
 
@@ -97,7 +139,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       const res = await db.appointments.book({
         service_ids: services.map((s) => s.id), service: serviceNames,
         vehicle_type: VEHICLE_LABEL[vehicleType] || "Carro",
-        date, time, price_display: money(total),
+        date, time, price_display: totalText,
         traslado: PICKUP[pickup].label, address: pickup === "home" ? address.trim() : "",
         client_name: name.trim(), client_phone: phone.trim(), receipt_path, attribution,
       });
@@ -109,8 +151,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         const started = Date.now();
         let j = {};
         try {
-          const r = await fetch("/api/appointments?action=attach-receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: res.confirmation_code, phone, receipt_path }) });
-          j = await r.json().catch(() => ({}));
+          j = await ask("/api/appointments?action=attach-receipt", post({ code: res.confirmation_code, phone, receipt_path }), 45000);
         } catch { j = {}; }
         // Dejar ver la animación completa aunque la respuesta llegue rápido
         await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started))));
@@ -123,13 +164,41 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
       if (/ocupar|hora ya pas/.test(msg)) {
         // Ese cupo ya no está: volver al calendario con los cupos al día para elegir otro
         setTime(""); setSlotsKey((k) => k + 1); setStep(1);
-      }
-      setError(/ocupar|comprobante|hora ya pas/.test(msg) ? msg : "No pudimos guardar tu reserva. Revisa tu conexión e intenta de nuevo.");
+        setError(receipt_path ? "Esa hora se acaba de ocupar. Tu pago está a salvo: elige otra hora y seguimos con el mismo comprobante." : msg);
+      } else if (/comprobante/.test(msg) && !receipt_path) {
+        setPagos(null); setError("Estamos cargando los datos para el pago. Toca de nuevo en un momento.");
+      } else setError(receipt_path ? "No pudimos guardar tu reserva. Revisa tu conexión y toca de nuevo: tu pago no se pierde y no se cobra dos veces." : "No pudimos guardar tu reserva. Revisa tu conexión e intenta de nuevo.");
     } finally { setLoading(false); }
   };
 
-  const reset = () => { setVerify(null); setChecking(false); setPaid(false); setStep(1); setTried(false); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
+  const reset = () => { uploaded.current = null; setVerify(null); setChecking(false); setPaid(false); setStep(1); setTried(false); setDate(""); setTime(""); setName(""); setPhone(""); setPickup("home"); setAddress(""); setFile(null); setError(""); setResult(null); };
   const close = () => { if (confirmed) reset(); onClose(); };
+  // Antes de mostrar las cuentas: que la hora siga libre, para que nadie pague por un cupo que ya se fue
+  const goPay = async () => {
+    if (total > 0 && !pagos) {
+      setLoading(true); setError("");
+      resume.current = true;
+      try { setPagos(await askAgain("/api/appointments?action=payment-info")); }
+      catch { resume.current = false; setLoading(false); return setError("No cargaron los datos para el pago. Revisa tu conexión y toca de nuevo."); }
+      setLoading(false);
+      return; // con los datos listos, el efecto de abajo sigue solo
+    }
+    if (!payReady) return submit();
+    setLoading(true); setError("");
+    try {
+      const j = await ask(slotsPath(hours), {}, 8000);
+      const slot = j.days?.find((d) => d.date === date)?.slots.find((s) => s.time === time);
+      if (!slot || slot.free < 1) {
+        setTime(""); setSlotsKey((k) => k + 1); setStep(1); setLoading(false);
+        return setError("Esa hora se acaba de ocupar. Elige otra, por favor.");
+      }
+    } catch { /* si no responde, el servidor lo revisa de nuevo al guardar */ }
+    setLoading(false); setStep(3);
+  };
+
+  const resume = useRef(false);
+  useEffect(() => { if (resume.current && pagos) { resume.current = false; goPay(); } }, [pagos]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const next = () => {
     if (step === 1) {
       if (!date || !time) return setError("Elige el día y la hora para continuar.");
@@ -143,7 +212,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
         el?.parentElement.scrollIntoView({ block: "center", behavior: "smooth" });
         return;
       }
-      if (payReady) setStep(3); else submit(); // con anticipo: primero el pago
+      goPay(); // con anticipo: primero el pago
     } else if (!file) setError("Sube la foto o captura del pago para reservar.");
     else sendReceipt();                  // paso 3: comprobante + reserva
   };
@@ -190,7 +259,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
             {/* Contenido */}
             <div className="flex-1 overflow-y-auto px-5 py-5">
               {checking ? <Verifying /> : confirmed && paid ? (
-                <PaidScreen verified={!!verify?.verified} token={verify?.tracking_token} code={result?.confirmation_code} name={name}
+                <PaidScreen verified={!!verify?.verified} sent={!!verify?.wa_sent} token={verify?.tracking_token} code={result?.confirmation_code} name={name}
                   services={services.map((s) => s.name).join(" + ")} when={`${date ? cap(fmtDate(date)) : ""}, ${fmtHour(hourOf(time) ?? 8)}`}
                   pickup={pickup === "home"} address={address} loyalty={result?.loyalty} onClose={close} />
               ) : confirmed ? (
@@ -285,10 +354,13 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
               <div className="border-t border-black/[0.08] bg-white px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4">
                 <div className="mb-3 flex items-baseline justify-between">
                   <span className="text-[15px] text-neutral-600">{step === 3 ? `Hoy pagas (${pct} %)` : "Total"}</span>
-                  <span className="font-heading text-[26px] font-bold tabular-nums tracking-tight text-[#141210]">{money(step === 3 ? deposit : total)}</span>
+                  <span className={`font-heading font-bold tabular-nums tracking-tight text-[#141210] ${quote && total > 0 && step < 3 ? "text-[20px]" : "text-[26px]"}`}>{step === 3 ? money(deposit) : totalText}</span>
                 </div>
                 {payReady && step < 3 && total > 0 && (
                   <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">Separas con {money(deposit)} · recogida y entrega gratis</p>
+                )}
+                {quote && step < 3 && (
+                  <p className="-mt-2 mb-3 text-right text-[13px] text-neutral-500">{total > 0 ? "Lo que va a cotización te lo confirmamos antes de empezar" : "Reservas sin pagar nada. Te confirmamos el precio antes de empezar"}</p>
                 )}
                 {step === 3 && total > deposit && (
                   <div className="-mt-1 mb-3 flex items-baseline justify-between rounded-xl bg-[#F7F5F0] px-3 py-2">
@@ -306,7 +378,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
                   )}
                   <button onClick={next} disabled={loading || !services.length}
                     className={`h-14 flex-1 rounded-full text-[16px] font-bold transition-opacity disabled:opacity-30 ${step === lastStep ? "bg-[#D4A017] text-black hover:bg-[#E3B12A]" : "bg-[#141210] text-white hover:bg-[#2a2622]"}`}>
-                    {loading ? "Enviando…" : step === 1 ? "Continuar" : step === 2 ? (payReady ? "Continuar al pago" : "Reservar") : "Enviar y reservar"}
+                    {loading ? (step === 3 ? "Enviando…" : "Un momento…") : step === 1 ? "Continuar" : step === 2 ? (payReady || (total > 0 && !pagos) ? "Continuar al pago" : "Reservar") : "Enviar y reservar"}
                   </button>
                 </div>
               </div>
@@ -323,6 +395,7 @@ export default function BookingPanel({ isOpen, onClose, services, onRemoveServic
 function SlotPicker({ services, date, time, onPick }) {
   const hours = sumHours(services);
   const [state, setState] = useState({ loading: true, days: [], cfg: null, error: false });
+  const [again, setAgain] = useState(0);
   const strip = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const readEdges = () => {
@@ -335,23 +408,33 @@ function SlotPicker({ services, date, time, onPick }) {
   useEffect(() => {
     let alive = true;
     setState((p) => ({ ...p, loading: true, error: false }));
-    fetch(`/api/appointments?action=availability&days=14&hours=${hours}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
+    askAgain(slotsPath(hours))
       .then((j) => { if (alive) setState({ loading: false, days: j.days || [], cfg: parseAgenda({ bays: j.bays, open: j.open }), error: false }); })
       .catch(() => alive && setState({ loading: false, days: [], cfg: null, error: true }));
     return () => { alive = false; };
-  }, [hours]);
+  }, [hours, again]);
 
   const days = state.days.filter((d) => d.slots.some((s) => s.free > 0));
   const current = days.find((d) => d.date === date) || null;
-  useEffect(() => { if (!date && days[0]) onPick(days[0].date, ""); }, [days.length]); // eslint-disable-line
+  // Sin día, o el que tenía ya no sirve para lo que eligió: el primero libre. Y si la hora ya no cabe, se quita.
+  useEffect(() => {
+    if (state.loading || !days.length) return;
+    if (!current) onPick(days[0].date, "");
+    else if (time && !current.slots.some((s) => s.time === time && s.free > 0)) onPick(date, "");
+  }, [state]); // eslint-disable-line
 
   if (state.loading) return <p className="py-6 text-center text-[15px] text-neutral-500">Buscando cupos…</p>;
   if (state.error || !days.length) {
+    const wa = `https://wa.me/${BUSINESS_WA}?text=${encodeURIComponent(`Hola Esteticar, quiero reservar: ${services.map((s) => s.name).join(" + ")}`)}`;
     return (
-      <p className="rounded-xl bg-white px-4 py-4 text-[15px] leading-relaxed text-neutral-700 ring-1 ring-black/[0.08]">
-        No pudimos cargar los cupos en este momento. Escríbenos por WhatsApp y te agendamos de una.
-      </p>
+      <div className="rounded-2xl bg-white px-4 py-5 text-center ring-1 ring-black/[0.08]">
+        <p className="text-[16px] font-semibold text-[#141210]">{state.error ? "No cargaron los cupos" : "No hay cupos en estos días"}</p>
+        <p className="mt-1 text-[15px] leading-relaxed text-neutral-600">{state.error ? "Revisa tu conexión e intenta de nuevo." : "Escríbenos y te buscamos un espacio."}</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <button type="button" onClick={() => setAgain((n) => n + 1)} className="h-12 rounded-full bg-[#141210] text-[15px] font-bold text-white">Intentar de nuevo</button>
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-[#141210] ring-1 ring-black/15">Escribir por WhatsApp</a>
+        </div>
+      </div>
     );
   }
   const delivery = date && time && state.cfg ? estimateDelivery(state.cfg, date, time, hours) : null;
@@ -458,7 +541,7 @@ function Verifying() {
 // ─── Resultado del pago ────────────────────────────────────────────────────
 const BUSINESS_WA = "573156071041";
 const SHOP = "Carrera 27 #48-26, Manizales";
-function PaidScreen({ verified, token, code, name, services, when, pickup, address, loyalty, onClose }) {
+function PaidScreen({ verified, sent, token, code, name, services, when, pickup, address, loyalty, onClose }) {
   const first = String(name || "").trim().split(/\s+/)[0];
   const msg = verified
     ? `Hola Esteticar, soy ${first}. Acabo de reservar por la página y mi pago quedó verificado.\n\nReserva: ${code}\nServicio: ${services}\nFecha: ${when}\n${pickup ? `Recogida en: ${address}` : "Llevo el vehículo al taller"}`
@@ -475,7 +558,7 @@ function PaidScreen({ verified, token, code, name, services, when, pickup, addre
       </motion.div>
       <p className="text-center text-[16px] leading-relaxed text-neutral-700">
         {verified
-          ? <>Tu reserva quedó <strong className="text-[#141210]">confirmada</strong>. Te enviamos la confirmación por WhatsApp.</>
+          ? <>Tu reserva quedó <strong className="text-[#141210]">confirmada</strong>. {sent ? "Te enviamos la confirmación por WhatsApp." : "Toca el botón verde para recibirla por WhatsApp."}</>
           : <>Recibimos tu comprobante. Lo confirmamos en pocos minutos y te avisamos por WhatsApp.</>}
       </p>
 

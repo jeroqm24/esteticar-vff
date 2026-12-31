@@ -8,12 +8,14 @@ export const BLOCKS_KEY = 'blocked_slots';
 const AGENDA_FIELDS = 'id, date, time, service, duration_hours, delivery_at, stage, status, created_date';
 
 export async function loadAgenda(db) {
-  const { data } = await db.from('bot_config').select('value').eq('key', 'agenda').maybeSingle();
+  const { data, error } = await db.from('bot_config').select('value').eq('key', 'agenda').maybeSingle();
+  if (error) throw error;
   return parseAgenda(data?.value);
 }
 
 export async function loadBlocks(db) {
-  const { data } = await db.from('bot_config').select('value').eq('key', BLOCKS_KEY).maybeSingle();
+  const { data, error } = await db.from('bot_config').select('value').eq('key', BLOCKS_KEY).maybeSingle();
+  if (error) throw error; // sin esto, una falla de lectura abriría los días bloqueados
   let v = data?.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = []; } }
   return Array.isArray(v) ? v : [];
@@ -23,7 +25,7 @@ export async function loadBlocks(db) {
 export async function loadAgendaAppts(db) {
   const since = new Date(Date.now() - 240 * 86400000).toISOString();
   let { data, error } = await db.from('appointments').select(AGENDA_FIELDS)
-    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")');
+    .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")').order('created_date', { ascending: false });
   if (error && /delivery_at|stage/.test(error.message || '')) {
     ({ data, error } = await db.from('appointments').select('id, date, time, service, duration_hours, status, created_date')
       .gte('created_date', since).not('status', 'in', '("cancelada","cancelled")'));
@@ -51,7 +53,9 @@ export async function freeAt(db, date, time, hours, { excludeId = null, appts = 
  * Después de guardar: si dos personas reservaron el mismo cupo al mismo tiempo, la que llegó de última
  * (fecha de creación y luego id) queda por encima de la capacidad. Devuelve true si esta cita sobra.
  */
-export async function overbookedAfterInsert(db, inserted) {
+export async function overbookedAfterInsert(db, inserted, settle = 350) {
+  // Un respiro: si otra reserva se está guardando en este mismo instante, que alcance a verse
+  if (settle) await new Promise((ok) => setTimeout(ok, settle));
   const appts = await loadAgendaAppts(db);
   const key = (a) => `${a.created_date || ''}|${a.id}`;
   const mine = key(inserted);

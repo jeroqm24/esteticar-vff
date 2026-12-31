@@ -548,7 +548,6 @@ export default function LandingV2() {
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <a href={BRAND.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
             <a href={BRAND.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
-            <a href="/portafolio" className="hover:text-white">Portafolio</a>
             <a href="/privacidad" className="hover:text-white">Privacidad</a>
           </div>
         </div>

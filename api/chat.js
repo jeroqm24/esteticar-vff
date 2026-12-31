@@ -441,6 +441,9 @@ export default async function handler(req, res) {
   const { userMessage, advisorName = 'Isabella', history = [], sessionId } = req.body || {};
   if (!userMessage?.trim()) return res.status(400).json({ error: 'Missing userMessage' });
 
+  // El chat de la página ya no existe. Este camino agendaba sin revisar cupos: ahora solo manda a la reserva.
+  if (process.env.WEB_CHAT !== '1') return res.status(200).json({ reply: 'Para reservar elige día y hora aquí: https://www.esteticarmanizales.com/#precios' });
+
   try {
     const systemPrompt = await buildPrompt(advisorName, sessionId);
 
