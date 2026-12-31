@@ -225,7 +225,7 @@ const buildPrompt = async (advisorName, sessionId = null) => {
     ? rawSvcs
     : FALLBACK_SERVICES;
   const { carText, motoText } = buildServicesText(services);
-  const portfolioUrl = botCfg.portfolio_url || 'https://heyzine.com/flip-book/7591b1d346.html#page/1';
+  const portfolioUrl = botCfg.portfolio_url || 'https://www.esteticarmanizales.com/portafolio.pdf';
   const clientAppts = await getClientAppointments(sessionId);
 
   const scarcity = available > 0 && available <= 3

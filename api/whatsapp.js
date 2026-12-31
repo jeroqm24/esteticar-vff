@@ -33,6 +33,8 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY
 );
 
+import { PORTFOLIO_URL, QUOTE_ACK, openQuote, quoteText, quoteTopics } from './_lib/cotizar.js';
+
 const MAX_TURNS = 20;
 
 // ─── Historial persistente en Supabase ───────────────────────────
@@ -280,7 +282,7 @@ const buildPrompt = async (leadType = null, clientProfile = {}) => {
   const services = Array.isArray(rawSvcs) && rawSvcs.length > 0 && typeof rawSvcs[0] === 'object'
     ? rawSvcs : FALLBACK_SERVICES;
   const { carText, motoText } = buildServicesText(services);
-  const portfolioUrl = botCfg.portfolio_url || 'https://heyzine.com/flip-book/7591b1d346.html#page/1';
+  const portfolioUrl = botCfg.portfolio_url || PORTFOLIO_URL;
 
   const scarcityNote = availableBlocks <= 3
     ? `\nESCASEZ ACTIVA: Solo quedan ${availableBlocks} espacio${availableBlocks === 1 ? '' : 's'} disponibles esta semana. Úsalo naturalmente: "Esta semana la agenda está bastante apretada, me quedan ${availableBlocks} espacio${availableBlocks === 1 ? '' : 's'} disponibles. Si quieres asegurarlo..."`
@@ -1168,9 +1170,27 @@ const inviteText = (name, platform) => {
   const first = /^@/.test(String(name || '')) ? '' : String(name || '').trim().split(/\s+/)[0]; // usuario de Instagram (@...): saludo sin nombre
   return `Hola${first ? ' ' + first : ''}, gracias por escribirnos a Esteticar Manizales.\n\n`
     + `Para reservar entra aquí y elige día y hora en 1 minuto:\n${bookLink(platform)}\n\n`
-    + 'Allí ves todos los precios, separas tu cupo con el 10 % y te recogemos el vehículo gratis.';
+    + 'Allí ves todos los precios, separas tu cupo con el 10 % y te recogemos el vehículo gratis.\n\n'
+    + `Mira nuestro portafolio: ${PORTFOLIO_URL}`;
 };
 const UNSUPPORTED_TEXT = inviteText('', 'whatsapp');
+
+// Aviso por Telegram: alguien quiere cotizar cerámico o Wrap (y cada dato que mande después)
+const notifyQuote = async (from, text, name, platform, topics, first) => {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const channel = platform === 'instagram' ? 'Instagram' : platform === 'messenger' ? 'Facebook' : 'WhatsApp';
+  const what = (topics || []).map((t) => (t === 'wrap' ? 'Wrap' : 'Recubrimiento cerámico')).join(' y ');
+  const dash = `${SITE}/admin?conv=${encodeURIComponent(from)}#chats`;
+  const msg = `💰 <b>${first ? 'Quiere cotizar' : 'Sigue la cotización'}: ${escHtml(what)}</b>\n${escHtml(channel)}${name ? ` · 👤 ${escHtml(name)}` : ''}\n\n"${escHtml(String(text || '').slice(0, 600))}"\n\n${first ? '✅ Ya se le explicó y se le pidió marca, modelo y año.' : '✍️ Falta enviarle el precio.'}\n📋 <a href="${dash}">Responder desde el panel</a>`;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) console.error('TELEGRAM quote ERROR:', JSON.stringify(j));
+  } catch (e) { console.error('TELEGRAM quote FETCH ERROR:', e.message); }
+};
 
 // Aviso por Telegram: alguien escribió y recibió el enlace (una vez por ventana)
 const notifyInvite = async (from, text, name, platform) => {
@@ -1273,6 +1293,19 @@ export default async function handler(req, res) {
           if (message.type === 'reaction') return res.status(200).send('OK');
           const unsupportedFrom = message.from;
           await markRead(message.id).catch(() => {});
+          // Está cotizando cerámico o Wrap y manda una foto: queda en el chat y el equipo se entera
+          const { data: qc } = await supabaseAdmin.from('conversations').select('history, client_name, bot_paused').eq('phone', unsupportedFrom).single();
+          const quote = openQuote(qc?.history);
+          if (quote) {
+            const note = message[message.type]?.caption || (message.type === 'image' ? 'Envió una foto. Mírala en WhatsApp.' : 'Envió un archivo. Míralo en WhatsApp.');
+            const qh = [...qc.history, { role: 'user', content: note, timestamp: new Date().toISOString() }];
+            const ack = !qc.bot_paused && !qh.some((m) => m.type === 'quote_ack' && m.timestamp > quote.timestamp);
+            if (ack) qh.push({ role: 'assistant', type: 'quote_ack', content: QUOTE_ACK, timestamp: new Date().toISOString() });
+            await supabaseAdmin.from('conversations').upsert({ phone: unsupportedFrom, history: qh, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
+            if (ack) await sendMessage(unsupportedFrom, QUOTE_ACK);
+            await notifyQuote(unsupportedFrom, note, qc.client_name, 'whatsapp', quote.topics, false);
+            return res.status(200).send('OK');
+          }
           await sendMessage(unsupportedFrom,
             UNSUPPORTED_TEXT
           );
@@ -1339,7 +1372,13 @@ export default async function handler(req, res) {
           return res.status(200).send('OK');
         }
         const igHasAudio = event.message.attachments?.[0]?.type === 'audio';
-        if (!event.message.text && !igHasAudio) return res.status(200).send('OK');
+        // Foto o archivo: solo importa si está cotizando cerámico o Wrap
+        let igFile = '';
+        if (!event.message.text && !igHasAudio && event.message.attachments?.length) {
+          const { data: qc } = await supabaseAdmin.from('conversations').select('history').eq('phone', `ig_${event.sender.id}`).single();
+          if (openQuote(qc?.history)) igFile = 'Envió una foto o archivo.';
+        }
+        if (!event.message.text && !igHasAudio && !igFile) return res.status(200).send('OK');
         rawSenderId = event.sender.id;
         from        = `ig_${rawSenderId}`;
         msgId       = event.message.mid;
@@ -1355,7 +1394,7 @@ export default async function handler(req, res) {
             return res.status(200).send('OK');
           }
         } else {
-          text = event.message.text?.trim();
+          text = event.message.text?.trim() || igFile;
         }
 
       } else if (body.object === 'page') {
@@ -1379,7 +1418,13 @@ export default async function handler(req, res) {
           return res.status(200).send('OK');
         }
         const fbHasAudio = event.message.attachments?.[0]?.type === 'audio';
-        if (!event.message.text && !fbHasAudio) return res.status(200).send('OK');
+        // Foto o archivo: solo importa si está cotizando cerámico o Wrap
+        let fbFile = '';
+        if (!event.message.text && !fbHasAudio && event.message.attachments?.length) {
+          const { data: qc } = await supabaseAdmin.from('conversations').select('history').eq('phone', `fb_${event.sender.id}`).single();
+          if (openQuote(qc?.history)) fbFile = 'Envió una foto o archivo.';
+        }
+        if (!event.message.text && !fbHasAudio && !fbFile) return res.status(200).send('OK');
         rawSenderId = event.sender.id;
         from        = `fb_${rawSenderId}`;
         msgId       = event.message.mid;
@@ -1395,7 +1440,7 @@ export default async function handler(req, res) {
             return res.status(200).send('OK');
           }
         } else {
-          text = event.message.text?.trim();
+          text = event.message.text?.trim() || fbFile;
         }
 
       } else {
@@ -1547,6 +1592,28 @@ export default async function handler(req, res) {
           } else {
             await saveHistory(from, history, {});
           }
+          return res.status(200).send('OK');
+        }
+      }
+
+      // Pide cerámico o Wrap (van con cotización): se le explica, se le piden los datos y el equipo queda avisado.
+      {
+        const quote = openQuote(history);
+        const asked = quoteTopics(text);
+        const fresh = asked.filter((t) => !history.some((m) => m.type === 'quote_info' && m.topics?.includes(t)
+          && Date.now() - new Date(m.timestamp).getTime() < 48 * 3600 * 1000));
+        if (fresh.length || quote) {
+          let reply = null;
+          if (fresh.length) {
+            reply = quoteText(fresh, { name: conv.client_name, platform, text });
+            history.push({ role: 'assistant', type: 'quote_info', topics: fresh, content: reply, timestamp: new Date().toISOString() });
+          } else if (!history.some((m) => m.type === 'quote_ack' && m.timestamp > quote.timestamp)) {
+            reply = QUOTE_ACK;
+            history.push({ role: 'assistant', type: 'quote_ack', content: reply, timestamp: new Date().toISOString() });
+          }
+          await saveHistory(from, history, {});
+          if (reply) await sendFn(from, reply);
+          await notifyQuote(from, text, conv.client_name, platform, fresh.length ? fresh : quote.topics, fresh.length > 0);
           return res.status(200).send('OK');
         }
       }

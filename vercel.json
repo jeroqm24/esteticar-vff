@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/portafolio",
+      "destination": "/portafolio.pdf",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/ig-auth",
