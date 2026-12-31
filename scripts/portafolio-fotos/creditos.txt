@@ -4,6 +4,6 @@ farola.jpg: Robin WOEHL, unsplash.com/photos/NczlPTszl7c
 moto.jpg: Vignesh Rajendran, unsplash.com/photos/owOF9spzNHw
 wrap.jpg: unsplash 1646531840695-62810bcd1171
 llaves.jpg: yahdi yasya, unsplash.com/photos/iDSsOlqFa8w
-portada.jpg: Michail Dementiev, unsplash.com/photos/6YzbCQw8Lsw
-lavado.jpg: Andres Leal, unsplash.com/photos/ze_L46_GOaw
 gotas.jpg: Vitalii Abakumov, unsplash.com/photos/tbHzrVqZzbA
+lavado.jpg: Willian Cittadin, unsplash.com/photos/DtrI63-Z46I
+portada.jpg: Rico Reynaldi, unsplash.com/photos/BRTO8ru7-M8
